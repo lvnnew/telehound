@@ -1,10 +1,16 @@
 # Assets
 
-Add marketing and docs media here:
+| File | What |
+|------|------|
+| `demo.png` | Terminal showcase (`who-can`, `what-can`, `risks` on the demo snapshot) |
+| `demo.svg` | Vector version of the same CLI output |
+| `report-dark.png` | HTML report — dark theme (hero + score cards + risks) |
+| `report-light.png` | HTML report — light theme |
+| `report-matrix.png` | HTML report — searchable access matrix + drill-down |
 
-| File | Purpose |
-|------|---------|
-| `demo.gif` | Terminal recording of `telehound demo` |
-| `report-dark.png` | Screenshot of HTML report (dark theme) |
+Regenerate the HTML shots after UI changes:
 
-Referenced from the root [README.md](../README.md).
+```bash
+go run ./cmd/telehound report --snapshot examples/demo.json --html /tmp/telehound-report.html
+# open in a browser and capture viewports
+```

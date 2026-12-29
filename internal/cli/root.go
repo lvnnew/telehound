@@ -18,8 +18,13 @@ func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "telehound",
 		Short: "Audit Teleport access from cluster snapshots",
-		Long: `telehound answers who can access what in a Teleport cluster using
-offline snapshots or live collection — without AGPL Teleport imports in the CLI itself.`,
+		Long: `telehound answers who can access what in a Teleport cluster.
+Works from offline snapshots or a live read-only connection (tbot identity or tsh profile).
+
+Examples:
+  telehound demo
+  telehound who-can node/prod-db-01 --snapshot examples/demo.json
+  telehound report --snapshot examples/demo.json --html report.html`,
 		Version: version.String(),
 		SilenceUsage: true,
 	}
