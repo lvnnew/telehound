@@ -31,8 +31,15 @@ func newWhatCanCmd() *cobra.Command {
 				return fmt.Errorf("user %q not found in snapshot", user)
 			}
 			grants := eval.WhatCan(user)
-			printSummary(snap, eval, nil)
-			return emitGrants(grants, fmt.Sprintf("What %s can access", user))
+			findings, err := clusterFindings(snap, eval)
+			if err != nil {
+				return err
+			}
+			printSummary(snap, eval, findings)
+			if err := emitGrants(grants, fmt.Sprintf("What %s can access", user)); err != nil {
+				return err
+			}
+			return checkFailOn(findings)
 		},
 	}
 	return cmd

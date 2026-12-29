@@ -18,7 +18,9 @@ import (
 type Format string
 
 const (
+	FormatAuto     Format = "auto"
 	FormatTable    Format = "table"
+	FormatTree     Format = "tree"
 	FormatJSON     Format = "json"
 	FormatCSV      Format = "csv"
 	FormatMarkdown Format = "markdown"
@@ -52,23 +54,30 @@ var (
 	mutedStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("245"))
 )
 
-// SeverityBadge returns a styled severity label.
+// SeverityBadge returns a styled severity label pill.
 func SeverityBadge(severity analyze.Severity, color bool) string {
-	s := string(severity)
+	return SeverityBadgeStyled(severity, strings.ToUpper(string(severity)), color)
+}
+
+// SeverityBadgeStyled renders text with severity-colored pill styling.
+func SeverityBadgeStyled(severity analyze.Severity, text string, color bool) string {
 	if !color {
-		return strings.ToUpper(s)
+		return strings.ToUpper(string(severity))
+	}
+	if text == "" {
+		text = strings.ToUpper(string(severity))
 	}
 	switch severity {
 	case analyze.SeverityCritical:
-		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("196")).Render(strings.ToUpper(s))
+		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("255")).Background(lipgloss.Color("196")).Render(" " + text + " ")
 	case analyze.SeverityHigh:
-		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("208")).Render(strings.ToUpper(s))
+		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("255")).Background(lipgloss.Color("208")).Render(" " + text + " ")
 	case analyze.SeverityMedium:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("214")).Render(strings.ToUpper(s))
+		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("0")).Background(lipgloss.Color("228")).Render(" " + text + " ")
 	case analyze.SeverityLow:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("39")).Render(strings.ToUpper(s))
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("255")).Background(lipgloss.Color("33")).Render(" " + text + " ")
 	default:
-		return mutedStyle.Render(strings.ToUpper(s))
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("252")).Background(lipgloss.Color("240")).Render(" " + text + " ")
 	}
 }
 

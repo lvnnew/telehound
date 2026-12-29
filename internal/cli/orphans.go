@@ -20,7 +20,10 @@ func newOrphansCmd() *cobra.Command {
 			eval := newEvaluator(snap)
 			findings := analyze.FindOrphans(snap, eval)
 			printSummary(snap, eval, findings)
-			return emitFindings(findings, "Orphans & hygiene")
+			if err := emitFindings(findings, "Orphans & hygiene"); err != nil {
+				return err
+			}
+			return checkFailOn(findings)
 		},
 	}
 	return cmd

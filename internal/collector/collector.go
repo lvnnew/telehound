@@ -240,12 +240,58 @@ func (c *Collector) collectBots(ctx context.Context, out *[]snapshot.Bot) error 
 func collectStep(warnings *[]string, step string, fn func() error) error {
 	if err := fn(); err != nil {
 		if isSoftCollectError(err) {
-			*warnings = append(*warnings, fmt.Sprintf("%s: %v", step, trace.UserMessage(err)))
+			*warnings = append(*warnings, softCollectWarning(step, err))
 			return nil
 		}
 		return fmt.Errorf("%s: %w", step, err)
 	}
 	return nil
+}
+
+func softCollectWarning(step string, err error) string {
+	msg := trace.UserMessage(err)
+	if isPermissionDenied(err) {
+		resource := collectStepResource(step)
+		return fmt.Sprintf("missing permission to list %s; add list/read on %s to role telehound-reader (see deploy/telehound-reader.yaml): %s", step, resource, msg)
+	}
+	return fmt.Sprintf("%s: %s", step, msg)
+}
+
+func isPermissionDenied(err error) bool {
+	if trace.IsAccessDenied(err) {
+		return true
+	}
+	if st, ok := status.FromError(trace.Unwrap(err)); ok && st.Code() == codes.PermissionDenied {
+		return true
+	}
+	return false
+}
+
+func collectStepResource(step string) string {
+	switch step {
+	case "users":
+		return "user"
+	case "roles":
+		return "role"
+	case "nodes":
+		return "node"
+	case "kube_clusters":
+		return "kube_server"
+	case "databases":
+		return "database"
+	case "apps":
+		return "app"
+	case "windows_desktops":
+		return "windows_desktop"
+	case "github_connectors":
+		return "github_connector"
+	case "bots":
+		return "bot"
+	case "tokens":
+		return "token"
+	default:
+		return step
+	}
 }
 
 func isSoftCollectError(err error) bool {
