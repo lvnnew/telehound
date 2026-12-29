@@ -1,0 +1,52 @@
+# telehound risk analysis configuration
+# Omit fields to use built-in defaults. Paths are universal — no cluster names required.
+
+risks:
+  # Logins considered dangerous when granted on SSH nodes or Windows desktops.
+  # Default: root, Administrator, '*'
+  dangerous_logins:
+    - root
+    - Administrator
+    - "*"
+
+  # Kubernetes groups that imply cluster-admin-level access.
+  # Default: system:masters
+  dangerous_kube_groups:
+    - system:masters
+
+  # Teleport resources where create/update/delete (or '*') indicates privilege escalation.
+  # Default: role, user, token, github, oidc, saml, cluster_auth_preference, trusted_cluster
+  escalation_resources:
+    - role
+    - user
+    - token
+    - github
+    - oidc
+    - saml
+    - cluster_auth_preference
+    - trusted_cluster
+
+  # Verbs treated as escalation when paired with escalation_resources.
+  # Default: create, update, delete, '*'
+  escalation_verbs:
+    - create
+    - update
+    - delete
+    - "*"
+
+  # Suppress specific findings. Set id, and optionally user and/or role.
+  # ignore:
+  #   - id: dangerous-login
+  #     user: break-glass
+  #     role: emergency-access
+
+  # Override severity per rule id: critical, high, medium, low, info
+  # severity_overrides:
+  #   wildcard-labels: medium
+
+  # Severity for *:* label selectors on nodes, kube, db, or apps (default: high)
+  wildcard_labels_severity: high
+
+  # Disable entire rule categories by stable rule id.
+  # disabled_rules:
+  #   - wildcard-login
