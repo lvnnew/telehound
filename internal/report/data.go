@@ -1,6 +1,7 @@
 package report
 
 import (
+	"sort"
 	"time"
 
 	"github.com/lvnnew/telehound/internal/analyze"
@@ -22,6 +23,7 @@ type ReportData struct {
 	Resources       int
 	AccessEdges     int
 	SeverityCounts  map[string]int
+	HasRiskEvidence bool
 	Risks           []FindingView
 	Orphans         []FindingView
 	Grants          []GrantView
@@ -39,6 +41,7 @@ type FindingView struct {
 	Role        string
 	Resource    string
 	Kind        string
+	Evidence    string
 }
 
 // GrantView is a matrix row.
@@ -120,6 +123,13 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	addRes("app", snap.Apps)
 	addRes("windows_desktop", snap.WindowsDesktops)
 
+	for _, f := range data.Risks {
+		if f.Evidence != "" {
+			data.HasRiskEvidence = true
+			break
+		}
+	}
+
 	return data
 }
 
@@ -135,6 +145,7 @@ func toFindingViews(in []analyze.Finding) []FindingView {
 			Role:        f.Role,
 			Resource:    f.Resource,
 			Kind:        f.ResourceKind,
+			Evidence:    formatEvidence(f.Evidence),
 		}
 	}
 	return out
@@ -175,6 +186,22 @@ func grantAccessString(g rbac.Grant) string {
 	if len(parts) == 0 {
 		return "allowed"
 	}
+	out := parts[0]
+	for _, p := range parts[1:] {
+		out += "; " + p
+	}
+	return out
+}
+
+func formatEvidence(ev map[string]string) string {
+	if len(ev) == 0 {
+		return ""
+	}
+	var parts []string
+	for k, v := range ev {
+		parts = append(parts, k+"="+v)
+	}
+	sort.Strings(parts)
 	out := parts[0]
 	for _, p := range parts[1:] {
 		out += "; " + p
