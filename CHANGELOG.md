@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to telehound are documented in this file.
+
+## [v0.1.0] — 2026-12-29
+
+First public release: offline and live Teleport access audit for Community Edition.
+
+### Features
+
+- **Scan** live clusters via tbot identity or tsh profile into portable JSON snapshots
+- **who-can / what-can** with grant trees (`user → role → resource → logins/k8s groups`) and table/json/csv/markdown formats
+- **risks** and **orphans** with severity-aware findings and `--fail-on` CI gating (exit 2)
+- **report** — self-contained dark/light HTML access report
+- **ui** — interactive TUI (Users / Resources / Risks / Orphans); `telehound demo --ui`
+- Premium CLI output: summary cards, severity pills, bordered tables, `NO_COLOR` / `--no-color`
+- Embedded demo snapshot (~30 users, 15 roles, multi-env resources, misconfigs that exercise risk and orphan rules)
+- Read-only collector role YAML with inventory label selectors (`deploy/telehound-reader.yaml`)
+
+### Packaging
+
+- Multi-platform binaries (linux/darwin/windows × amd64/arm64)
+- Multi-arch container image on `ghcr.io/lvnnew/telehound`
+- Project site: https://lvnnew.github.io/telehound/
+
+### Notes
+
+Not affiliated with Gravitational/Teleport. Apache-2.0.
