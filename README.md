@@ -9,9 +9,7 @@ Open-source access audit for Teleport Community Edition — who can access what,
 
 | CLI demo | HTML report |
 |----------|-------------|
-| ![Demo](assets/demo.gif) | ![Report](assets/report-dark.png) |
-
-> Screenshots are added as `assets/demo.gif` and `assets/report-dark.png` — see [assets/README.md](assets/README.md).
+| ![Demo](assets/demo.png) | ![Report](assets/report-dark.png) |
 
 ## Quickstart
 
