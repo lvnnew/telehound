@@ -36,19 +36,19 @@ Full rule reference: [risk-rules.md](risk-rules.md).
 ## Output format
 
 ```bash
-telehound report --snapshot examples/demo.json --format json
-telehound risks -s examples/demo.json --format csv
-telehound orphans -s examples/demo.json --format markdown
+telehound what-can bob -s examples/demo.json          # tree (auto)
+telehound what-can bob -s examples/demo.json --format table
+telehound risks -s examples/demo.json --format json
 ```
 
 | `--format` | Use case |
 |------------|----------|
-| `table` | Default, colorized TTY output |
-| `json` | Automation / CI |
-| `csv` | Spreadsheets |
-| `markdown` | Docs and PR comments |
+| `auto` | Tree for who-can/what-can; bordered table elsewhere |
+| `tree` | Access grant tree with *why* |
+| `table` | Bordered lipgloss table + severity pills |
+| `json` / `csv` / `markdown` | Machine formats (no summary cards) |
 
-`--no-color` disables ANSI styling. `--verbose` adds stderr detail on `scan`.
+`--no-color` and `NO_COLOR` disable ANSI. `--fail-on high` exits 2 for CI — see [ci-gating.md](ci-gating.md).
 
 ## HTML report
 

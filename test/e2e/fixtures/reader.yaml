@@ -1,0 +1,24 @@
+kind: role
+version: v7
+metadata:
+  name: e2e-reader
+spec:
+  allow:
+    logins: []
+    node_labels:
+      '*': ['*']
+    kubernetes_labels:
+      '*': ['*']
+    db_labels:
+      '*': ['*']
+    app_labels:
+      '*': ['*']
+    windows_desktop_labels:
+      '*': ['*']
+    rules:
+      - resources: [user, role, node, kube_cluster, kube_server, db, db_server, app, app_server, windows_desktop, bot, bot_instance, github, cluster_auth_preference, token]
+        verbs: [list, read]
+  deny:
+    rules:
+      - resources: ['*']
+        verbs: [create, update, delete]
