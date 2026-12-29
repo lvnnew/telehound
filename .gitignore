@@ -1,0 +1,29 @@
+# Build artifacts
+bin/
+dist/
+
+# Generated reports and snapshots
+/report.html
+/telehound-report.html
+snapshot.json
+telehound-demo.json
+
+# Coverage
+coverage.out
+coverage.html
+*.prof
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*

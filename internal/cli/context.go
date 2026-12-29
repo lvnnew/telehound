@@ -1,0 +1,301 @@
+package cli
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/lvnnew/telehound/internal/analyze"
+	"github.com/lvnnew/telehound/internal/config"
+	"github.com/lvnnew/telehound/internal/output"
+	"github.com/lvnnew/telehound/internal/rbac"
+	"github.com/lvnnew/telehound/internal/snapshot"
+)
+
+// Globals set by root persistent flags.
+var (
+	flagSnapshot string
+	flagConfig   string
+	flagFormat   string
+	flagNoColor  bool
+	flagVerbose  bool
+)
+
+func outputOpts() output.Options {
+	return output.Options{
+		Format:  output.Format(flagFormat),
+		NoColor: flagNoColor,
+	}
+}
+
+func loadSnapshot(required bool) (*snapshot.Snapshot, error) {
+	path := flagSnapshot
+	if path == "" {
+		path = os.Getenv("TELEHOUND_SNAPSHOT")
+	}
+	if path == "" {
+		if required {
+			return nil, fmt.Errorf("no snapshot provided; pass --snapshot/-s or set TELEHOUND_SNAPSHOT (e.g. --snapshot examples/demo.json) or run `telehound scan` first")
+		}
+		return nil, nil
+	}
+	s, err := snapshot.Load(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, fmt.Errorf("snapshot file not found: %q; did you mean --snapshot examples/demo.json?", path)
+		}
+		return nil, fmt.Errorf("load snapshot %q: %w", path, err)
+	}
+	return s, nil
+}
+
+func loadRiskConfig() (config.Config, error) {
+	if flagConfig == "" {
+		return config.DefaultConfig(), nil
+	}
+	cfg, err := config.Load(flagConfig)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return config.Config{}, fmt.Errorf("config file not found: %q", flagConfig)
+		}
+		return config.Config{}, fmt.Errorf("load config: %w", err)
+	}
+	return cfg, nil
+}
+
+func newEvaluator(snap *snapshot.Snapshot) *rbac.Evaluator {
+	return &rbac.Evaluator{Snap: snap}
+}
+
+func resourceCount(snap *snapshot.Snapshot) int {
+	return len(snap.Nodes) + len(snap.KubeClusters) + len(snap.Databases) +
+		len(snap.Apps) + len(snap.WindowsDesktops)
+}
+
+func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, findings []analyze.Finding) {
+	if outputOpts().Format != "" && outputOpts().Format != output.FormatTable {
+		return
+	}
+	edges := len(eval.AccessMatrix())
+	output.SummaryLine(
+		outputOpts(),
+		len(snap.Users),
+		len(snap.Roles),
+		resourceCount(snap),
+		edges,
+		output.CountSeverities(findings),
+	)
+}
+
+// ParseResourceArg resolves RESOURCE for who-can: kind/name or name search.
+func ParseResourceArg(arg string) (rbac.ResourceKind, string, bool, error) {
+	arg = strings.TrimSpace(arg)
+	if arg == "" {
+		return "", "", false, fmt.Errorf("resource name is required")
+	}
+	if i := strings.Index(arg, "/"); i >= 0 {
+		kind := normalizeKind(arg[:i])
+		name := arg[i+1:]
+		if kind == "" || name == "" {
+			return "", "", false, fmt.Errorf("invalid resource %q; use kind/name (e.g. node/prod-db-01)", arg)
+		}
+		return kind, name, false, nil
+	}
+	return "", arg, true, nil
+}
+
+func normalizeKind(s string) rbac.ResourceKind {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "node", "nodes":
+		return rbac.ResourceNode
+	case "kube", "kube_cluster", "kubernetes", "k8s":
+		return rbac.ResourceKubeCluster
+	case "db", "database":
+		return rbac.ResourceDB
+	case "app", "application":
+		return rbac.ResourceApp
+	case "windows", "windows_desktop", "win":
+		return rbac.ResourceWindowsDesktop
+	default:
+		return rbac.ResourceKind(s)
+	}
+}
+
+func findResourcesByName(snap *snapshot.Snapshot, name string) []snapshot.Resource {
+	var out []snapshot.Resource
+	for _, res := range append(append(append(append(snap.Nodes, snap.KubeClusters...), snap.Databases...), snap.Apps...), snap.WindowsDesktops...) {
+		if res.Name == name || strings.EqualFold(res.Name, name) {
+			out = append(out, res)
+		}
+	}
+	return out
+}
+
+func grantAccessSummary(g rbac.Grant) string {
+	var parts []string
+	if len(g.Logins) > 0 {
+		parts = append(parts, "logins:"+strings.Join(g.Logins, ","))
+	}
+	if len(g.KubernetesGroups) > 0 {
+		parts = append(parts, "k8s_groups:"+strings.Join(g.KubernetesGroups, ","))
+	}
+	if len(g.KubernetesUsers) > 0 {
+		parts = append(parts, "k8s_users:"+strings.Join(g.KubernetesUsers, ","))
+	}
+	if len(g.DatabaseUsers) > 0 {
+		parts = append(parts, "db_users:"+strings.Join(g.DatabaseUsers, ","))
+	}
+	if len(g.DatabaseNames) > 0 {
+		parts = append(parts, "db_names:"+strings.Join(g.DatabaseNames, ","))
+	}
+	if len(parts) == 0 {
+		return "allowed"
+	}
+	return strings.Join(parts, "; ")
+}
+
+func filterGrantsByLogin(grants []rbac.Grant, login string) []rbac.Grant {
+	if login == "" {
+		return grants
+	}
+	var out []rbac.Grant
+	for _, g := range grants {
+		for _, l := range g.Logins {
+			if l == login || strings.EqualFold(l, login) {
+				out = append(out, g)
+				break
+			}
+		}
+	}
+	return out
+}
+
+func filterGrantsByKind(grants []rbac.Grant, kind rbac.ResourceKind) []rbac.Grant {
+	if kind == "" {
+		return grants
+	}
+	var out []rbac.Grant
+	for _, g := range grants {
+		if g.ResourceKind == kind {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+type findingJSON struct {
+	ID           string            `json:"id"`
+	Severity     string            `json:"severity"`
+	Title        string            `json:"title"`
+	Description  string            `json:"description"`
+	User         string            `json:"user,omitempty"`
+	Role         string            `json:"role,omitempty"`
+	Resource     string            `json:"resource,omitempty"`
+	ResourceKind string            `json:"resource_kind,omitempty"`
+	Evidence     map[string]string `json:"evidence,omitempty"`
+}
+
+func findingsToJSON(findings []analyze.Finding) []findingJSON {
+	out := make([]findingJSON, len(findings))
+	for i, f := range findings {
+		out[i] = findingJSON{
+			ID:           f.ID,
+			Severity:     string(f.Severity),
+			Title:        f.Title,
+			Description:  f.Description,
+			User:         f.User,
+			Role:         f.Role,
+			Resource:     f.Resource,
+			ResourceKind: f.ResourceKind,
+			Evidence:     f.Evidence,
+		}
+	}
+	return out
+}
+
+type grantJSON struct {
+	User         string `json:"user"`
+	Role         string `json:"role"`
+	ResourceKind string `json:"resource_kind"`
+	ResourceName string `json:"resource_name"`
+	Access       string `json:"access"`
+	Via          string `json:"via,omitempty"`
+}
+
+func grantsToJSON(grants []rbac.Grant) []grantJSON {
+	out := make([]grantJSON, len(grants))
+	for i, g := range grants {
+		out[i] = grantJSON{
+			User:         g.User,
+			Role:         g.Role,
+			ResourceKind: string(g.ResourceKind),
+			ResourceName: g.ResourceName,
+			Access:       grantAccessSummary(g),
+			Via:          g.Via,
+		}
+	}
+	return out
+}
+
+func emitFindings(findings []analyze.Finding, title string) error {
+	o := outputOpts()
+	w := os.Stdout
+	switch o.Format {
+	case output.FormatJSON:
+		return output.WriteJSON(w, map[string]any{"title": title, "findings": findingsToJSON(findings)})
+	case output.FormatCSV:
+		rows := make([][]string, len(findings))
+		for i, f := range findings {
+			rows[i] = output.FindingRow(f, false, false)
+		}
+		return output.WriteCSV(w, []string{"severity", "id", "title", "subject", "description"}, rows)
+	case output.FormatMarkdown:
+		rows := make([][]string, len(findings))
+		for i, f := range findings {
+			rows[i] = output.FindingRow(f, false, false)
+		}
+		_, _ = fmt.Fprintf(w, "### %s\n\n", title)
+		return output.WriteMarkdownTable(w, []string{"Severity", "ID", "Title", "Subject", "Description"}, rows)
+	default:
+		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
+		rows := make([][]string, len(findings))
+		for i, f := range findings {
+			rows[i] = output.FindingRow(f, o.ColorEnabled(), true)
+		}
+		output.PrintTable(o, []string{"Severity", "ID", "Title", "Subject", "Description"}, rows)
+		return nil
+	}
+}
+
+func emitGrants(grants []rbac.Grant, title string) error {
+	o := outputOpts()
+	w := os.Stdout
+	switch o.Format {
+	case output.FormatJSON:
+		return output.WriteJSON(w, map[string]any{"title": title, "grants": grantsToJSON(grants)})
+	case output.FormatCSV:
+		rows := grantTableRows(grants)
+		return output.WriteCSV(w, []string{"user", "role", "kind", "resource", "access"}, rows)
+	case output.FormatMarkdown:
+		_, _ = fmt.Fprintf(w, "### %s\n\n", title)
+		return output.WriteMarkdownTable(w, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
+	default:
+		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
+		output.PrintTable(o, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
+		return nil
+	}
+}
+
+func grantTableRows(grants []rbac.Grant) [][]string {
+	rows := make([][]string, len(grants))
+	for i, g := range grants {
+		rows[i] = []string{
+			g.User,
+			g.Role,
+			string(g.ResourceKind),
+			g.ResourceName,
+			grantAccessSummary(g),
+		}
+	}
+	return rows
+}
