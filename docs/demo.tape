@@ -1,4 +1,4 @@
-# Regenerate: PATH=/usr/local/go/bin:/home/ubuntu/go/bin:$PATH vhs docs/demo.tape
+# Regenerate: unset NO_COLOR; TERM=xterm-256color vhs docs/demo.tape
 Output assets/demo.gif
 Set FontSize 13
 Set Width 1200
@@ -9,7 +9,8 @@ Set TypingSpeed 45ms
 Set Shell bash
 
 Env PATH "/tmp:/usr/local/go/bin:/home/ubuntu/go/bin:/usr/local/bin:/usr/bin:/bin"
-Env NO_COLOR ""
+Env TERM "xterm-256color"
+Env COLORTERM "truecolor"
 
 Hide
 Type "cd /workspace && go build -o /tmp/telehound ./cmd/telehound && clear"
