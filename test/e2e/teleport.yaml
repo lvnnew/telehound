@@ -1,0 +1,25 @@
+version: v3
+teleport:
+  nodename: telehound-e2e
+  data_dir: /var/lib/teleport
+  log:
+    output: stderr
+    severity: INFO
+auth_service:
+  enabled: true
+  listen_addr: 0.0.0.0:3025
+  cluster_name: telehound-e2e
+  authentication:
+    type: local
+    second_factor: otp
+    connector_name: local
+proxy_service:
+  enabled: true
+  web_listen_addr: 0.0.0.0:3080
+  public_addr: 127.0.0.1:3080
+  tunnel_listen_addr: 0.0.0.0:3024
+ssh_service:
+  enabled: true
+  labels:
+    env: e2e
+    role: auth

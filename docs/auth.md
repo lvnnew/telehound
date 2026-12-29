@@ -13,7 +13,11 @@ telehound scan -o snapshot.json
 ```
 
 Example tbot config: [deploy/tbot.yaml.example](../deploy/tbot.yaml.example).  
-Read-only role: [deploy/telehound-reader.yaml](../deploy/telehound-reader.yaml).
+Read-only role: [deploy/telehound-reader.yaml](../deploy/telehound-reader.yaml) (includes `*:*` inventory labels — required so Teleport returns resources on list).
+
+If scan connects but nodes/apps are empty, the identity role is missing label selectors; add them as in the shipped YAML.
+
+Self-signed / lab clusters: `--insecure` (or connect with `--auth-server host:3025 --insecure`).
 
 ## tsh profile (interactive)
 

@@ -26,7 +26,7 @@ Examples:
   telehound demo
   telehound who-can node/prod-db-01 --snapshot examples/demo.json
   telehound report --snapshot examples/demo.json --html report.html`,
-		Version:      version.String(),
+		Version:       version.String(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}

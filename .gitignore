@@ -27,3 +27,6 @@ Thumbs.db
 # Env
 .env
 .env.*
+
+# Live e2e Teleport data (secrets / local state)
+test/e2e/data/

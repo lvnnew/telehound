@@ -107,10 +107,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.detailFocus = false
 				return m, nil
 			case "up", "k", "pgup":
-				m.detail.LineUp(1)
+				m.detail.ScrollUp(1)
 				return m, nil
 			case "down", "j", "pgdown":
-				m.detail.LineDown(1)
+				m.detail.ScrollDown(1)
 				return m, nil
 			}
 		}

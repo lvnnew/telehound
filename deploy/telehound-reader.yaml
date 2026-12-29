@@ -4,6 +4,18 @@ metadata:
   name: telehound-reader
 spec:
   allow:
+    # Inventory visibility: without label selectors Teleport filters resources
+    # to an empty set even when list/read rules are present.
+    node_labels:
+      "*": ["*"]
+    kubernetes_labels:
+      "*": ["*"]
+    db_labels:
+      "*": ["*"]
+    app_labels:
+      "*": ["*"]
+    windows_desktop_labels:
+      "*": ["*"]
     rules:
       - resources:
           - user
@@ -21,13 +33,14 @@ spec:
           - bot_instance
           - cluster_auth_preference
           - event
+          - token
         verbs:
           - list
           - read
   deny:
     rules:
       - resources:
-          - '*'
+          - "*"
         verbs:
           - create
           - update
