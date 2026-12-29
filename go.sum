@@ -1,0 +1,7 @@
+github.com/coreos/go-semver v0.3.1 h1:yi21YpKnrx1gt5R+la8n5WgS0kCrsPp33dmEyHReZr4=
+github.com/coreos/go-semver v0.3.1/go.mod h1:irMmmIw/7yzSRPWryHsK7EYSg09caPQL03VsM8rvUec=
+github.com/gravitational/teleport/api v0.0.0-20250702175347-0fa760c60d55 h1:RSnWiH8cm9kXzVMjvh8pIeRI8BrjLEcahqIz7GIxZ/8=
+github.com/gravitational/teleport/api v0.0.0-20250702175347-0fa760c60d55/go.mod h1:MGCcJYuP3WWLoHnP4ofuuL9s91RpwuhBjYcOP6oUQk4=
+gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
+gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
+gopkg.in/yaml.v3 v3.0.1/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=
