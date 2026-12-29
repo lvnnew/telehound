@@ -6,6 +6,7 @@ toolchain go1.24.10
 
 require (
 	github.com/charmbracelet/bubbles v1.0.1
+	github.com/charmbracelet/bubbletea v1.3.11
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/gravitational/teleport/api v0.0.0-20250702175347-0fa760c60d55
 	github.com/gravitational/trace v1.4.1
@@ -21,7 +22,6 @@ require (
 	github.com/beevik/etree v1.3.0 // indirect
 	github.com/cenkalti/backoff/v4 v4.3.0 // indirect
 	github.com/charlievieth/strcase v0.0.5 // indirect
-	github.com/charmbracelet/bubbletea v1.3.11 // indirect
 	github.com/charmbracelet/colorprofile v0.4.1 // indirect
 	github.com/charmbracelet/x/ansi v0.11.6 // indirect
 	github.com/charmbracelet/x/cellbuf v0.0.15 // indirect

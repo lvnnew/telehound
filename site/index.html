@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>telehound — Who can access what in Teleport</title>
+  <meta name="description" content="Open-source access audit for Teleport Community Edition. Snapshot a cluster, see who can reach which nodes, kube clusters, databases, and apps — with risks, orphans, and CI gating.">
+  <meta name="theme-color" content="#0b1117">
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://lvnnew.github.io/telehound/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lvnnew.github.io/telehound/">
+  <meta property="og:title" content="telehound — Who can access what in Teleport">
+  <meta property="og:description" content="Open-source access audit for Teleport Community. Offline snapshots, live scan, risks, orphans, TUI, and CI gating.">
+  <meta property="og:image" content="https://lvnnew.github.io/telehound/brand/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="telehound — Who can access what in Teleport">
+  <meta name="twitter:description" content="Open-source access audit for Teleport Community Edition.">
+  <meta name="twitter:image" content="https://lvnnew.github.io/telehound/brand/og.png">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./">
+        <img src="brand/logo.svg" width="32" height="32" alt="">
+        <span>telehound</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="#why">Why</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#report">Report</a></li>
+          <li><a href="#compare">Compare</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-btn" id="theme-toggle" aria-pressed="true" aria-label="Toggle color theme">Light</button>
+        <a class="btn btn-ghost" href="https://github.com/lvnnew/telehound">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">Teleport access audit</div>
+          <h1><span class="brand-word">telehound</span><br>Who can access what.</h1>
+          <p class="pitch">Open-source access audit for Teleport Community Edition — snapshot a cluster, explain every grant, and gate risky roles in CI.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#install">Install</a>
+            <a class="btn btn-ghost" href="https://github.com/lvnnew/telehound/releases">Downloads</a>
+          </div>
+        </div>
+        <figure class="terminal" aria-label="CLI demo recording">
+          <div class="terminal-bar" aria-hidden="true">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="terminal-title">telehound · demo</span>
+          </div>
+          <div class="terminal-body">
+            <img src="media/demo.gif" width="1200" height="780" alt="Animated telehound CLI demo showing summary cards, risk table, grant tree, and TUI">
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="why">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Why telehound</h2>
+          <p>Teleport Community has identity and RBAC — but no built-in answer to “who can reach production?” Enterprise Identity Security covers that gap. telehound brings portable access audit to Community.</p>
+        </div>
+        <div class="why">
+          <article class="why-panel">
+            <h3>Community today</h3>
+            <p>Roles, labels, and traits are powerful — and easy to drift. Without an access map, dangerous logins and wildcards hide until something breaks.</p>
+          </article>
+          <article class="why-panel accent">
+            <h3>Audit without the license tax</h3>
+            <p>Collect a read-only snapshot (or work offline), then run who-can, what-can, risks, orphans, HTML report, and CI gates locally or in Actions.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Built for operators</h2>
+          <p>One binary. Offline snapshots or live collection. Human trees, machine JSON, and a k9s-style TUI.</p>
+        </div>
+        <div class="features">
+          <article class="feature">
+            <div class="icon" aria-hidden="true">⇄</div>
+            <h3>who-can / what-can</h3>
+            <p>Trace every grant as <code>user → role → resource → logins / k8s groups</code>, with the matching rule that made it true.</p>
+          </article>
+          <article class="feature">
+            <div class="icon" aria-hidden="true">!</div>
+            <h3>Risks</h3>
+            <p>Catch wildcard logins, system:masters, impersonation, privilege escalation, and self-approval — with severity pills ready for review.</p>
+          </article>
+          <article class="feature">
+            <div class="icon" aria-hidden="true">∅</div>
+            <h3>Orphans</h3>
+            <p>Find unused roles, roleless users, stale bots, and expired tokens before they become forgotten attack surface.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Install in seconds</h2>
+          <p>Pick a channel. Same CLI everywhere — including <code>telehound demo</code> and <code>telehound demo --ui</code>.</p>
+        </div>
+        <div class="install-box">
+          <div class="tabs" role="tablist" aria-label="Install options">
+            <button type="button" class="tab" role="tab" id="tab-go" data-install-tab="go" aria-controls="panel-go" aria-selected="true">go install</button>
+            <button type="button" class="tab" role="tab" id="tab-binary" data-install-tab="binary" aria-controls="panel-binary" aria-selected="false">Binary</button>
+            <button type="button" class="tab" role="tab" id="tab-docker" data-install-tab="docker" aria-controls="panel-docker" aria-selected="false">Docker</button>
+          </div>
+
+          <div class="code-panel" id="panel-go" data-install-panel="go" role="tabpanel" aria-labelledby="tab-go">
+            <button type="button" class="copy-btn" data-copy="#code-go">Copy</button>
+            <span class="copy-status" data-live aria-live="polite"></span>
+            <pre id="code-go">go install github.com/lvnnew/telehound/cmd/telehound@latest
+telehound demo</pre>
+          </div>
+          <div class="code-panel" id="panel-binary" data-install-panel="binary" role="tabpanel" aria-labelledby="tab-binary" hidden>
+            <button type="button" class="copy-btn" data-copy="#code-bin">Copy</button>
+            <span class="copy-status" data-live aria-live="polite"></span>
+            <pre id="code-bin"># Linux amd64 — replace VERSION (e.g. 0.1.0)
+VERSION=0.1.0
+curl -sL "https://github.com/lvnnew/telehound/releases/download/v${VERSION}/telehound_${VERSION}_linux_amd64.tar.gz" | tar xz
+./telehound version
+./telehound demo</pre>
+          </div>
+          <div class="code-panel" id="panel-docker" data-install-panel="docker" role="tabpanel" aria-labelledby="tab-docker" hidden>
+            <button type="button" class="copy-btn" data-copy="#code-docker">Copy</button>
+            <span class="copy-status" data-live aria-live="polite"></span>
+            <pre id="code-docker">docker run --rm ghcr.io/lvnnew/telehound:latest demo
+docker run --rm -it ghcr.io/lvnnew/telehound:latest demo --ui</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tui">
+      <div class="wrap split">
+        <div class="section-head" style="margin-bottom:0">
+          <h2>Interactive explorer</h2>
+          <p><code>telehound ui</code> is a k9s-style terminal UI: panes for Users, Resources, Risks, and Orphans. Search with <kbd>/</kbd>, drill with Enter, quit with <kbd>q</kbd>.</p>
+          <p style="margin-top:1rem"><a class="btn btn-primary" href="https://github.com/lvnnew/telehound">Explore the repo</a></p>
+        </div>
+        <figure class="shot">
+          <img src="media/ui.png" width="1200" height="780" alt="telehound TUI showing users list and access grant details">
+        </figure>
+      </div>
+    </section>
+
+    <section id="report">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>HTML report from the demo snapshot</h2>
+          <p>Self-contained dark/light report — risks, hygiene, and the access matrix. Open fullscreen: <a href="report/">site/report/</a>.</p>
+        </div>
+        <iframe class="report-frame" title="Sample telehound HTML access report" src="report/index.html" loading="lazy"></iframe>
+      </div>
+    </section>
+
+    <section id="ci">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Gate risky access in CI</h2>
+          <p><code>--fail-on</code> exits 2 when findings meet or exceed a severity. Use JSON/CSV for machines; keep trees for humans.</p>
+        </div>
+        <div class="ci-grid">
+          <div class="code-panel">
+            <button type="button" class="copy-btn" data-copy="#code-ci">Copy</button>
+            <pre id="code-ci">- name: Access audit gate
+  run: |
+    telehound scan -o snapshot.json
+    telehound risks --snapshot snapshot.json --fail-on high --format json</pre>
+          </div>
+          <article class="why-panel accent">
+            <h3>Read-only by design</h3>
+            <p>Ship a dedicated <code>telehound-reader</code> role with inventory label selectors. Scan never needs create/update/delete — only list and read.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>vs Teleport Enterprise Identity Security</h2>
+          <p>Different tools, overlapping questions. telehound is a portable CLI for Community (and works on Enterprise/Cloud snapshots too).</p>
+        </div>
+        <table class="compare">
+          <thead>
+            <tr>
+              <th scope="col">Capability</th>
+              <th scope="col">telehound</th>
+              <th scope="col">Enterprise Identity Security</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Who can access what</td>
+              <td>CLI trees, tables, HTML, TUI</td>
+              <td>Product UI / graphing in Enterprise</td>
+            </tr>
+            <tr>
+              <td>Works on Community</td>
+              <td>Yes</td>
+              <td>Enterprise license required</td>
+            </tr>
+            <tr>
+              <td>Offline / snapshot mode</td>
+              <td>First-class JSON snapshots</td>
+              <td>Cluster-integrated workflows</td>
+            </tr>
+            <tr>
+              <td>CI gating</td>
+              <td><code>--fail-on</code> exit codes</td>
+              <td>Policy integrations in product</td>
+            </tr>
+            <tr>
+              <td>License</td>
+              <td>Apache-2.0</td>
+              <td>Commercial</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div>
+        <strong>telehound</strong>
+        <div>Apache-2.0 · <a href="https://github.com/lvnnew/telehound">GitHub</a> · <span id="year"></span></div>
+      </div>
+      <p class="disclaimer">Not affiliated with Gravitational/Teleport. Teleport is a trademark of its respective owners.</p>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

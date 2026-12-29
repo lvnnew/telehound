@@ -47,6 +47,7 @@ Examples:
 		newReportCmd(),
 		newUICmd(),
 		newDemoCmd(),
+		newVersionCmd(),
 	)
 
 	root.InitDefaultCompletionCmd()
