@@ -10,9 +10,9 @@ import (
 func TestLabelsToSnapshot(t *testing.T) {
 	t.Parallel()
 	got := labelsToSnapshot(types.Labels{
-		"env":     utils.Strings{"prod", "staging"},
-		"tier":    utils.Strings{"app"},
-		"empty":   utils.Strings{},
+		"env":   utils.Strings{"prod", "staging"},
+		"tier":  utils.Strings{"app"},
+		"empty": utils.Strings{},
 	})
 	if len(got["env"]) != 2 || got["env"][0] != "prod" {
 		t.Fatalf("env: %#v", got["env"])

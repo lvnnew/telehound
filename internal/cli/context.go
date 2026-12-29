@@ -73,6 +73,9 @@ func resourceCount(snap *snapshot.Snapshot) int {
 }
 
 func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, findings []analyze.Finding) {
+	if outputOpts().Format != "" && outputOpts().Format != output.FormatTable {
+		return
+	}
 	edges := len(eval.AccessMatrix())
 	output.SummaryLine(
 		outputOpts(),
@@ -251,10 +254,10 @@ func emitFindings(findings []analyze.Finding, title string) error {
 		for i, f := range findings {
 			rows[i] = output.FindingRow(f, false, false)
 		}
-		fmt.Fprintf(w, "### %s\n\n", title)
+		_, _ = fmt.Fprintf(w, "### %s\n\n", title)
 		return output.WriteMarkdownTable(w, []string{"Severity", "ID", "Title", "Subject", "Description"}, rows)
 	default:
-		fmt.Fprintf(w, "\n%s\n\n", title)
+		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
 		rows := make([][]string, len(findings))
 		for i, f := range findings {
 			rows[i] = output.FindingRow(f, o.ColorEnabled(), true)
@@ -274,10 +277,10 @@ func emitGrants(grants []rbac.Grant, title string) error {
 		rows := grantTableRows(grants)
 		return output.WriteCSV(w, []string{"user", "role", "kind", "resource", "access"}, rows)
 	case output.FormatMarkdown:
-		fmt.Fprintf(w, "### %s\n\n", title)
+		_, _ = fmt.Fprintf(w, "### %s\n\n", title)
 		return output.WriteMarkdownTable(w, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
 	default:
-		fmt.Fprintf(w, "\n%s\n\n", title)
+		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
 		output.PrintTable(o, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
 		return nil
 	}

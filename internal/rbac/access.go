@@ -4,11 +4,11 @@ package rbac
 type ResourceKind string
 
 const (
-	ResourceNode            ResourceKind = "node"
-	ResourceKubeCluster     ResourceKind = "kube_cluster"
-	ResourceDB              ResourceKind = "db"
-	ResourceApp             ResourceKind = "app"
-	ResourceWindowsDesktop  ResourceKind = "windows_desktop"
+	ResourceNode           ResourceKind = "node"
+	ResourceKubeCluster    ResourceKind = "kube_cluster"
+	ResourceDB             ResourceKind = "db"
+	ResourceApp            ResourceKind = "app"
+	ResourceWindowsDesktop ResourceKind = "windows_desktop"
 )
 
 // Grant describes how a user may access a resource via a role.

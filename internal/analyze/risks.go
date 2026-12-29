@@ -9,29 +9,29 @@ import (
 )
 
 const (
-	RuleDangerousLogin    = "dangerous-login"
-	RuleSystemMasters     = "system-masters"
+	RuleDangerousLogin     = "dangerous-login"
+	RuleSystemMasters      = "system-masters"
 	RuleDangerousKubeGroup = "dangerous-kube-group"
-	RulePrivEscalation    = "priv-escalation"
-	RuleImpersonate       = "impersonate"
-	RuleSelfApproval      = "self-approval"
-	RuleWildcardLabels    = "wildcard-labels"
-	RuleWildcardDBUsers   = "wildcard-db-users"
-	RuleWildcardLogin     = "wildcard-login"
+	RulePrivEscalation     = "priv-escalation"
+	RuleImpersonate        = "impersonate"
+	RuleSelfApproval       = "self-approval"
+	RuleWildcardLabels     = "wildcard-labels"
+	RuleWildcardDBUsers    = "wildcard-db-users"
+	RuleWildcardLogin      = "wildcard-login"
 )
 
 type riskContext struct {
-	cfg      effectiveRiskConfig
-	disabled map[string]struct{}
-	ignore   []config.IgnoreRule
+	cfg       effectiveRiskConfig
+	disabled  map[string]struct{}
+	ignore    []config.IgnoreRule
 	overrides map[string]Severity
 }
 
 type effectiveRiskConfig struct {
-	dangerousLogins      []string
-	dangerousKubeGroups  []string
-	escalationResources  map[string]struct{}
-	escalationVerbs      map[string]struct{}
+	dangerousLogins        []string
+	dangerousKubeGroups    []string
+	escalationResources    map[string]struct{}
+	escalationVerbs        map[string]struct{}
 	wildcardLabelsSeverity Severity
 }
 
@@ -73,8 +73,8 @@ func newRiskContext(cfg config.RiskConfig) riskContext {
 	def := config.DefaultConfig().Risks
 	ctx := riskContext{
 		cfg: effectiveRiskConfig{
-			dangerousLogins:     coalesceSlice(cfg.DangerousLogins, def.DangerousLogins),
-			dangerousKubeGroups: coalesceSlice(cfg.DangerousKubeGroups, def.DangerousKubeGroups),
+			dangerousLogins:        coalesceSlice(cfg.DangerousLogins, def.DangerousLogins),
+			dangerousKubeGroups:    coalesceSlice(cfg.DangerousKubeGroups, def.DangerousKubeGroups),
 			wildcardLabelsSeverity: SeverityHigh,
 		},
 		disabled:  stringSet(cfg.DisabledRules),
@@ -158,13 +158,13 @@ func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
 			}
 			seen[key] = struct{}{}
 			out = append(out, Finding{
-				ID:       RuleDangerousLogin,
-				Severity: SeverityCritical,
-				Title:    "Dangerous login granted",
-				Description: "User may access a resource using a login considered high risk.",
-				User:     g.User,
-				Role:     g.Role,
-				Resource: g.ResourceName,
+				ID:           RuleDangerousLogin,
+				Severity:     SeverityCritical,
+				Title:        "Dangerous login granted",
+				Description:  "User may access a resource using a login considered high risk.",
+				User:         g.User,
+				Role:         g.Role,
+				Resource:     g.ResourceName,
 				ResourceKind: string(g.ResourceKind),
 				Evidence: map[string]string{
 					"login": login,
@@ -194,12 +194,12 @@ func findDangerousKubeGroups(ctx riskContext, snap *snapshot.Snapshot) []Finding
 				id = RuleSystemMasters
 			}
 			out = append(out, Finding{
-				ID:       id,
-				Severity: SeverityCritical,
-				Title:    "Dangerous Kubernetes group in role",
+				ID:          id,
+				Severity:    SeverityCritical,
+				Title:       "Dangerous Kubernetes group in role",
 				Description: "Role grants membership in a Kubernetes group considered cluster-admin equivalent.",
-				Role:     role.Name,
-				Evidence: map[string]string{"kubernetes_group": grp},
+				Role:        role.Name,
+				Evidence:    map[string]string{"kubernetes_group": grp},
 			})
 		}
 	}
@@ -214,11 +214,11 @@ func findPrivEscalation(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 				continue
 			}
 			out = append(out, Finding{
-				ID:       RulePrivEscalation,
-				Severity: SeverityCritical,
-				Title:    "Privilege escalation rule",
+				ID:          RulePrivEscalation,
+				Severity:    SeverityCritical,
+				Title:       "Privilege escalation rule",
 				Description: "Role allow rule can modify Teleport resources that grant or change access.",
-				Role:     role.Name,
+				Role:        role.Name,
 				Evidence: map[string]string{
 					"resources": strings.Join(rule.Resources, ","),
 					"verbs":     strings.Join(rule.Verbs, ","),
@@ -345,13 +345,13 @@ func findWildcardLabels(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 				continue
 			}
 			out = append(out, Finding{
-				ID:          RuleWildcardLabels,
-				Severity:    ctx.cfg.wildcardLabelsSeverity,
-				Title:       "Wildcard label selector",
-				Description: "Role allow block matches all resources of a kind via *:* label selector.",
-				Role:        role.Name,
+				ID:           RuleWildcardLabels,
+				Severity:     ctx.cfg.wildcardLabelsSeverity,
+				Title:        "Wildcard label selector",
+				Description:  "Role allow block matches all resources of a kind via *:* label selector.",
+				Role:         role.Name,
 				ResourceKind: c.kind,
-				Evidence:    map[string]string{"selector": "*:*"},
+				Evidence:     map[string]string{"selector": "*:*"},
 			})
 		}
 	}

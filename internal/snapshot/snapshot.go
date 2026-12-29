@@ -43,11 +43,11 @@ type User struct {
 }
 
 type Role struct {
-	Name    string          `json:"name"`
-	Version string          `json:"version,omitempty"`
-	Allow   RoleConditions  `json:"allow"`
-	Deny    RoleConditions  `json:"deny"`
-	Options RoleOptions     `json:"options,omitempty"`
+	Name    string         `json:"name"`
+	Version string         `json:"version,omitempty"`
+	Allow   RoleConditions `json:"allow"`
+	Deny    RoleConditions `json:"deny"`
+	Options RoleOptions    `json:"options,omitempty"`
 }
 
 type RoleConditions struct {
@@ -114,9 +114,9 @@ type Resource struct {
 }
 
 type Bot struct {
-	Name   string     `json:"name"`
-	Roles  []string   `json:"roles,omitempty"`
-	Status string     `json:"status,omitempty"`
+	Name    string     `json:"name"`
+	Roles   []string   `json:"roles,omitempty"`
+	Status  string     `json:"status,omitempty"`
 	Expires *time.Time `json:"expires,omitempty"`
 }
 

@@ -152,9 +152,9 @@ func rolesAssigned(snap *snapshot.Snapshot) map[string]bool {
 
 func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {
 	kinds := []struct {
-		kind rbac.ResourceKind
-		list []snapshot.Resource
-		sel  func(snapshot.RoleConditions) map[string][]string
+		kind  rbac.ResourceKind
+		list  []snapshot.Resource
+		sel   func(snapshot.RoleConditions) map[string][]string
 		extra func(snapshot.RoleConditions) bool
 	}{
 		{rbac.ResourceNode, snap.Nodes, func(c snapshot.RoleConditions) map[string][]string { return c.NodeLabels },

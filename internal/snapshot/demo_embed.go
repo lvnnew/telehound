@@ -1,8 +1,8 @@
 package snapshot
 
 import (
-	"encoding/json"
 	_ "embed"
+	"encoding/json"
 )
 
 // DemoJSON is the bundled demo cluster snapshot (same content as examples/demo.json).

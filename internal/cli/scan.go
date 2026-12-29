@@ -14,13 +14,13 @@ import (
 
 func newScanCmd() *cobra.Command {
 	var (
-		identity    string
-		profile     string
-		profileDir  string
-		proxy       string
-		authServer  string
-		insecure    bool
-		outPath     string
+		identity   string
+		profile    string
+		profileDir string
+		proxy      string
+		authServer string
+		insecure   bool
+		outPath    string
 	)
 
 	cmd := &cobra.Command{
@@ -55,7 +55,7 @@ func newScanCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer clt.Close()
+			defer func() { _ = clt.Close() }()
 
 			c := collector.Collector{Client: clt, ToolVersion: version.String()}
 			snap, err := c.Collect(ctx)
@@ -66,9 +66,9 @@ func newScanCmd() *cobra.Command {
 				return fmt.Errorf("write snapshot: %w", err)
 			}
 			if flagVerbose {
-				fmt.Fprintf(os.Stderr, "wrote snapshot to %s (%d users, %d roles)\n", outPath, len(snap.Users), len(snap.Roles))
+				_, _ = fmt.Fprintf(os.Stderr, "wrote snapshot to %s (%d users, %d roles)\n", outPath, len(snap.Users), len(snap.Roles))
 			} else {
-				fmt.Fprintf(os.Stdout, "wrote %s\n", outPath)
+				_, _ = fmt.Fprintf(os.Stdout, "wrote %s\n", outPath)
 			}
 			return nil
 		},

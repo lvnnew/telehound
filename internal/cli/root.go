@@ -25,7 +25,7 @@ Examples:
   telehound demo
   telehound who-can node/prod-db-01 --snapshot examples/demo.json
   telehound report --snapshot examples/demo.json --html report.html`,
-		Version: version.String(),
+		Version:      version.String(),
 		SilenceUsage: true,
 	}
 
@@ -55,6 +55,6 @@ func ExitWithError(err error) {
 	if err == nil {
 		return
 	}
-	fmt.Fprintln(os.Stderr, "error:", err)
+	_, _ = fmt.Fprintln(os.Stderr, "error:", err)
 	os.Exit(1)
 }
