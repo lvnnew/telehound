@@ -1,0 +1,39 @@
+kind: role
+version: v7
+metadata:
+  name: e2e-developer
+spec:
+  allow:
+    logins: ['{{internal.logins}}', ubuntu]
+    node_labels:
+      env: ['staging', 'dev']
+    kubernetes_groups: ['system:view']
+    kubernetes_labels:
+      env: ['staging', 'dev']
+---
+kind: role
+version: v7
+metadata:
+  name: e2e-sre
+spec:
+  allow:
+    logins: [root, ubuntu]
+    node_labels:
+      '*': ['*']
+    kubernetes_groups: ['system:masters']
+    kubernetes_labels:
+      '*': ['*']
+---
+kind: role
+version: v7
+metadata:
+  name: e2e-reader
+spec:
+  allow:
+    rules:
+      - resources: [user, role, node, kube_cluster, kube_server, db, db_server, app, app_server, bot, bot_instance, github, cluster_auth_preference, token]
+        verbs: [list, read]
+  deny:
+    rules:
+      - resources: ['*']
+        verbs: [create, update, delete]
