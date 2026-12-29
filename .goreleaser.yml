@@ -1,0 +1,67 @@
+version: 2
+
+project_name: telehound
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: telehound
+    main: ./cmd/telehound
+    binary: telehound
+    ldflags:
+      - -s -w
+      - -X github.com/lvnnew/telehound/internal/version.Version={{.Version}}
+      - -X github.com/lvnnew/telehound/internal/version.Commit={{.Commit}}
+      - -X github.com/lvnnew/telehound/internal/version.Date={{.Date}}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - examples/*
+
+checksum:
+  name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^chore:"
+
+dockers:
+  - id: telehound
+    image_templates:
+      - "ghcr.io/lvnnew/telehound:{{ .Version }}"
+      - "ghcr.io/lvnnew/telehound:latest"
+    dockerfile: Dockerfile
+    use: buildx
+    build_flag_templates:
+      - "--pull"
+      - "--label=org.opencontainers.image.version={{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .Commit }}"
+
+release:
+  github:
+    owner: lvnnew
+    name: telehound
+  draft: false
+  prerelease: auto

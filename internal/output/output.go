@@ -1,0 +1,233 @@
+package output
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+	"golang.org/x/term"
+
+	"github.com/lvnnew/telehound/internal/analyze"
+)
+
+// Format selects the output serialization.
+type Format string
+
+const (
+	FormatTable    Format = "table"
+	FormatJSON     Format = "json"
+	FormatCSV      Format = "csv"
+	FormatMarkdown Format = "markdown"
+)
+
+// Options control rendering.
+type Options struct {
+	Format  Format
+	NoColor bool
+	Writer  io.Writer
+}
+
+func (o Options) writer() io.Writer {
+	if o.Writer != nil {
+		return o.Writer
+	}
+	return os.Stdout
+}
+
+// ColorEnabled reports whether ANSI styling should be applied.
+func (o Options) ColorEnabled() bool {
+	if o.NoColor || os.Getenv("NO_COLOR") != "" {
+		return false
+	}
+	fd := int(os.Stdout.Fd())
+	return term.IsTerminal(fd)
+}
+
+var (
+	headerStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39"))
+	mutedStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("245"))
+)
+
+// SeverityBadge returns a styled severity label.
+func SeverityBadge(severity analyze.Severity, color bool) string {
+	s := string(severity)
+	if !color {
+		return strings.ToUpper(s)
+	}
+	switch severity {
+	case analyze.SeverityCritical:
+		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("196")).Render(strings.ToUpper(s))
+	case analyze.SeverityHigh:
+		return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("208")).Render(strings.ToUpper(s))
+	case analyze.SeverityMedium:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("214")).Render(strings.ToUpper(s))
+	case analyze.SeverityLow:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("39")).Render(strings.ToUpper(s))
+	default:
+		return mutedStyle.Render(strings.ToUpper(s))
+	}
+}
+
+// WriteJSON encodes v with indentation.
+func WriteJSON(w io.Writer, v any) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(v)
+}
+
+// WriteCSV writes a header row and data rows.
+func WriteCSV(w io.Writer, header []string, rows [][]string) error {
+	cw := csv.NewWriter(w)
+	if err := cw.Write(header); err != nil {
+		return err
+	}
+	for _, row := range rows {
+		if err := cw.Write(row); err != nil {
+			return err
+		}
+	}
+	cw.Flush()
+	return cw.Error()
+}
+
+// WriteMarkdownTable renders a GitHub-flavored markdown table.
+func WriteMarkdownTable(w io.Writer, header []string, rows [][]string) error {
+	if _, err := fmt.Fprintln(w, "| "+strings.Join(header, " | ")+" |"); err != nil {
+		return err
+	}
+	sep := make([]string, len(header))
+	for i := range sep {
+		sep[i] = "---"
+	}
+	if _, err := fmt.Fprintln(w, "| "+strings.Join(sep, " | ")+" |"); err != nil {
+		return err
+	}
+	for _, row := range rows {
+		if _, err := fmt.Fprintln(w, "| "+strings.Join(escapeMDCells(row), " | ")+" |"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func escapeMDCells(cells []string) []string {
+	out := make([]string, len(cells))
+	for i, c := range cells {
+		c = strings.ReplaceAll(c, "|", "\\|")
+		out[i] = c
+	}
+	return out
+}
+
+// SummaryLine prints cluster inventory counts.
+func SummaryLine(o Options, users, roles, resources, edges int, bySeverity map[analyze.Severity]int) {
+	w := o.writer()
+	color := o.ColorEnabled()
+	line := fmt.Sprintf(
+		"users=%d roles=%d resources=%d access_edges=%d | critical=%d high=%d medium=%d low=%d info=%d",
+		users, roles, resources, edges,
+		bySeverity[analyze.SeverityCritical],
+		bySeverity[analyze.SeverityHigh],
+		bySeverity[analyze.SeverityMedium],
+		bySeverity[analyze.SeverityLow],
+		bySeverity[analyze.SeverityInfo],
+	)
+	if color {
+		line = mutedStyle.Render(line)
+	}
+	_, _ = fmt.Fprintln(w, line)
+}
+
+// PrintTable prints a fixed-width table with optional colored header.
+func PrintTable(o Options, header []string, rows [][]string) {
+	w := o.writer()
+	color := o.ColorEnabled()
+	widths := columnWidths(header, rows)
+	hdrStyle := &headerStyle
+	if !color {
+		hdrStyle = nil
+	}
+	_, _ = fmt.Fprintln(w, renderRow(header, widths, hdrStyle))
+	for _, row := range rows {
+		_, _ = fmt.Fprintln(w, renderRow(row, widths, nil))
+	}
+}
+
+func columnWidths(header []string, rows [][]string) []int {
+	w := make([]int, len(header))
+	for i, h := range header {
+		w[i] = len(h)
+	}
+	for _, row := range rows {
+		for i, c := range row {
+			if i >= len(w) {
+				continue
+			}
+			if len(c) > w[i] {
+				w[i] = len(c)
+			}
+		}
+	}
+	return w
+}
+
+func renderRow(cells []string, widths []int, style *lipgloss.Style) string {
+	parts := make([]string, len(widths))
+	for i := range widths {
+		cell := ""
+		if i < len(cells) {
+			cell = cells[i]
+		}
+		padded := padRight(cell, widths[i])
+		if style != nil {
+			padded = style.Render(padded)
+		}
+		parts[i] = padded
+	}
+	return strings.Join(parts, "  ")
+}
+
+func padRight(s string, width int) string {
+	if len(s) >= width {
+		return s
+	}
+	return s + strings.Repeat(" ", width-len(s))
+}
+
+// FindingRow builds display cells for a finding (plain text severity for CSV/MD).
+func FindingRow(f analyze.Finding, color bool, sevCol bool) []string {
+	sev := string(f.Severity)
+	if sevCol && color {
+		sev = SeverityBadge(f.Severity, true)
+	} else {
+		sev = strings.ToUpper(sev)
+	}
+	subj := f.User
+	if subj == "" {
+		subj = f.Role
+	}
+	if subj == "" {
+		subj = f.Resource
+	}
+	return []string{sev, f.ID, f.Title, subj, f.Description}
+}
+
+// GrantRow builds cells for an access grant.
+func GrantRow(g struct {
+	User, Role, Kind, Resource, Access string
+}) []string {
+	return []string{g.User, g.Role, g.Kind, g.Resource, g.Access}
+}
+
+// CountSeverities tallies findings by severity.
+func CountSeverities(findings []analyze.Finding) map[analyze.Severity]int {
+	m := make(map[analyze.Severity]int)
+	for _, f := range findings {
+		m[f.Severity]++
+	}
+	return m
+}
