@@ -1,0 +1,13 @@
+services:
+  teleport:
+    image: public.ecr.aws/gravitational/teleport-distroless:17.5.4
+    container_name: telehound-e2e
+    volumes:
+      - ./teleport.yaml:/etc/teleport/teleport.yaml:ro
+      - ./data:/var/lib/teleport
+      - ./fixtures:/fixtures:ro
+    ports:
+      - "3080:3080"
+      - "3025:3025"
+      - "3022:3022"
+    command: ["--config", "/etc/teleport/teleport.yaml"]

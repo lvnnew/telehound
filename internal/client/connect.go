@@ -28,6 +28,12 @@ func Connect(ctx context.Context, opt Options) (*client.Client, error) {
 	var creds client.Credentials
 	switch {
 	case opt.IdentityFile != "":
+		if _, err := os.Stat(opt.IdentityFile); err != nil {
+			if os.IsNotExist(err) {
+				return nil, fmt.Errorf("identity file not found: %q (pass --identity on scan or set TELEHOUND_IDENTITY)", opt.IdentityFile)
+			}
+			return nil, fmt.Errorf("identity file %q: %w", opt.IdentityFile, err)
+		}
 		creds = client.LoadIdentityFile(opt.IdentityFile)
 	default:
 		dir := opt.ProfileDir
@@ -37,6 +43,14 @@ func Connect(ctx context.Context, opt Options) (*client.Client, error) {
 				return nil, fmt.Errorf("profile directory: %w", err)
 			}
 			dir = filepath.Join(home, ".tsh")
+		}
+		if opt.ProfileName == "" {
+			if _, err := os.Stat(dir); err != nil {
+				if os.IsNotExist(err) {
+					return nil, fmt.Errorf("tsh profile directory not found: %q; log in with tsh or pass --identity / TELEHOUND_IDENTITY", dir)
+				}
+				return nil, fmt.Errorf("tsh profile directory %q: %w", dir, err)
+			}
 		}
 		creds = client.LoadProfile(dir, opt.ProfileName)
 	}
@@ -53,7 +67,14 @@ func Connect(ctx context.Context, opt Options) (*client.Client, error) {
 
 	clt, err := client.New(ctx, cfg)
 	if err != nil {
-		return nil, fmt.Errorf("%w; provide credentials via tbot/tctl identity file (TELEHOUND_IDENTITY) or tsh profile (TELEHOUND_PROFILE), and cluster address via --proxy / TELEHOUND_PROXY or --auth-server / TELEHOUND_AUTH_SERVER", err)
+		proxyHint := strings.TrimSpace(opt.ProxyAddr)
+		if proxyHint == "" {
+			proxyHint = strings.TrimSpace(opt.AuthServer)
+		}
+		if proxyHint != "" {
+			return nil, fmt.Errorf("cannot reach Teleport at %s: %w; check --proxy / TELEHOUND_PROXY and network, or credentials via --identity / tsh profile", proxyHint, err)
+		}
+		return nil, fmt.Errorf("%w; provide cluster address via --proxy / TELEHOUND_PROXY or --auth-server / TELEHOUND_AUTH_SERVER, and credentials via tbot/tctl identity (TELEHOUND_IDENTITY) or tsh profile (TELEHOUND_PROFILE)", err)
 	}
 	return clt, nil
 }

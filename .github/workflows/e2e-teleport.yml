@@ -1,0 +1,24 @@
+name: e2e-teleport
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # weekly Monday
+
+permissions:
+  contents: read
+
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: true
+      - name: Note
+        run: |
+          echo "Full Teleport docker differential is documented in test/e2e/README.md."
+          echo "This workflow currently runs unit/integration that do not need a live cluster."
+          go test ./internal/rbac/... ./internal/analyze/... ./internal/snapshot/...

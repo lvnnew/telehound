@@ -42,7 +42,8 @@ func newReportCmd() *cobra.Command {
 			if err := emitFindings(orphans, "Orphans & hygiene (summary)"); err != nil {
 				return err
 			}
-			if outputOpts().Format == output.FormatTable {
+			eff := output.EffectiveFindingsFormat(outputOpts().Format)
+			if eff == output.FormatTable {
 				if err := emitGrants(grants, "Access matrix (all grants)"); err != nil {
 					return err
 				}
@@ -63,7 +64,7 @@ func newReportCmd() *cobra.Command {
 				}
 				_, _ = fmt.Fprintf(os.Stderr, "HTML report written to %s\n", htmlPath)
 			}
-			return nil
+			return checkFailOn(allFindings)
 		},
 	}
 
