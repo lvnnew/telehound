@@ -2,25 +2,38 @@
 
 Open-source access audit for Teleport Community Edition — who can access what, from offline snapshots or live collection.
 
+**Site:** [lvnnew.github.io/telehound](https://lvnnew.github.io/telehound/)
+
 [![CI](https://img.shields.io/github/actions/workflow/status/lvnnew/telehound/ci.yml?branch=main)](https://github.com/lvnnew/telehound/actions)
 [![Release](https://img.shields.io/github/v/release/lvnnew/telehound)](https://github.com/lvnnew/telehound/releases)
+[![Site](https://img.shields.io/badge/site-lvnnew.github.io-2dd4bf)](https://lvnnew.github.io/telehound/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go)](https://go.dev/)
 
 ![Demo](assets/demo.gif)
 
-| Terminal | TUI | HTML report |
-|----------|-----|-------------|
-| ![CLI](assets/demo.png) | ![UI](assets/ui.png) | ![Report](assets/report-dark.png) |
+## Install
+
+```bash
+# Go
+go install github.com/lvnnew/telehound/cmd/telehound@latest
+
+# Binary (Linux amd64 example — set VERSION)
+VERSION=0.1.0
+curl -sL "https://github.com/lvnnew/telehound/releases/download/v${VERSION}/telehound_${VERSION}_linux_amd64.tar.gz" | tar xz
+./telehound version
+
+# Docker
+docker run --rm ghcr.io/lvnnew/telehound:latest demo
+```
 
 ## Quickstart
 
 ```bash
-go install github.com/lvnnew/telehound/cmd/telehound@latest
-
-telehound demo          # CLI showcase
-telehound demo --ui     # interactive explorer
+telehound demo
+telehound demo --ui
 telehound report --snapshot examples/demo.json --html report.html
+telehound risks --snapshot examples/demo.json --fail-on high
 ```
 
 ## Connect
@@ -42,19 +55,16 @@ Auth & role YAML: [docs/auth.md](docs/auth.md) · [deploy/telehound-reader.yaml]
 | `risks` | Security findings with severity pills |
 | `orphans` | Unused roles, stale bots, expired tokens |
 | `report` | Summary + optional `--html` |
-| `ui` | Interactive TUI (Users / Resources / Risks / Orphans) |
-| `demo` | Showcase; `--ui` opens the explorer on demo data |
+| `ui` | Interactive TUI |
+| `demo` | Showcase; `--ui` opens the explorer |
+| `version` | Print version, commit, and build date |
 
 Flags: `--snapshot/-s`, `--config/-c`, `--format auto\|tree\|table\|json\|csv\|markdown`, `--fail-on`, `--no-color` / `NO_COLOR`.
 
 ## Docs
 
-- [Authentication](docs/auth.md) · [Configuration](docs/configuration.md) · [CI gating](docs/ci-gating.md)
-- [Risk rules](docs/risk-rules.md) · [FAQ](docs/faq.md) · [e2e differential](test/e2e/README.md)
-
-## vs Enterprise Identity Security
-
-Portable CLI for Community (and Enterprise/Cloud) snapshots — no Enterprise license required for core audit.
+- [Site](https://lvnnew.github.io/telehound/) · [Authentication](docs/auth.md) · [Configuration](docs/configuration.md) · [CI gating](docs/ci-gating.md)
+- [Risk rules](docs/risk-rules.md) · [FAQ](docs/faq.md) · [Changelog](CHANGELOG.md)
 
 ## License
 
