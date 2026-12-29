@@ -53,8 +53,15 @@ func newWhoCanCmd() *cobra.Command {
 			}
 			grants = filterGrantsByLogin(grants, loginFilter)
 
-			printSummary(snap, eval, nil)
-			return emitGrants(grants, title)
+			findings, err := clusterFindings(snap, eval)
+			if err != nil {
+				return err
+			}
+			printSummary(snap, eval, findings)
+			if err := emitGrants(grants, title); err != nil {
+				return err
+			}
+			return checkFailOn(findings)
 		},
 	}
 

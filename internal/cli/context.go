@@ -17,6 +17,7 @@ var (
 	flagSnapshot string
 	flagConfig   string
 	flagFormat   string
+	flagFailOn   string
 	flagNoColor  bool
 	flagVerbose  bool
 )
@@ -72,19 +73,49 @@ func resourceCount(snap *snapshot.Snapshot) int {
 		len(snap.Apps) + len(snap.WindowsDesktops)
 }
 
+func clusterFindings(snap *snapshot.Snapshot, eval *rbac.Evaluator) ([]analyze.Finding, error) {
+	cfg, err := loadRiskConfig()
+	if err != nil {
+		return nil, err
+	}
+	risks := analyze.FindRisks(snap, cfg.Risks, eval)
+	orphans := analyze.FindOrphans(snap, eval)
+	all := append(append([]analyze.Finding{}, risks...), orphans...)
+	analyze.SortFindings(all)
+	return all, nil
+}
+
 func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, findings []analyze.Finding) {
-	if outputOpts().Format != "" && outputOpts().Format != output.FormatTable {
-		return
+	o := outputOpts()
+	if findings == nil {
+		findings = []analyze.Finding{}
 	}
 	edges := len(eval.AccessMatrix())
-	output.SummaryLine(
-		outputOpts(),
+	output.SummaryCards(
+		o,
 		len(snap.Users),
 		len(snap.Roles),
 		resourceCount(snap),
 		edges,
 		output.CountSeverities(findings),
 	)
+}
+
+func checkFailOn(findings []analyze.Finding) error {
+	if flagFailOn == "" {
+		return nil
+	}
+	th, ok := analyze.ParseSeverityThreshold(flagFailOn)
+	if !ok {
+		return fmt.Errorf("invalid --fail-on %q; use critical, high, medium, or low", flagFailOn)
+	}
+	if analyze.ExceedsSeverity(findings, th) {
+		return &ExitCodeError{
+			Code: 2,
+			Msg:  fmt.Sprintf("findings at or above %s severity (severity order: critical > high > medium > low > info)", flagFailOn),
+		}
+	}
+	return nil
 }
 
 // ParseResourceArg resolves RESOURCE for who-can: kind/name or name search.
@@ -257,12 +288,16 @@ func emitFindings(findings []analyze.Finding, title string) error {
 		_, _ = fmt.Fprintf(w, "### %s\n\n", title)
 		return output.WriteMarkdownTable(w, []string{"Severity", "ID", "Title", "Subject", "Description"}, rows)
 	default:
+		eff := output.EffectiveFindingsFormat(o.Format)
+		if eff != output.FormatTable {
+			return fmt.Errorf("unsupported format %q for findings", o.Format)
+		}
 		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
 		rows := make([][]string, len(findings))
 		for i, f := range findings {
 			rows[i] = output.FindingRow(f, o.ColorEnabled(), true)
 		}
-		output.PrintTable(o, []string{"Severity", "ID", "Title", "Subject", "Description"}, rows)
+		output.PrintBorderedTable(o, []string{"Severity", "ID", "Title", "Subject", "Description"}, rows)
 		return nil
 	}
 }
@@ -280,9 +315,18 @@ func emitGrants(grants []rbac.Grant, title string) error {
 		_, _ = fmt.Fprintf(w, "### %s\n\n", title)
 		return output.WriteMarkdownTable(w, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
 	default:
-		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
-		output.PrintTable(o, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
-		return nil
+		eff := output.EffectiveGrantFormat(o.Format)
+		switch eff {
+		case output.FormatTree:
+			output.PrintGrantTree(o, grants, title)
+			return nil
+		case output.FormatTable:
+			_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
+			output.PrintBorderedTable(o, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
+			return nil
+		default:
+			return fmt.Errorf("unsupported format %q for grants", o.Format)
+		}
 	}
 }
 

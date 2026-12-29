@@ -24,7 +24,10 @@ func newRisksCmd() *cobra.Command {
 			eval := newEvaluator(snap)
 			findings := analyze.FindRisks(snap, cfg.Risks, eval)
 			printSummary(snap, eval, findings)
-			return emitFindings(findings, "Security risks")
+			if err := emitFindings(findings, "Security risks"); err != nil {
+				return err
+			}
+			return checkFailOn(findings)
 		},
 	}
 	return cmd

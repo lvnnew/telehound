@@ -1,0 +1,73 @@
+package output
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+
+	"github.com/lvnnew/telehound/internal/analyze"
+)
+
+var (
+	cardTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("245"))
+	cardValueStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("252"))
+	cardBoxStyle   = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(0, 1).Align(lipgloss.Center)
+)
+
+// SummaryCards prints a row of inventory and cluster-wide severity counts.
+func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[analyze.Severity]int) {
+	if !o.isHumanSummaryFormat() {
+		return
+	}
+	w := o.writer()
+	color := o.ColorEnabled()
+
+	type card struct {
+		title    string
+		value    int
+		severity analyze.Severity // optional styling for severity cards
+	}
+	cards := []card{
+		{"Users", users, ""},
+		{"Roles", roles, ""},
+		{"Resources", resources, ""},
+		{"Edges", edges, ""},
+		{"CRITICAL", bySeverity[analyze.SeverityCritical], analyze.SeverityCritical},
+		{"HIGH", bySeverity[analyze.SeverityHigh], analyze.SeverityHigh},
+		{"MEDIUM", bySeverity[analyze.SeverityMedium], analyze.SeverityMedium},
+		{"LOW", bySeverity[analyze.SeverityLow], analyze.SeverityLow},
+		{"INFO", bySeverity[analyze.SeverityInfo], analyze.SeverityInfo},
+	}
+
+	var parts []string
+	for _, c := range cards {
+		if color {
+			var valLine string
+			if c.severity != "" {
+				valLine = severityCountPill(c.severity, c.value, true)
+			} else {
+				valLine = cardValueStyle.Render(fmt.Sprintf("%d", c.value))
+			}
+			inner := cardTitleStyle.Render(c.title) + "\n" + valLine
+			parts = append(parts, cardBoxStyle.Render(inner))
+		} else {
+			parts = append(parts, fmt.Sprintf("[%s %d]", c.title, c.value))
+		}
+	}
+	_, _ = fmt.Fprintln(w, strings.Join(parts, " "))
+}
+
+func severityCountPill(sev analyze.Severity, n int, color bool) string {
+	label := fmt.Sprintf(" %d ", n)
+	return SeverityBadgeStyled(sev, label, color)
+}
+
+func (o Options) isHumanSummaryFormat() bool {
+	switch o.Format {
+	case FormatJSON, FormatCSV, FormatMarkdown:
+		return false
+	default:
+		return true
+	}
+}
