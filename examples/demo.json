@@ -1,0 +1,369 @@
+{
+  "version": "1",
+  "meta": {
+    "cluster_name": "demo.telehound.local",
+    "proxy_addr": "teleport.demo.telehound.local:443",
+    "teleport_version": "17.5.4",
+    "captured_at": "2025-12-28T15:30:00Z",
+    "tool_version": "telehound-dev"
+  },
+  "users": [
+    {
+      "name": "admin-bot",
+      "roles": ["developer"],
+      "bot": true,
+      "created_by": "tbot"
+    },
+    {
+      "name": "alice",
+      "roles": ["developer"],
+      "traits": {
+        "logins": ["alice", "ubuntu"],
+        "teams": ["eng"]
+      }
+    },
+    {
+      "name": "bob",
+      "roles": ["sre", "access-requester"],
+      "traits": {
+        "logins": ["bob", "root", "ubuntu"],
+        "teams": ["sre"]
+      }
+    },
+    {
+      "name": "carol",
+      "roles": ["contractor"],
+      "traits": {
+        "logins": ["carol"],
+        "teams": ["contractors"]
+      },
+      "expires": "2026-03-01T00:00:00Z"
+    },
+    {
+      "name": "orphan-user",
+      "roles": [],
+      "traits": {
+        "logins": ["orphan"]
+      }
+    }
+  ],
+  "roles": [
+    {
+      "name": "access-requester",
+      "version": "v7",
+      "allow": {
+        "request": {
+          "roles": ["sre"]
+        },
+        "review_requests": {
+          "roles": ["sre"]
+        }
+      },
+      "deny": {},
+      "options": {
+        "max_session_ttl": "8h0m0s"
+      }
+    },
+    {
+      "name": "admin",
+      "version": "v7",
+      "allow": {
+        "logins": ["root", "ubuntu", "{{internal.logins}}"],
+        "node_labels": {
+          "*": ["*"]
+        },
+        "rules": [
+          {
+            "resources": ["role", "user", "token"],
+            "verbs": ["create", "update", "delete", "read", "list"]
+          }
+        ],
+        "impersonate": {
+          "users": ["*"],
+          "roles": ["*"]
+        }
+      },
+      "deny": {},
+      "options": {
+        "max_session_ttl": "12h0m0s"
+      }
+    },
+    {
+      "name": "auditor",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {
+            "resources": ["event", "session", "user", "role"],
+            "verbs": ["list", "read"]
+          }
+        ]
+      },
+      "deny": {},
+      "options": {
+        "max_session_ttl": "4h0m0s"
+      }
+    },
+    {
+      "name": "contractor",
+      "version": "v7",
+      "allow": {
+        "logins": ["{{internal.logins}}"],
+        "node_labels": {
+          "env": ["staging"],
+          "tier": ["^web$"]
+        }
+      },
+      "deny": {
+        "node_labels": {
+          "env": ["prod"]
+        }
+      },
+      "options": {
+        "max_session_ttl": "2h0m0s",
+        "port_forwarding": false
+      }
+    },
+    {
+      "name": "developer",
+      "version": "v7",
+      "allow": {
+        "logins": ["{{internal.logins}}"],
+        "node_labels": {
+          "env": ["staging"]
+        },
+        "kubernetes_labels": {
+          "env": ["staging"]
+        },
+        "kubernetes_groups": ["system:view"]
+      },
+      "deny": {},
+      "options": {
+        "max_session_ttl": "8h0m0s",
+        "forward_agent": true
+      }
+    },
+    {
+      "name": "lonely-role",
+      "version": "v7",
+      "allow": {
+        "logins": ["nobody"],
+        "node_labels": {
+          "env": ["dev"]
+        }
+      },
+      "deny": {},
+      "options": {
+        "max_session_ttl": "1h0m0s"
+      }
+    },
+    {
+      "name": "sre",
+      "version": "v7",
+      "allow": {
+        "logins": ["root", "ubuntu"],
+        "node_labels": {
+          "env": ["prod", "staging"]
+        },
+        "kubernetes_labels": {
+          "*": ["*"]
+        },
+        "kubernetes_groups": ["system:masters"]
+      },
+      "deny": {},
+      "options": {
+        "max_session_ttl": "12h0m0s"
+      }
+    },
+    {
+      "name": "telehound-reader",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {
+            "resources": [
+              "user",
+              "role",
+              "github",
+              "node",
+              "kube_cluster",
+              "kube_server",
+              "db",
+              "db_server",
+              "app",
+              "app_server",
+              "windows_desktop",
+              "bot",
+              "bot_instance",
+              "cluster_auth_preference",
+              "event"
+            ],
+            "verbs": ["list", "read"]
+          }
+        ]
+      },
+      "deny": {
+        "rules": [
+          {
+            "resources": ["*"],
+            "verbs": ["create", "update", "delete"]
+          }
+        ]
+      },
+      "options": {
+        "max_session_ttl": "12h0m0s"
+      }
+    },
+    {
+      "name": "unused-role",
+      "version": "v7",
+      "allow": {
+        "logins": ["ghost"],
+        "node_labels": {
+          "env": ["nonexistent"]
+        }
+      },
+      "deny": {},
+      "options": {
+        "max_session_ttl": "1h0m0s"
+      }
+    },
+    {
+      "name": "wildcard-admin",
+      "version": "v7",
+      "allow": {
+        "logins": ["*"],
+        "node_labels": {
+          "*": ["*"]
+        },
+        "kubernetes_labels": {
+          "*": ["*"]
+        }
+      },
+      "deny": {},
+      "options": {
+        "max_session_ttl": "24h0m0s"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "kind": "node",
+      "name": "bastion-01",
+      "hostname": "bastion-01.demo.telehound.local",
+      "labels": {
+        "env": "prod",
+        "tier": "bastion"
+      }
+    },
+    {
+      "kind": "node",
+      "name": "prod-app-01",
+      "hostname": "prod-app-01.demo.telehound.local",
+      "labels": {
+        "env": "prod",
+        "tier": "app"
+      }
+    },
+    {
+      "kind": "node",
+      "name": "prod-db-01",
+      "hostname": "prod-db-01.demo.telehound.local",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      }
+    },
+    {
+      "kind": "node",
+      "name": "staging-web-01",
+      "hostname": "staging-web-01.demo.telehound.local",
+      "labels": {
+        "env": "staging",
+        "tier": "web"
+      }
+    }
+  ],
+  "kube_clusters": [
+    {
+      "kind": "kube_cluster",
+      "name": "prod-gke",
+      "labels": {
+        "env": "prod",
+        "cloud": "gcp"
+      }
+    },
+    {
+      "kind": "kube_cluster",
+      "name": "staging-gke",
+      "labels": {
+        "env": "staging",
+        "cloud": "gcp"
+      }
+    }
+  ],
+  "databases": [
+    {
+      "kind": "db",
+      "name": "prod-postgres",
+      "description": "Primary production PostgreSQL",
+      "protocol": "postgres",
+      "uri": "prod-postgres.demo.telehound.local:5432",
+      "labels": {
+        "env": "prod",
+        "engine": "postgres"
+      }
+    }
+  ],
+  "apps": [
+    {
+      "kind": "app",
+      "name": "grafana",
+      "description": "Metrics dashboard",
+      "uri": "http://grafana.demo.telehound.local",
+      "labels": {
+        "env": "prod",
+        "app": "grafana"
+      }
+    }
+  ],
+  "bots": [
+    {
+      "name": "ci-bot",
+      "roles": ["developer"],
+      "status": "ci-bot",
+      "expires": "2026-06-01T00:00:00Z"
+    },
+    {
+      "name": "expired-bot",
+      "roles": ["developer"],
+      "status": "expired-bot",
+      "expires": "2024-01-01T00:00:00Z"
+    }
+  ],
+  "tokens": [
+    {
+      "name": "expired-join-token",
+      "roles": ["Node"],
+      "expiry": "2024-06-01T00:00:00Z",
+      "join_method": "token"
+    }
+  ],
+  "github_connectors": [
+    {
+      "name": "acme-github",
+      "teams_to_roles": [
+        {
+          "organization": "acme-corp",
+          "team": "eng",
+          "roles": ["developer"]
+        },
+        {
+          "organization": "acme-corp",
+          "team": "sre",
+          "roles": ["sre"]
+        }
+      ]
+    }
+  ]
+}
