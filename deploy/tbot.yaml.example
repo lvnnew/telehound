@@ -1,0 +1,21 @@
+# Example Machine ID (tbot) config for telehound read-only scanning.
+# Replace placeholders before use.
+version: v2
+onboarding:
+  join_method: token
+  token: <PROVISION_TOKEN>
+storage:
+  type: directory
+  path: /var/lib/telehound/tbot-data
+outputs:
+  - type: identity
+    destination:
+      type: directory
+      path: /var/lib/telehound/identity
+    # Role granted to the bot user (apply deploy/telehound-reader.yaml first).
+    roles:
+      - telehound-reader
+auth_server: teleport.example.com:443
+# cluster: example.teleport.sh
+# renewal_interval: 20m
+# oneshot: true
