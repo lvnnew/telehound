@@ -40,22 +40,27 @@ func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[
 		{"INFO", bySeverity[analyze.SeverityInfo], analyze.SeverityInfo},
 	}
 
-	var parts []string
-	for _, c := range cards {
-		if color {
-			var valLine string
-			if c.severity != "" {
-				valLine = severityCountPill(c.severity, c.value, true)
-			} else {
-				valLine = cardValueStyle.Render(fmt.Sprintf("%d", c.value))
-			}
-			inner := cardTitleStyle.Render(c.title) + "\n" + valLine
-			parts = append(parts, cardBoxStyle.Render(inner))
-		} else {
+	if !color {
+		parts := make([]string, 0, len(cards))
+		for _, c := range cards {
 			parts = append(parts, fmt.Sprintf("[%s %d]", c.title, c.value))
 		}
+		_, _ = fmt.Fprintln(w, strings.Join(parts, " "))
+		return
 	}
-	_, _ = fmt.Fprintln(w, strings.Join(parts, " "))
+
+	parts := make([]string, 0, len(cards))
+	for _, c := range cards {
+		var valLine string
+		if c.severity != "" {
+			valLine = severityCountPill(c.severity, c.value, true)
+		} else {
+			valLine = cardValueStyle.Render(fmt.Sprintf("%d", c.value))
+		}
+		inner := cardTitleStyle.Render(c.title) + "\n" + valLine
+		parts = append(parts, cardBoxStyle.Render(inner))
+	}
+	_, _ = fmt.Fprintln(w, lipgloss.JoinHorizontal(lipgloss.Top, parts...))
 }
 
 func severityCountPill(sev analyze.Severity, n int, color bool) string {
