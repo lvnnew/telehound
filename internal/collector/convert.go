@@ -8,6 +8,19 @@ import (
 	"github.com/lvnnew/telehound/internal/snapshot"
 )
 
+// sshPortForwardingEnabled reports whether SSH port forwarding is allowed.
+// Nil means the role did not set the option (Teleport defaults to allowed).
+func sshPortForwardingEnabled(opts types.RoleOptions) *bool {
+	pf := opts.SSHPortForwarding
+	if pf == nil {
+		return nil
+	}
+	localOn := pf.Local == nil || pf.Local.Enabled == nil || pf.Local.Enabled.Value
+	remoteOn := pf.Remote == nil || pf.Remote.Enabled == nil || pf.Remote.Enabled.Value
+	v := localOn || remoteOn
+	return &v
+}
+
 func labelsToSnapshot(labels types.Labels) map[string][]string {
 	if len(labels) == 0 {
 		return nil
@@ -35,11 +48,7 @@ func convertRole(r types.Role) snapshot.Role {
 	deny := convertRoleConditions(r, types.Deny)
 	opts := r.GetOptions()
 
-	var portFwd *bool
-	if opts.PortForwarding != nil {
-		v := opts.PortForwarding.Value
-		portFwd = &v
-	}
+	portFwd := sshPortForwardingEnabled(opts)
 
 	return snapshot.Role{
 		Name:    r.GetName(),

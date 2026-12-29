@@ -26,9 +26,9 @@ const (
 
 // Options control rendering.
 type Options struct {
-	Format   Format
-	NoColor  bool
-	Writer   io.Writer
+	Format  Format
+	NoColor bool
+	Writer  io.Writer
 }
 
 func (o Options) writer() io.Writer {
@@ -139,7 +139,7 @@ func SummaryLine(o Options, users, roles, resources, edges int, bySeverity map[a
 	if color {
 		line = mutedStyle.Render(line)
 	}
-	fmt.Fprintln(w, line)
+	_, _ = fmt.Fprintln(w, line)
 }
 
 // PrintTable prints a fixed-width table with optional colored header.
@@ -151,9 +151,9 @@ func PrintTable(o Options, header []string, rows [][]string) {
 	if !color {
 		hdrStyle = nil
 	}
-	fmt.Fprintln(w, renderRow(header, widths, hdrStyle))
+	_, _ = fmt.Fprintln(w, renderRow(header, widths, hdrStyle))
 	for _, row := range rows {
-		fmt.Fprintln(w, renderRow(row, widths, nil))
+		_, _ = fmt.Fprintln(w, renderRow(row, widths, nil))
 	}
 }
 

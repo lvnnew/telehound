@@ -144,12 +144,12 @@ func trimQuotes(s string) string {
 }
 
 var internalAliases = map[string][]string{
-	"internal.logins":              {"logins", "internal.logins"},
-	"internal.kubernetes_groups":   {"kubernetes_groups", "internal.kubernetes_groups"},
-	"internal.kubernetes_users":    {"kubernetes_users", "internal.kubernetes_users"},
-	"internal.db_users":            {"db_users", "internal.db_users"},
-	"internal.db_names":            {"db_names", "internal.db_names"},
-	"internal.windows_logins":      {"windows_logins", "internal.windows_logins"},
+	"internal.logins":            {"logins", "internal.logins"},
+	"internal.kubernetes_groups": {"kubernetes_groups", "internal.kubernetes_groups"},
+	"internal.kubernetes_users":  {"kubernetes_users", "internal.kubernetes_users"},
+	"internal.db_users":          {"db_users", "internal.db_users"},
+	"internal.db_names":          {"db_names", "internal.db_names"},
+	"internal.windows_logins":    {"windows_logins", "internal.windows_logins"},
 }
 
 func lookupTraitValues(expr string, traits map[string][]string) ([]string, error) {

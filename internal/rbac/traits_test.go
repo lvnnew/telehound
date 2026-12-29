@@ -80,14 +80,14 @@ func TestApplyTraitsToRole(t *testing.T) {
 	role := snapshot.Role{
 		Name: "dev",
 		Allow: snapshot.RoleConditions{
-			Logins:       []string{"{{internal.logins}}"},
-			NodeLabels:   map[string][]string{"owner": {"{{external.team}}"}},
+			Logins:           []string{"{{internal.logins}}"},
+			NodeLabels:       map[string][]string{"owner": {"{{external.team}}"}},
 			KubernetesGroups: []string{"system:masters"},
 		},
 	}
 	traits := map[string][]string{
-		"logins": []string{"ubuntu"},
-		"team":   []string{"eng"},
+		"logins": {"ubuntu"},
+		"team":   {"eng"},
 	}
 	out := ApplyTraitsToRole(role, traits)
 	if len(out.Allow.Logins) != 1 || out.Allow.Logins[0] != "ubuntu" {

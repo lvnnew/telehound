@@ -13,8 +13,8 @@ import (
 
 func newDemoCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "demo",
-		Short: "Run showcase commands against the demo snapshot",
+		Use:     "demo",
+		Short:   "Run showcase commands against the demo snapshot",
 		Example: `  telehound demo`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path := resolveDemoSnapshot()
@@ -35,7 +35,7 @@ func newDemoCmd() *cobra.Command {
 				{"orphans", []string{"orphans", "--snapshot", path}},
 			}
 			for _, s := range showcase {
-				fmt.Fprintf(os.Stdout, "\n═══ demo: %s ═══\n", s.name)
+				_, _ = fmt.Fprintf(os.Stdout, "\n═══ demo: %s ═══\n", s.name)
 				c := exec.Command(exe, s.args...)
 				c.Stdout = os.Stdout
 				c.Stderr = os.Stderr

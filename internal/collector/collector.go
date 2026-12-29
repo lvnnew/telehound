@@ -6,11 +6,11 @@ import (
 	"sort"
 	"time"
 
-	"github.com/gravitational/trace"
 	apiclient "github.com/gravitational/teleport/api/client"
-	machineidv1 "github.com/gravitational/teleport/api/gen/proto/go/teleport/machineid/v1"
 	"github.com/gravitational/teleport/api/defaults"
+	machineidv1 "github.com/gravitational/teleport/api/gen/proto/go/teleport/machineid/v1"
 	"github.com/gravitational/teleport/api/types"
+	"github.com/gravitational/trace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -58,139 +58,139 @@ func (c *Collector) Collect(ctx context.Context) (*snapshot.Snapshot, error) {
 			return nil
 		}},
 		{"users", func() error {
-		users, err := c.Client.GetUsers(ctx, false)
-		if err != nil {
-			return err
-		}
-		for _, u := range users {
-			snap.Users = append(snap.Users, convertUser(u))
-		}
-		sort.Slice(snap.Users, func(i, j int) bool { return snap.Users[i].Name < snap.Users[j].Name })
-		return nil
+			users, err := c.Client.GetUsers(ctx, false)
+			if err != nil {
+				return err
+			}
+			for _, u := range users {
+				snap.Users = append(snap.Users, convertUser(u))
+			}
+			sort.Slice(snap.Users, func(i, j int) bool { return snap.Users[i].Name < snap.Users[j].Name })
+			return nil
 		}},
 		{"roles", func() error {
-		roles, err := c.Client.GetRoles(ctx)
-		if err != nil {
-			return err
-		}
-		for _, r := range roles {
-			snap.Roles = append(snap.Roles, convertRole(r))
-		}
-		sort.Slice(snap.Roles, func(i, j int) bool { return snap.Roles[i].Name < snap.Roles[j].Name })
-		return nil
+			roles, err := c.Client.GetRoles(ctx)
+			if err != nil {
+				return err
+			}
+			for _, r := range roles {
+				snap.Roles = append(snap.Roles, convertRole(r))
+			}
+			sort.Slice(snap.Roles, func(i, j int) bool { return snap.Roles[i].Name < snap.Roles[j].Name })
+			return nil
 		}},
 		{"nodes", func() error {
-		nodes, err := c.Client.GetNodes(ctx, defaults.Namespace)
-		if err != nil {
-			return err
-		}
-		for _, n := range nodes {
-			snap.Nodes = append(snap.Nodes, convertNode(n))
-		}
-		sort.Slice(snap.Nodes, func(i, j int) bool { return snap.Nodes[i].Name < snap.Nodes[j].Name })
-		return nil
+			nodes, err := c.Client.GetNodes(ctx, defaults.Namespace)
+			if err != nil {
+				return err
+			}
+			for _, n := range nodes {
+				snap.Nodes = append(snap.Nodes, convertNode(n))
+			}
+			sort.Slice(snap.Nodes, func(i, j int) bool { return snap.Nodes[i].Name < snap.Nodes[j].Name })
+			return nil
 		}},
 		{"kube_clusters", func() error {
-		servers, err := c.Client.GetKubernetesServers(ctx)
-		if err != nil {
-			return err
-		}
-		seen := make(map[string]struct{})
-		for _, srv := range servers {
-			cluster := srv.GetCluster()
-			if cluster == nil {
-				continue
+			servers, err := c.Client.GetKubernetesServers(ctx)
+			if err != nil {
+				return err
 			}
-			name := cluster.GetName()
-			key := kubeClusterKey(name, cluster.GetStaticLabels())
-			if _, ok := seen[key]; ok {
-				continue
+			seen := make(map[string]struct{})
+			for _, srv := range servers {
+				cluster := srv.GetCluster()
+				if cluster == nil {
+					continue
+				}
+				name := cluster.GetName()
+				key := kubeClusterKey(name, cluster.GetStaticLabels())
+				if _, ok := seen[key]; ok {
+					continue
+				}
+				seen[key] = struct{}{}
+				snap.KubeClusters = append(snap.KubeClusters, convertKubeCluster(name, cluster.GetStaticLabels()))
 			}
-			seen[key] = struct{}{}
-			snap.KubeClusters = append(snap.KubeClusters, convertKubeCluster(name, cluster.GetStaticLabels()))
-		}
-		sort.Slice(snap.KubeClusters, func(i, j int) bool { return snap.KubeClusters[i].Name < snap.KubeClusters[j].Name })
-		return nil
+			sort.Slice(snap.KubeClusters, func(i, j int) bool { return snap.KubeClusters[i].Name < snap.KubeClusters[j].Name })
+			return nil
 		}},
 		{"databases", func() error {
-		servers, err := c.Client.GetDatabaseServers(ctx, defaults.Namespace)
-		if err != nil {
-			return err
-		}
-		seen := make(map[string]struct{})
-		for _, srv := range servers {
-			db := srv.GetDatabase()
-			if db == nil {
-				continue
+			servers, err := c.Client.GetDatabaseServers(ctx, defaults.Namespace)
+			if err != nil {
+				return err
 			}
-			if _, ok := seen[db.GetName()]; ok {
-				continue
+			seen := make(map[string]struct{})
+			for _, srv := range servers {
+				db := srv.GetDatabase()
+				if db == nil {
+					continue
+				}
+				if _, ok := seen[db.GetName()]; ok {
+					continue
+				}
+				seen[db.GetName()] = struct{}{}
+				snap.Databases = append(snap.Databases, convertDatabase(db))
 			}
-			seen[db.GetName()] = struct{}{}
-			snap.Databases = append(snap.Databases, convertDatabase(db))
-		}
-		sort.Slice(snap.Databases, func(i, j int) bool { return snap.Databases[i].Name < snap.Databases[j].Name })
-		return nil
+			sort.Slice(snap.Databases, func(i, j int) bool { return snap.Databases[i].Name < snap.Databases[j].Name })
+			return nil
 		}},
 		{"apps", func() error {
-		servers, err := c.Client.GetApplicationServers(ctx, defaults.Namespace)
-		if err != nil {
-			return err
-		}
-		seen := make(map[string]struct{})
-		for _, srv := range servers {
-			app := srv.GetApp()
-			if app == nil {
-				continue
+			servers, err := c.Client.GetApplicationServers(ctx, defaults.Namespace)
+			if err != nil {
+				return err
 			}
-			if _, ok := seen[app.GetName()]; ok {
-				continue
+			seen := make(map[string]struct{})
+			for _, srv := range servers {
+				app := srv.GetApp()
+				if app == nil {
+					continue
+				}
+				if _, ok := seen[app.GetName()]; ok {
+					continue
+				}
+				seen[app.GetName()] = struct{}{}
+				snap.Apps = append(snap.Apps, convertApp(app))
 			}
-			seen[app.GetName()] = struct{}{}
-			snap.Apps = append(snap.Apps, convertApp(app))
-		}
-		sort.Slice(snap.Apps, func(i, j int) bool { return snap.Apps[i].Name < snap.Apps[j].Name })
-		return nil
+			sort.Slice(snap.Apps, func(i, j int) bool { return snap.Apps[i].Name < snap.Apps[j].Name })
+			return nil
 		}},
 		{"windows_desktops", func() error {
-		desktops, err := c.Client.GetWindowsDesktops(ctx, types.WindowsDesktopFilter{})
-		if err != nil {
-			return err
-		}
-		for _, d := range desktops {
-			snap.WindowsDesktops = append(snap.WindowsDesktops, convertWindowsDesktop(d))
-		}
-		sort.Slice(snap.WindowsDesktops, func(i, j int) bool {
-			return snap.WindowsDesktops[i].Name < snap.WindowsDesktops[j].Name
-		})
-		return nil
+			desktops, err := c.Client.GetWindowsDesktops(ctx, types.WindowsDesktopFilter{})
+			if err != nil {
+				return err
+			}
+			for _, d := range desktops {
+				snap.WindowsDesktops = append(snap.WindowsDesktops, convertWindowsDesktop(d))
+			}
+			sort.Slice(snap.WindowsDesktops, func(i, j int) bool {
+				return snap.WindowsDesktops[i].Name < snap.WindowsDesktops[j].Name
+			})
+			return nil
 		}},
 		{"github_connectors", func() error {
-		connectors, err := c.Client.GetGithubConnectors(ctx, false)
-		if err != nil {
-			return err
-		}
-		for _, conn := range connectors {
-			snap.GitHubConnectors = append(snap.GitHubConnectors, convertGitHubConnector(conn))
-		}
-		sort.Slice(snap.GitHubConnectors, func(i, j int) bool {
-			return snap.GitHubConnectors[i].Name < snap.GitHubConnectors[j].Name
-		})
-		return nil
+			connectors, err := c.Client.GetGithubConnectors(ctx, false)
+			if err != nil {
+				return err
+			}
+			for _, conn := range connectors {
+				snap.GitHubConnectors = append(snap.GitHubConnectors, convertGitHubConnector(conn))
+			}
+			sort.Slice(snap.GitHubConnectors, func(i, j int) bool {
+				return snap.GitHubConnectors[i].Name < snap.GitHubConnectors[j].Name
+			})
+			return nil
 		}},
 		{"bots", func() error {
 			return c.collectBots(ctx, &snap.Bots)
 		}},
 		{"tokens", func() error {
-		tokens, err := c.Client.GetTokens(ctx)
-		if err != nil {
-			return err
-		}
-		for _, tok := range tokens {
-			snap.Tokens = append(snap.Tokens, convertToken(tok))
-		}
-		sort.Slice(snap.Tokens, func(i, j int) bool { return snap.Tokens[i].Name < snap.Tokens[j].Name })
-		return nil
+			tokens, err := c.Client.GetTokens(ctx)
+			if err != nil {
+				return err
+			}
+			for _, tok := range tokens {
+				snap.Tokens = append(snap.Tokens, convertToken(tok))
+			}
+			sort.Slice(snap.Tokens, func(i, j int) bool { return snap.Tokens[i].Name < snap.Tokens[j].Name })
+			return nil
 		}},
 	}
 

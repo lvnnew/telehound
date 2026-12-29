@@ -54,11 +54,14 @@ func newReportCmd() *cobra.Command {
 				if err != nil {
 					return fmt.Errorf("create html report: %w", err)
 				}
-				defer f.Close()
 				if err := report.WriteHTML(f, data); err != nil {
+					_ = f.Close()
 					return fmt.Errorf("write html: %w", err)
 				}
-				fmt.Fprintf(os.Stderr, "HTML report written to %s\n", htmlPath)
+				if err := f.Close(); err != nil {
+					return fmt.Errorf("close html report: %w", err)
+				}
+				_, _ = fmt.Fprintf(os.Stderr, "HTML report written to %s\n", htmlPath)
 			}
 			return nil
 		},

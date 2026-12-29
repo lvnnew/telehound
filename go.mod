@@ -2,8 +2,6 @@ module github.com/lvnnew/telehound
 
 go 1.23.0
 
-toolchain go1.24.10
-
 require (
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/gravitational/teleport/api v0.0.0-20250702175347-0fa760c60d55

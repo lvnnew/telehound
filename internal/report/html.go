@@ -29,8 +29,8 @@ type htmlData struct {
 // WriteHTML renders a self-contained HTML report.
 func WriteHTML(w io.Writer, data ReportData) error {
 	hd := htmlData{
-		ReportData: data,
-		CapturedAt: formatTime(data.CapturedAt),
+		ReportData:  data,
+		CapturedAt:  formatTime(data.CapturedAt),
 		GeneratedAt: formatTime(data.GeneratedAt),
 	}
 	return reportTmpl.Execute(w, hd)
