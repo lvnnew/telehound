@@ -417,17 +417,19 @@ func sliceContainsStar(ss []string) bool {
 
 func matchesAnyPattern(value string, patterns []string) bool {
 	for _, p := range patterns {
-		if matchSelectorValue(p, value) {
+		if equalFoldLogin(p, value) {
 			return true
 		}
 	}
 	return false
 }
 
-// matchSelectorValue mirrors rbac label/login matcher semantics.
-func matchSelectorValue(selectorValue, targetValue string) bool {
-	if selectorValue == "*" {
-		return true
+// equalFoldLogin matches dangerous login/group names exactly.
+// A pattern of "*" means the literal login "*", not "any login"
+// (wildcard logins are covered by RuleWildcardLogin).
+func equalFoldLogin(pattern, value string) bool {
+	if pattern == "*" || value == "*" {
+		return pattern == value
 	}
-	return selectorValue == targetValue
+	return strings.EqualFold(pattern, value)
 }
