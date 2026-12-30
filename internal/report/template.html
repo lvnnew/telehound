@@ -3,386 +3,750 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TELEHOUND — Access Report</title>
+  <title>{{.Title}}</title>
   <style>
     :root[data-theme="dark"] {
-      --bg: #0b1117;
-      --bg-elevated: #121a22;
-      --bg-card: #151f2b;
-      --border: #243044;
+      --bg: #0b0f14;
+      --bg-elev: #12181f;
+      --bg-card: #161d26;
+      --bg-hover: #1c2632;
+      --border: #2a3646;
       --text: #e8eef4;
-      --text-muted: #8b9cb3;
+      --muted: #9aabbf;
       --accent: #2dd4bf;
-      --accent-dim: #0d9488;
+      --accent-dim: #115e59;
       --critical: #f87171;
       --high: #fb923c;
-      --medium: #fbbf24;
+      --medium: #facc15;
       --low: #38bdf8;
       --info: #94a3b8;
-      --shadow: 0 12px 40px rgba(0,0,0,.45);
+      --on-pill: #0b0f14;
+      --heat0: #161d26;
+      --heat1: #134e4a;
+      --heat2: #0f766e;
+      --heat3: #14b8a6;
+      --heat4: #5eead4;
+      --shadow: 0 8px 28px rgba(0,0,0,.4);
     }
     :root[data-theme="light"] {
       --bg: #f4f6f9;
-      --bg-elevated: #ffffff;
+      --bg-elev: #ffffff;
       --bg-card: #ffffff;
-      --border: #d8e0ea;
+      --bg-hover: #eef2f7;
+      --border: #d5dee8;
       --text: #0f172a;
-      --text-muted: #64748b;
-      --accent: #0d9488;
-      --accent-dim: #0f766e;
-      --critical: #dc2626;
-      --high: #ea580c;
-      --medium: #ca8a04;
-      --low: #0284c7;
-      --info: #64748b;
-      --shadow: 0 8px 30px rgba(15,23,42,.08);
+      --muted: #475569;
+      --accent: #0f766e;
+      --accent-dim: #ccfbf1;
+      --critical: #b91c1c;
+      --high: #c2410c;
+      --medium: #a16207;
+      --low: #0369a1;
+      --info: #475569;
+      --on-pill: #ffffff;
+      --heat0: #f1f5f9;
+      --heat1: #ccfbf1;
+      --heat2: #5eead4;
+      --heat3: #14b8a6;
+      --heat4: #0f766e;
+      --shadow: 0 6px 20px rgba(15,23,42,.08);
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow-x: hidden; }
     body {
-      margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      transition: background .25s ease, color .25s ease;
-    }
-    .wrap { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-  .hero {
-      background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-card) 60%);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 2.5rem 2rem;
-      box-shadow: var(--shadow);
-      margin-bottom: 2rem;
-      position: relative;
-      overflow: hidden;
-    }
-    .hero::after {
-      content: "";
-      position: absolute;
-      top: -40%;
-      right: -10%;
-      width: 45%;
-      height: 140%;
-      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 25%, transparent) 0%, transparent 70%);
-      pointer-events: none;
-      transition: opacity .3s ease;
-    }
-    .hero h1 {
-      font-size: clamp(2rem, 5vw, 3rem);
-      letter-spacing: 0.35em;
-      font-weight: 800;
-      margin: 0 0 .5rem;
-      color: var(--accent);
-    }
-    .hero .pitch { font-size: 1.15rem; color: var(--text-muted); max-width: 36rem; }
-    .meta { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.25rem; font-size: .9rem; }
-    .meta span { background: var(--bg); border: 1px solid var(--border); padding: .35rem .75rem; border-radius: 999px; }
-    .toolbar { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
-    .theme-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: .5rem 1rem;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: .85rem;
-      transition: border-color .2s, transform .15s;
-    }
-    .theme-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 1rem;
-      margin-bottom: 2.5rem;
+      grid-template-rows: 48px 1fr;
+      grid-template-columns: 188px 1fr;
     }
+    .top {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; gap: 16px;
+      padding: 0 16px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+    .brand { font-weight: 800; letter-spacing: .18em; color: var(--accent); font-size: 12px; flex: none; }
+    .meta {
+      display: flex; flex-wrap: nowrap; gap: 12px; min-width: 0; overflow: hidden;
+      color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+    }
+    .meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32ch; }
+    .meta b { color: var(--text); font-weight: 600; margin-right: 4px; }
+    .top-actions { margin-left: auto; display: flex; gap: 8px; flex: none; }
+    .btn {
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit;
+    }
+    .btn:hover { border-color: var(--accent); }
+    nav.side {
+      background: var(--bg-elev); border-right: 1px solid var(--border);
+      padding: 8px; overflow: auto;
+    }
+    nav.side button {
+      display: flex; width: 100%; align-items: center; justify-content: space-between;
+      background: transparent; color: var(--text); border: 0; border-radius: 6px;
+      padding: 8px 10px; cursor: pointer; font: inherit; text-align: left;
+    }
+    nav.side button:hover { background: var(--bg-hover); }
+    nav.side button.active { background: var(--accent-dim); color: var(--text); font-weight: 600; }
+    :root[data-theme="dark"] nav.side button.active { color: #ecfeff; }
+    nav.side .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+    main { overflow: auto; min-width: 0; padding: 16px; }
+    .view { display: none; }
+    .view.on { display: block; }
+    h1 { font-size: 16px; margin: 0 0 12px; font-weight: 700; }
+    .sub { color: var(--muted); margin: -4px 0 12px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin-bottom: 16px; }
     .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem 1rem;
-      text-align: center;
-      transition: transform .2s ease, box-shadow .2s ease;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; cursor: default;
     }
-    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-    .card .num { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .card .lbl { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-top: .25rem; }
-    .card.sev-critical .num { color: var(--critical); }
-    .card.sev-high .num { color: var(--high); }
-    .card.sev-medium .num { color: var(--medium); }
-    section { margin-bottom: 2.5rem; }
-    h2 {
-      font-size: 1.25rem;
-      border-bottom: 2px solid var(--accent-dim);
-      padding-bottom: .5rem;
-      margin: 0 0 1rem;
+    .card.click { cursor: pointer; }
+    .card .num { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .card .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
+    .sev-critical .num { color: var(--critical); }
+    .sev-high .num { color: var(--high); }
+    .sev-medium .num { color: var(--medium); }
+    .sev-low .num { color: var(--low); }
+    .sev-info .num { color: var(--info); }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .panel {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      min-width: 0;
     }
-    .badge {
-      display: inline-block;
-      font-size: .7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      padding: .2rem .55rem;
-      border-radius: 4px;
-      margin-right: .5rem;
+    .panel h2 { font-size: 12px; margin: 0 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .bars { display: flex; flex-direction: column; gap: 6px; }
+    .bar-row { display: grid; grid-template-columns: minmax(72px, 42%) minmax(0, 1fr) 28px; gap: 8px; align-items: center; }
+    .bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11px; }
+    .bar-track { height: 8px; background: var(--bg-hover); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .bar-n { font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; }
+    .split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 8px; }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    th, td {
+      text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: anywhere;
+      vertical-align: middle;
     }
-    .badge-critical { background: color-mix(in srgb, var(--critical) 22%, transparent); color: var(--critical); }
-    .badge-high { background: color-mix(in srgb, var(--high) 22%, transparent); color: var(--high); }
-    .badge-medium { background: color-mix(in srgb, var(--medium) 22%, transparent); color: var(--medium); }
-    .badge-low { background: color-mix(in srgb, var(--low) 22%, transparent); color: var(--low); }
-    .badge-info { background: color-mix(in srgb, var(--info) 22%, transparent); color: var(--info); }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: .875rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
+    td.wrap, th.wrap { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+    th { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .table-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); }
+    .table-wrap table { min-width: 0; }
+    .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; }
+    .numc { font-variant-numeric: tabular-nums; text-align: right; }
+    .pill {
+      display: inline-block; min-width: 64px; text-align: center;
+      border-radius: 999px; padding: 1px 8px; font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .04em; color: var(--on-pill);
     }
-    th, td { padding: .65rem .85rem; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: var(--bg-elevated); font-weight: 600; color: var(--text-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-    .filter {
-      width: 100%;
-      max-width: 420px;
-      padding: .6rem .9rem;
-      margin-bottom: 1rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--bg);
-      color: var(--text);
-      font-size: .95rem;
+    .pill.critical { background: var(--critical); }
+    .pill.high { background: var(--high); }
+    .pill.medium { background: var(--medium); }
+    .pill.low { background: var(--low); }
+    .pill.info { background: var(--info); }
+    :root[data-theme="dark"] .pill.medium { color: #1a1400; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .toolbar input[type="search"] {
+      flex: 1 1 180px; min-width: 140px; max-width: 320px;
+      background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 8px; font: inherit;
     }
-    details {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: .75rem;
-      overflow: hidden;
+    .chip {
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      border-radius: 999px; padding: 3px 10px; cursor: pointer; font: inherit; font-size: 12px;
     }
-    summary {
-      padding: .85rem 1rem;
-      cursor: pointer;
-      font-weight: 600;
-      list-style: none;
+    .chip.on { border-color: var(--accent); background: var(--accent-dim); }
+    .group { margin-bottom: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); overflow: hidden; }
+    .group > summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; font-weight: 600; background: var(--bg-elev); flex-wrap: wrap;
     }
-    summary::-webkit-details-marker { display: none; }
-    details[open] summary { border-bottom: 1px solid var(--border); background: var(--bg-elevated); }
-    details .inner { padding: .75rem 1rem 1rem; }
-    .tabs { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    .tab {
-      padding: .45rem .9rem;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: .85rem;
-      color: var(--text-muted);
-      transition: all .2s;
+    .group > summary::-webkit-details-marker { display: none; }
+    .group > summary .cnt { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+    .risk {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 22%) minmax(0, 1fr) 20px;
+      gap: 8px; align-items: center;
+      min-height: 40px; padding: 0 10px;
+      border-top: 1px solid var(--border); cursor: pointer;
     }
-    .tab.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-card)); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-    code, .mono { font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", monospace; font-size: .85em; }
-    footer {
-      margin-top: 3rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--border);
-      font-size: .8rem;
-      color: var(--text-muted);
-      text-align: center;
+    .risk:hover { background: var(--bg-hover); }
+    .risk .subj, .risk .ev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .risk .ev { color: var(--muted); }
+    .risk.open { background: var(--bg-hover); }
+    .risk-detail {
+      padding: 8px 12px 12px 90px; border-top: 1px dashed var(--border);
+      font-size: 12px; color: var(--text);
     }
-    .hidden { display: none !important; }
+    .risk-detail .mono { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .risk-detail .fix { margin-top: 6px; }
+    .list-row {
+      display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 64px;
+      gap: 8px; align-items: center; min-height: 36px; padding: 0 10px;
+      border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .list-row:hover, .list-row.sel { background: var(--bg-hover); }
+    .list-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .split-main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr); gap: 8px; align-items: start; }
+    .detail h3 { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
+    .kv { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 8px; font-size: 12px; }
+    .kv dt { color: var(--muted); }
+    .kv dd { margin: 0; overflow-wrap: anywhere; }
+    .pager { display: flex; gap: 8px; align-items: center; padding: 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .heat { border-collapse: separate; border-spacing: 2px; width: auto; table-layout: auto; }
+    .heat th, .heat td { border: 0; padding: 1px 2px; white-space: nowrap; overflow: visible; text-overflow: clip; height: 20px; }
+    .heat th { font-size: 10px; padding: 2px 4px; color: var(--muted); }
+    .heat .lab { max-width: 140px; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; font-size: 11px; }
+    .cell {
+      width: 14px; height: 14px; border-radius: 3px; background: var(--heat0);
+      display: inline-block; vertical-align: middle;
+    }
+    .cell.l1 { background: var(--heat1); }
+    .cell.l2 { background: var(--heat2); }
+    .cell.l3 { background: var(--heat3); }
+    .cell.l4 { background: var(--heat4); }
+    .heat-wrap { overflow: auto; max-height: 280px; }
+    .empty { color: var(--muted); padding: 16px; }
+    .tag { font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+      .top { flex-wrap: wrap; min-height: 48px; height: auto; padding: 8px 12px; }
+      .meta { flex: 1 1 auto; }
+      .meta span:not(:first-child) { display: none; }
+      .meta span { max-width: none; }
+      nav.side { display: flex; gap: 4px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 6px 8px; }
+      nav.side button { width: auto; white-space: nowrap; }
+      .grid3, .split, .split-main { grid-template-columns: 1fr; }
+      .risk { grid-template-columns: 72px minmax(0, 28%) minmax(0, 1fr) 16px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="toolbar">
-      <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle theme">Toggle light/dark</button>
+  <header class="top">
+    <div class="brand">TELEHOUND</div>
+    <div class="meta" id="meta"></div>
+    <div class="top-actions">
+      <button class="btn" id="theme-toggle" type="button">Theme</button>
     </div>
-    <header class="hero">
-      <h1>TELEHOUND</h1>
-      <p class="pitch">Who can access what in your Teleport cluster — access audit snapshot report.</p>
-      <div class="meta">
-        {{if .ClusterName}}<span>Cluster: <strong>{{.ClusterName}}</strong></span>{{end}}
-        {{if .ProxyAddr}}<span>Proxy: <code>{{.ProxyAddr}}</code></span>{{end}}
-        {{if .TeleportVersion}}<span>Teleport {{.TeleportVersion}}</span>{{end}}
-        <span>Captured: {{.CapturedAt}}</span>
-        <span>Generated: {{.GeneratedAt}}</span>
-      </div>
-    </header>
-
-    <div class="cards">
-      <div class="card"><div class="num">{{.Users}}</div><div class="lbl">Users</div></div>
-      <div class="card"><div class="num">{{.Roles}}</div><div class="lbl">Roles</div></div>
-      <div class="card"><div class="num">{{.Resources}}</div><div class="lbl">Resources</div></div>
-      <div class="card"><div class="num">{{.AccessEdges}}</div><div class="lbl">Access edges</div></div>
-      <div class="card sev-critical"><div class="num">{{index .SeverityCounts "critical"}}</div><div class="lbl">Critical</div></div>
-      <div class="card sev-high"><div class="num">{{index .SeverityCounts "high"}}</div><div class="lbl">High</div></div>
-      <div class="card sev-medium"><div class="num">{{index .SeverityCounts "medium"}}</div><div class="lbl">Medium</div></div>
-    </div>
-
-    <section id="broadest">
-      <h2>Broadest roles</h2>
-      {{if not .BroadestRoles}}<p class="text-muted">No role grants.</p>{{else}}
-      <table>
-        <thead><tr><th>Role</th><th>Users</th><th>Resources</th><th>Nodes</th><th>Apps</th><th>Kube</th><th>DB</th><th>Desktops</th></tr></thead>
-        <tbody>
-        {{range .BroadestRoles}}
-          <tr>
-            <td class="mono">{{.Role}}{{if .Preset}} <span class="text-muted">(preset)</span>{{end}}</td>
-            <td>{{.Users}}</td>
-            <td>{{.Resources}}</td>
-            <td>{{.Nodes}}</td>
-            <td>{{.Apps}}</td>
-            <td>{{.Kube}}</td>
-            <td>{{.DBs}}</td>
-            <td>{{.Desktops}}</td>
-          </tr>
-        {{end}}
-        </tbody>
-      </table>
-      {{end}}
-    </section>
-
-    <section id="risks">
-      <h2>Security risks</h2>
-      {{if not .Risks}}<p class="text-muted">No risk findings.</p>{{else}}
-      <table>
-        <thead><tr><th>Severity</th><th>Rule</th><th>Title</th><th>Subject</th>{{if $.HasRiskEvidence}}<th>Evidence</th>{{end}}<th>Fix</th></tr></thead>
-        <tbody>
-        {{range .Risks}}
-          <tr>
-            <td><span class="badge badge-{{.Severity}}">{{.Severity}}</span></td>
-            <td class="mono">{{.ID}}</td>
-            <td>{{.Title}}{{if .Tags}} <span class="text-muted">({{.Tags}})</span>{{end}}</td>
-            <td>{{if .User}}{{.User}}{{else if .Role}}{{.Role}}{{else}}{{.Resource}}{{end}}</td>
-            {{if $.HasRiskEvidence}}<td class="mono">{{.Evidence}}</td>{{end}}
-            <td>{{.Fix}}</td>
-          </tr>
-        {{end}}
-        </tbody>
-      </table>
-      {{end}}
-    </section>
-
-    <section id="orphans">
-      <h2>Orphans &amp; hygiene</h2>
-      {{if not .Orphans}}<p>No hygiene findings.</p>{{else}}
-      <table>
-        <thead><tr><th>Severity</th><th>Rule</th><th>Title</th><th>Subject</th></tr></thead>
-        <tbody>
-        {{range .Orphans}}
-          <tr>
-            <td><span class="badge badge-{{.Severity}}">{{.Severity}}</span></td>
-            <td class="mono">{{.ID}}</td>
-            <td>{{.Title}}</td>
-            <td>{{if .User}}{{.User}}{{else}}{{.Role}}{{end}}</td>
-          </tr>
-        {{end}}
-        </tbody>
-      </table>
-      {{end}}
-    </section>
-
-    <section id="matrix">
-      <h2>Access matrix</h2>
-      <input type="search" class="filter" id="matrixFilter" placeholder="Filter by user, role, resource…" autocomplete="off">
-      <table id="matrixTable">
-        <thead><tr><th>User</th><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead>
-        <tbody>
-        {{range .Grants}}
-          <tr class="matrix-row">
-            <td>{{.User}}</td>
-            <td>{{.Role}}</td>
-            <td>{{.ResourceKind}}</td>
-            <td>{{.ResourceName}}</td>
-            <td class="mono">{{.Access}}</td>
-          </tr>
-        {{end}}
-        </tbody>
-      </table>
-    </section>
-
-    <section id="drilldown">
-      <h2>Drill-down</h2>
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab active" data-tab="by-user">By user</button>
-        <button type="button" class="tab" data-tab="by-resource">By resource</button>
-      </div>
-      <div id="by-user" class="tab-panel active">
-        {{range .UsersList}}
-        <details>
-          <summary>{{.Name}} <span style="color:var(--text-muted);font-weight:400">— roles: {{range $i, $r := .Roles}}{{if $i}}, {{end}}{{$r}}{{end}}</span></summary>
-          <div class="inner">
-            {{if not .Grants}}<p>No resource grants.</p>{{else}}
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            {{range .Grants}}
-              <tr><td>{{.Role}}</td><td>{{.ResourceKind}}</td><td>{{.ResourceName}}</td><td class="mono">{{.Access}}</td></tr>
-            {{end}}
-            </tbody></table>
-            {{end}}
-          </div>
-        </details>
-        {{end}}
-      </div>
-      <div id="by-resource" class="tab-panel">
-        {{range .ResourcesList}}
-        <details>
-          <summary><span class="mono">{{.Kind}}/{{.Name}}</span></summary>
-          <div class="inner">
-            {{if not .Grants}}<p>No grants in snapshot.</p>{{else}}
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            {{range .Grants}}
-              <tr><td>{{.User}}</td><td>{{.Role}}</td><td class="mono">{{.Access}}</td></tr>
-            {{end}}
-            </tbody></table>
-            {{end}}
-          </div>
-        </details>
-        {{end}}
-      </div>
-    </section>
-
-    <footer>
-      Telehound is not affiliated with Gravitational, Teleport, or any of their trademarks.
-      This report is generated from an offline snapshot and may not reflect live cluster state.
-    </footer>
-  </div>
+  </header>
+  <nav class="side" id="nav" aria-label="Report sections">
+    <button type="button" data-view="overview" class="active">Overview</button>
+    <button type="button" data-view="risks">Risks <span class="n" id="nav-risks"></span></button>
+    <button type="button" data-view="broadest">Broadest roles</button>
+    <button type="button" data-view="users">Users <span class="n" id="nav-users"></span></button>
+    <button type="button" data-view="resources">Resources <span class="n" id="nav-resources"></span></button>
+    <button type="button" data-view="roles">Roles <span class="n" id="nav-roles"></span></button>
+    <button type="button" data-view="orphans">Orphans <span class="n" id="nav-orphans"></span></button>
+  </nav>
+  <main id="main">
+    <section class="view on" id="view-overview"></section>
+    <section class="view" id="view-risks"></section>
+    <section class="view" id="view-broadest"></section>
+    <section class="view" id="view-users"></section>
+    <section class="view" id="view-resources"></section>
+    <section class="view" id="view-roles"></section>
+    <section class="view" id="view-orphans"></section>
+  </main>
+  <script type="application/json" id="payload">{{.Payload}}</script>
   <script>
-    (function() {
-      var root = document.documentElement;
-      var stored = localStorage.getItem('telehound-theme');
-      if (stored === 'light' || stored === 'dark') root.setAttribute('data-theme', stored);
-      document.getElementById('themeToggle').addEventListener('click', function() {
-        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        localStorage.setItem('telehound-theme', next);
-      });
-      var filter = document.getElementById('matrixFilter');
-      if (filter) {
-        filter.addEventListener('input', function() {
-          var q = filter.value.toLowerCase();
-          document.querySelectorAll('#matrixTable .matrix-row').forEach(function(row) {
-            var text = row.textContent.toLowerCase();
-            row.classList.toggle('hidden', q && text.indexOf(q) === -1);
-          });
-        });
+(function () {
+  const D = JSON.parse(document.getElementById('payload').textContent);
+  const SEV = ['critical','high','medium','low','info'];
+  const KINDS = ['node','kube_cluster','db','app','windows_desktop'];
+  const KIND_LABEL = { node:'Nodes', kube_cluster:'Kube', db:'DB', app:'Apps', windows_desktop:'Desktops' };
+  const PAGE = 18;
+  const state = {
+    view: 'overview',
+    riskQ: '', sev: new Set(), rule: '', preset: '',
+    openRisk: '',
+    userQ: '', resQ: '', roleQ: '', orphanQ: '',
+    userPage: 0, resPage: 0, rolePage: 0,
+    selUser: -1, selRes: -1, selRole: -1,
+    heat: 'kind'
+  };
+
+  const el = (id) => document.getElementById(id);
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function hasTag(f, t) { return (f.tags || []).indexOf(t) >= 0; }
+
+  // Indexes from grants
+  const userGrants = D.userNames.map(() => []);
+  const resUsers = D.resName.map(() => new Set());
+  const roleUsers = D.roleNames.map(() => new Set());
+  const roleRes = D.roleNames.map(() => new Set());
+  const userKindSet = D.userNames.map(() => ({ node:new Set(), kube_cluster:new Set(), db:new Set(), app:new Set(), windows_desktop:new Set() }));
+  const userRoleSet = D.userNames.map(() => D.roleNames.map(() => new Set()));
+  D.grants.forEach((g, i) => {
+    const u = g[0], r = g[1], s = g[2];
+    userGrants[u].push(i);
+    resUsers[s].add(u);
+    roleUsers[r].add(u);
+    roleRes[r].add(s);
+    const k = D.resKind[s];
+    if (userKindSet[u][k]) userKindSet[u][k].add(s);
+    if (userRoleSet[u][r]) userRoleSet[u][r].add(s);
+  });
+  const userKind = userKindSet.map(sets => ({
+    node: sets.node.size, kube_cluster: sets.kube_cluster.size, db: sets.db.size,
+    app: sets.app.size, windows_desktop: sets.windows_desktop.size
+  }));
+  const userRoleGrant = userRoleSet.map(sets => sets.map(s => s.size));
+
+  function privGrants(ui) {
+    let n = 0;
+    userGrants[ui].forEach(i => {
+      const a = D.accessDict[D.grants[i][3]] || '';
+      if (/\broot\b|Administrator|\*|system:masters|\badmins\b/i.test(a)) n++;
+    });
+    return n;
+  }
+
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('telehound-theme', t); } catch (e) {}
+  }
+  (function initTheme() {
+    let t = 'dark';
+    try { t = localStorage.getItem('telehound-theme') || t; } catch (e) {}
+    if (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches && !localStorage.getItem('telehound-theme')) t = 'light';
+    applyTheme(t);
+  })();
+  el('theme-toggle').onclick = () => {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    if (state.view === 'overview') renderOverview();
+  };
+
+  function showView(name) {
+    state.view = name;
+    document.querySelectorAll('nav.side button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + name));
+    const fn = {
+      overview: renderOverview, risks: renderRisks, broadest: renderBroadest,
+      users: renderUsers, resources: renderResources, roles: renderRoles, orphans: renderOrphans
+    }[name];
+    if (fn) fn();
+  }
+  el('nav').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.view) showView(b.dataset.view);
+  });
+
+  // Header
+  el('meta').innerHTML = [
+    ['Cluster', D.cluster],
+    ['Proxy', D.proxy],
+    ['Teleport', D.teleport],
+    ['Captured', D.capturedAt],
+    ['Tool', D.tool]
+  ].filter(x => x[1]).map(x => '<span title="' + esc(x[0] + ': ' + x[1]) + '"><b>' + esc(x[0]) + '</b> ' + esc(x[1]) + '</span>').join('');
+  el('nav-risks').textContent = D.risks.length;
+  el('nav-users').textContent = D.users;
+  el('nav-resources').textContent = D.resources;
+  el('nav-roles').textContent = D.roles;
+  el('nav-orphans').textContent = D.orphans.length;
+
+  function sevCards(counts, clickRisks) {
+    return SEV.map(s => {
+      const n = counts[s] || 0;
+      return '<div class="card sev-' + s + (clickRisks ? ' click' : '') + '" data-sev="' + s + '"><div class="num">' + n + '</div><div class="lbl">' + s + '</div></div>';
+    }).join('') +
+      '<div class="card"><div class="num">' + D.users + '</div><div class="lbl">users</div></div>' +
+      '<div class="card"><div class="num">' + D.roles + '</div><div class="lbl">roles</div></div>' +
+      '<div class="card"><div class="num">' + D.resources + '</div><div class="lbl">resources</div></div>' +
+      '<div class="card"><div class="num">' + D.edges + '</div><div class="lbl">edges</div></div>';
+  }
+
+  function barChart(series) {
+    const max = Math.max(1, ...series.map(s => s.count));
+    if (!series.length) return '<div class="empty">No data</div>';
+    return '<div class="bars">' + series.map(s => {
+      const pct = Math.round(100 * s.count / max);
+      return '<div class="bar-row" title="' + esc(s.name + ': ' + s.count) + '">' +
+        '<div class="bar-name">' + esc(s.name) + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="bar-n">' + s.count + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function renderOverview() {
+    let fixes = D.topFixes.map(f =>
+      '<tr title="' + esc(f.title) + '"><td><span class="pill ' + esc(f.severity) + '">' + esc(f.severity) + '</span></td>' +
+      '<td class="mono" title="' + esc(f.subject) + '">' + esc(f.subject) + '</td>' +
+      '<td class="wrap" title="' + esc(f.fix || f.title) + '">' + esc(f.fix || f.title) + '</td></tr>'
+    ).join('') || '<tr><td colspan="3" class="empty">No actionable risks</td></tr>';
+
+    let broad = D.broadest.slice(0, 6).map(b =>
+      '<tr><td class="mono" title="' + esc(b.role) + '">' + esc(b.role) + '</td><td class="wrap" title="' + esc(b.access || b.summary) + '">' + esc(b.access || b.summary) + '</td></tr>'
+    ).join('');
+
+    el('view-overview').innerHTML =
+      '<h1>Overview</h1>' +
+      '<div class="cards" id="ov-cards">' + sevCards(D.severity, true) + '</div>' +
+      '<div class="grid3">' +
+        '<div class="panel"><h2>Risks by rule</h2>' + barChart(D.charts.risksByRule) + '</div>' +
+        '<div class="panel"><h2>Resources by kind</h2>' + barChart(D.charts.resourcesByKind) + '</div>' +
+        '<div class="panel"><h2>Users by privileged grants</h2>' + barChart(D.charts.usersByPriv) + '</div>' +
+      '</div>' +
+      '<div class="split">' +
+        '<div class="panel"><h2>Top 5 things to fix</h2><div class="table-wrap"><table><colgroup><col style="width:88px"><col style="width:24%"><col></colgroup><thead><tr><th>Sev</th><th>Subject</th><th>Fix</th></tr></thead><tbody>' + fixes + '</tbody></table></div></div>' +
+        '<div class="panel"><h2>Broadest roles</h2><div class="table-wrap"><table><colgroup><col style="width:34%"><col></colgroup><thead><tr><th>Role</th><th>Access</th></tr></thead><tbody>' + broad + '</tbody></table></div></div>' +
+      '</div>';
+    el('ov-cards').onclick = (e) => {
+      const c = e.target.closest('[data-sev]');
+      if (!c) return;
+      state.sev = new Set([c.dataset.sev]);
+      state.rule = '';
+      showView('risks');
+    };
+  }
+
+  function filteredRisks() {
+    const q = state.riskQ.toLowerCase();
+    return D.risks.filter(f => {
+      if (state.sev.size && !state.sev.has(f.severity)) return false;
+      if (state.rule && f.id !== state.rule) return false;
+      if (state.preset === 'preset' && !hasTag(f, 'preset')) return false;
+      if (state.preset === 'custom' && hasTag(f, 'preset')) return false;
+      if (!q) return true;
+      const hay = (f.id + ' ' + f.title + ' ' + f.subject + ' ' + (f.evidence||'') + ' ' + (f.fix||'')).toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
+  function riskKey(f, i) { return f.id + '|' + f.subject + '|' + i; }
+
+  function renderRiskList(host, findings, prefix) {
+    const groups = [];
+    findings.forEach((f, i) => {
+      const last = groups[groups.length - 1];
+      if (!last || last.sev !== f.severity || last.rule !== f.id) {
+        groups.push({ sev: f.severity, rule: f.id, title: f.title, items: [{ f, i }] });
+      } else last.items.push({ f, i });
+    });
+    if (!groups.length) {
+      host.innerHTML = '<div class="empty">No findings match the current filters.</div>';
+      return;
+    }
+    host.innerHTML = groups.map(g => {
+      const rows = g.items.map(({ f, i }) => {
+        const key = prefix + riskKey(f, i);
+        const open = state.openRisk === key;
+        const tags = (f.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join(' ');
+        return '<div class="risk' + (open ? ' open' : '') + '" data-key="' + esc(key) + '">' +
+          '<span class="pill ' + esc(f.severity) + '">' + esc(f.severity) + '</span>' +
+          '<span class="subj mono" title="' + esc(f.subject) + '">' + esc(f.subject) + '</span>' +
+          '<span class="ev mono" title="' + esc(f.evidence || f.detail || '') + '">' + esc(f.evidence || f.detail || f.title) + '</span>' +
+          '<span>' + (open ? '▾' : '▸') + '</span></div>' +
+          (open ? '<div class="risk-detail"><div><strong>' + esc(f.title) + '</strong> ' + tags + (f.count ? ' · <span class="numc">' + f.count + '</span> hits' : '') + '</div>' +
+            (f.detail ? '<p>' + esc(f.detail) + '</p>' : '') +
+            '<div class="mono">' + esc(f.evidence || '') + '</div>' +
+            (f.fix ? '<div class="fix"><strong>Fix:</strong> ' + esc(f.fix) + '</div>' : '') +
+            '</div>' : '');
+      }).join('');
+      return '<details class="group" open><summary><span class="pill ' + g.sev + '">' + g.sev + '</span> <span class="mono">' + esc(g.rule) + '</span> <span>' + esc(g.title) + '</span><span class="cnt">' + g.items.length + '</span></summary>' + rows + '</details>';
+    }).join('');
+  }
+
+  function bindRiskClicks(host, prefix) {
+    host.onclick = (e) => {
+      const row = e.target.closest('.risk');
+      if (!row) return;
+      state.openRisk = state.openRisk === row.dataset.key ? '' : row.dataset.key;
+      if (prefix === 'r') renderRisks(); else renderOrphans();
+    };
+  }
+
+  function renderRisks() {
+    const rules = [];
+    D.risks.forEach(f => { if (rules.indexOf(f.id) < 0) rules.push(f.id); });
+    const sevChips = SEV.map(s => '<button type="button" class="chip' + (state.sev.has(s) ? ' on' : '') + '" data-sev="' + s + '">' + s + '</button>').join('');
+    const ruleChips = rules.map(id => '<button type="button" class="chip' + (state.rule === id ? ' on' : '') + '" data-rule="' + esc(id) + '">' + esc(id) + '</button>').join('');
+    el('view-risks').innerHTML =
+      '<h1>Risks</h1>' +
+      '<div class="toolbar">' +
+        '<input type="search" id="risk-q" placeholder="Search risks" value="' + esc(state.riskQ) + '">' +
+        sevChips +
+        '<button type="button" class="chip' + (state.preset === 'preset' ? ' on' : '') + '" data-preset="preset">preset</button>' +
+        '<button type="button" class="chip' + (state.preset === 'custom' ? ' on' : '') + '" data-preset="custom">non-preset</button>' +
+      '</div>' +
+      '<div class="toolbar">' + ruleChips + '</div>' +
+      '<div id="risk-list"></div>';
+    const list = el('risk-list');
+    renderRiskList(list, filteredRisks(), 'r');
+    bindRiskClicks(list, 'r');
+    el('risk-q').oninput = (e) => { state.riskQ = e.target.value; renderRisks(); el('risk-q').focus(); el('risk-q').setSelectionRange(state.riskQ.length, state.riskQ.length); };
+    el('view-risks').onclick = (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      if (chip.dataset.sev) {
+        if (state.sev.has(chip.dataset.sev)) state.sev.delete(chip.dataset.sev); else state.sev.add(chip.dataset.sev);
+        renderRisks();
+      } else if (chip.dataset.rule) {
+        state.rule = state.rule === chip.dataset.rule ? '' : chip.dataset.rule;
+        renderRisks();
+      } else if (chip.dataset.preset) {
+        state.preset = state.preset === chip.dataset.preset ? '' : chip.dataset.preset;
+        renderRisks();
       }
-      document.querySelectorAll('.tab').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
-          document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
-          btn.classList.add('active');
-          var id = btn.getAttribute('data-tab');
-          var panel = document.getElementById(id);
-          if (panel) panel.classList.add('active');
-        });
+    };
+  }
+
+  function renderBroadest() {
+    const rows = D.broadest.map(b =>
+      '<tr><td class="mono" title="' + esc(b.role) + '">' + esc(b.role) + (b.preset ? ' <span class="tag">preset</span>' : '') + '</td>' +
+      '<td class="numc">' + b.users + '</td><td class="numc">' + b.resources + '</td>' +
+      '<td class="numc">' + b.nodes + '</td><td class="numc">' + b.apps + '</td>' +
+      '<td class="numc">' + b.kube + '</td><td class="numc">' + b.dbs + '</td>' +
+      '<td class="numc">' + b.desktops + '</td>' +
+      '<td title="' + esc(b.summary) + '">' + esc(b.summary) + '</td></tr>'
+    ).join('');
+    el('view-broadest').innerHTML =
+      '<h1>Broadest roles</h1><p class="sub">Roles ranked by distinct resources in the access matrix.</p>' +
+      '<div class="table-wrap"><table>' +
+      '<colgroup><col style="width:16%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:6%"><col style="width:8%"><col></colgroup>' +
+      '<thead><tr><th>Role</th><th class="numc">Users</th><th class="numc">Resources</th><th class="numc">Nodes</th><th class="numc">Apps</th><th class="numc">Kube</th><th class="numc">DB</th><th class="numc">Desktop</th><th>Summary</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function userSummary(ui) {
+    const k = userKind[ui];
+    const roles = {};
+    const logins = new Set(), groups = new Set();
+    userGrants[ui].forEach(i => {
+      const g = D.grants[i];
+      roles[D.roleNames[g[1]]] = true;
+      const a = D.accessDict[g[3]] || '';
+      a.split('; ').forEach(p => {
+        if (p.indexOf('logins: ') === 0) p.slice(8).split(', ').forEach(x => x && logins.add(x));
+        if (p.indexOf('k8s_groups: ') === 0) p.slice(12).split(', ').forEach(x => x && groups.add(x));
       });
-    })();
+    });
+    const kinds = KINDS.filter(x => k[x]).map(x => KIND_LABEL[x] + ' ' + k[x]).join(' · ');
+    return {
+      kinds: kinds || 'no grants',
+      logins: [...logins].slice(0, 6).join(', '),
+      groups: [...groups].slice(0, 6).join(', '),
+      roles: Object.keys(roles).join(', '),
+      edges: userGrants[ui].length,
+      priv: privGrants(ui)
+    };
+  }
+
+  function pageSlice(items, page) {
+    const start = page * PAGE;
+    return items.slice(start, start + PAGE);
+  }
+  function pager(id, page, total) {
+    const pages = Math.max(1, Math.ceil(total / PAGE));
+    return '<div class="pager" data-pager="' + id + '"><button class="btn" type="button" data-dir="-1">Prev</button>' +
+      '<span>' + (page + 1) + ' / ' + pages + ' · ' + total + '</span>' +
+      '<button class="btn" type="button" data-dir="1">Next</button></div>';
+  }
+
+  function heatmap() {
+    const users = D.userNames;
+    const maxShow = Math.min(users.length, 60);
+    let head = '<tr><th class="lab"></th>';
+    const cols = state.heat === 'role' ? D.roleNames : KINDS;
+    cols.forEach(c => { head += '<th title="' + esc(state.heat === 'role' ? c : KIND_LABEL[c]) + '">' + esc((state.heat === 'role' ? c : KIND_LABEL[c]).slice(0, 8)) + '</th>'; });
+    head += '</tr>';
+    let body = '';
+    let max = 1;
+    for (let u = 0; u < maxShow; u++) {
+        cols.forEach((c, ci) => {
+        const v = state.heat === 'role' ? ((userRoleGrant[u] && userRoleGrant[u][ci]) || 0) : (userKind[u][c] || 0);
+        if (v > max) max = v;
+      });
+    }
+    for (let u = 0; u < maxShow; u++) {
+      body += '<tr><td class="lab mono" title="' + esc(users[u]) + '">' + esc(users[u]) + '</td>';
+        cols.forEach((c, ci) => {
+        const v = state.heat === 'role' ? ((userRoleGrant[u] && userRoleGrant[u][ci]) || 0) : (userKind[u][c] || 0);
+        let lvl = 0;
+        if (v > 0) lvl = 1 + Math.min(3, Math.floor(3 * v / max));
+        body += '<td><span class="cell l' + lvl + '" title="' + esc(users[u] + ' → ' + (state.heat === 'role' ? c : KIND_LABEL[c]) + ': ' + v) + '"></span></td>';
+      });
+      body += '</tr>';
+    }
+    const note = users.length > maxShow ? '<p class="sub">Heatmap shows first ' + maxShow + ' users of ' + users.length + '.</p>' : '';
+    return note + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+
+  function renderUsers() {
+    const q = state.userQ.toLowerCase();
+    const items = [];
+    D.userNames.forEach((name, i) => {
+      if (q && name.toLowerCase().indexOf(q) < 0) return;
+      items.push(i);
+    });
+    if (state.userPage * PAGE >= items.length) state.userPage = 0;
+    const slice = pageSlice(items, state.userPage);
+    const rows = slice.map(i => {
+      const s = userSummary(i);
+      return '<div class="list-row' + (state.selUser === i ? ' sel' : '') + '" data-i="' + i + '">' +
+        '<span class="mono" title="' + esc(D.userNames[i]) + '">' + esc(D.userNames[i]) + '</span>' +
+        '<span title="' + esc(s.kinds) + '">' + esc(s.kinds) + '</span>' +
+        '<span class="numc">' + s.edges + '</span></div>';
+    }).join('') || '<div class="empty">No users</div>';
+
+    let detail = '<div class="panel detail"><h3>Select a user</h3><p class="sub">Compact what-can: counts per kind, logins, groups, granting roles.</p></div>';
+    if (state.selUser >= 0) {
+      const i = state.selUser, s = userSummary(i);
+      const roleNames = (D.userRoles[i] || []).map(id => D.roleNames[id]).join(', ');
+      detail = '<div class="panel detail"><h3 class="mono">' + esc(D.userNames[i]) + '</h3>' +
+        '<dl class="kv"><dt>Roles</dt><dd class="mono">' + esc(roleNames || '—') + '</dd>' +
+        '<dt>Grants</dt><dd>' + s.edges + ' edges, ' + s.priv + ' privileged</dd>' +
+        '<dt>Kinds</dt><dd>' + esc(s.kinds) + '</dd>' +
+        '<dt>Logins</dt><dd class="mono">' + esc(s.logins || '—') + '</dd>' +
+        '<dt>Groups</dt><dd class="mono">' + esc(s.groups || '—') + '</dd>' +
+        '<dt>Via</dt><dd class="mono">' + esc(s.roles || '—') + '</dd></dl></div>';
+    }
+
+    el('view-users').innerHTML =
+      '<h1>Users</h1>' +
+      '<div class="toolbar"><input type="search" id="user-q" placeholder="Search users" value="' + esc(state.userQ) + '">' +
+      '<button type="button" class="chip' + (state.heat === 'kind' ? ' on' : '') + '" data-heat="kind">heatmap user × kind</button>' +
+      '<button type="button" class="chip' + (state.heat === 'role' ? ' on' : '') + '" data-heat="role">heatmap user × role</button></div>' +
+      '<div class="panel" style="margin-bottom:8px"><h2>Access heatmap</h2>' + heatmap() + '</div>' +
+      '<div class="split-main"><div class="panel" style="padding:0"><div id="user-list">' + rows + '</div>' + pager('user', state.userPage, items.length) + '</div>' + detail + '</div>';
+
+    el('user-q').oninput = (e) => { state.userQ = e.target.value; state.userPage = 0; renderUsers(); const qel = el('user-q'); qel.focus(); qel.setSelectionRange(state.userQ.length, state.userQ.length); };
+    el('user-list').onclick = (e) => {
+      const row = e.target.closest('.list-row');
+      if (!row) return;
+      state.selUser = +row.dataset.i;
+      renderUsers();
+    };
+    el('view-users').querySelector('[data-pager="user"]').onclick = (e) => {
+      const b = e.target.closest('[data-dir]'); if (!b) return;
+      const pages = Math.max(1, Math.ceil(items.length / PAGE));
+      state.userPage = (state.userPage + (+b.dataset.dir) + pages) % pages;
+      renderUsers();
+    };
+    el('view-users').querySelectorAll('[data-heat]').forEach(btn => {
+      btn.onclick = () => { state.heat = btn.dataset.heat; renderUsers(); };
+    });
+  }
+
+  function resSummary(si) {
+    const users = [...resUsers[si]];
+    const roles = new Set();
+    D.grants.forEach(g => { if (g[2] === si) roles.add(g[1]); });
+    return { users: users.length, roles: roles.size, userNames: users.map(i => D.userNames[i]) };
+  }
+
+  function renderResources() {
+    const q = state.resQ.toLowerCase();
+    const items = [];
+    D.resName.forEach((name, i) => {
+      const hay = (name + ' ' + (D.resId[i] || '') + ' ' + D.resKind[i]).toLowerCase();
+      if (q && hay.indexOf(q) < 0) return;
+      items.push(i);
+    });
+    if (state.resPage * PAGE >= items.length) state.resPage = 0;
+    const slice = pageSlice(items, state.resPage);
+    const rows = slice.map(i => {
+      const s = resSummary(i);
+      return '<div class="list-row' + (state.selRes === i ? ' sel' : '') + '" data-i="' + i + '">' +
+        '<span class="mono" title="' + esc(D.resName[i]) + '">' + esc(D.resName[i]) + '</span>' +
+        '<span>' + esc(KIND_LABEL[D.resKind[i]] || D.resKind[i]) + ' · ' + s.users + ' users</span>' +
+        '<span class="numc">' + s.users + '</span></div>';
+    }).join('') || '<div class="empty">No resources</div>';
+    let detail = '<div class="panel detail"><h3>Select a resource</h3></div>';
+    if (state.selRes >= 0) {
+      const i = state.selRes, s = resSummary(i);
+      const id = D.resId[i] ? '<dt>UUID</dt><dd class="mono">' + esc(D.resId[i]) + '</dd>' : '';
+      detail = '<div class="panel detail"><h3 class="mono">' + esc(D.resName[i]) + '</h3><dl class="kv">' +
+        '<dt>Kind</dt><dd>' + esc(KIND_LABEL[D.resKind[i]] || D.resKind[i]) + '</dd>' + id +
+        '<dt>Users</dt><dd>' + s.users + '</dd><dt>Roles</dt><dd>' + s.roles + '</dd>' +
+        '<dt>Who</dt><dd class="mono">' + esc(s.userNames.slice(0, 20).join(', ') + (s.userNames.length > 20 ? ' +' + (s.userNames.length - 20) : '')) + '</dd></dl></div>';
+    }
+    el('view-resources').innerHTML =
+      '<h1>Resources</h1><p class="sub">Nodes and desktops show hostnames. UUID stays in the detail panel when it differs.</p>' +
+      '<div class="toolbar"><input type="search" id="res-q" placeholder="Search hostname, name, kind" value="' + esc(state.resQ) + '"></div>' +
+      '<div class="split-main"><div class="panel" style="padding:0"><div id="res-list">' + rows + '</div>' + pager('res', state.resPage, items.length) + '</div>' + detail + '</div>';
+    el('res-q').oninput = (e) => { state.resQ = e.target.value; state.resPage = 0; renderResources(); const qel = el('res-q'); qel.focus(); qel.setSelectionRange(state.resQ.length, state.resQ.length); };
+    el('res-list').onclick = (e) => {
+      const row = e.target.closest('.list-row'); if (!row) return;
+      state.selRes = +row.dataset.i; renderResources();
+    };
+    el('view-resources').querySelector('[data-pager="res"]').onclick = (e) => {
+      const b = e.target.closest('[data-dir]'); if (!b) return;
+      const pages = Math.max(1, Math.ceil(items.length / PAGE));
+      state.resPage = (state.resPage + (+b.dataset.dir) + pages) % pages;
+      renderResources();
+    };
+  }
+
+  function renderRoles() {
+    const q = state.roleQ.toLowerCase();
+    const items = [];
+    D.roleNames.forEach((name, i) => {
+      if (q && name.toLowerCase().indexOf(q) < 0) return;
+      items.push(i);
+    });
+    if (state.rolePage * PAGE >= items.length) state.rolePage = 0;
+    const slice = pageSlice(items, state.rolePage);
+    const rows = slice.map(i => {
+      return '<div class="list-row' + (state.selRole === i ? ' sel' : '') + '" data-i="' + i + '">' +
+        '<span class="mono" title="' + esc(D.roleNames[i]) + '">' + esc(D.roleNames[i]) + (D.rolePreset[i] ? ' <span class="tag">preset</span>' : '') + '</span>' +
+        '<span>' + roleUsers[i].size + ' users · ' + roleRes[i].size + ' resources</span>' +
+        '<span class="numc">' + roleUsers[i].size + '</span></div>';
+    }).join('') || '<div class="empty">No roles</div>';
+    let detail = '<div class="panel detail"><h3>Select a role</h3></div>';
+    if (state.selRole >= 0) {
+      const i = state.selRole;
+      const broad = D.broadest.find(b => b.role === D.roleNames[i]);
+      const users = [...roleUsers[i]].map(u => D.userNames[u]);
+      detail = '<div class="panel detail"><h3 class="mono">' + esc(D.roleNames[i]) + '</h3><dl class="kv">' +
+        '<dt>Preset</dt><dd>' + (D.rolePreset[i] ? 'yes' : 'no') + '</dd>' +
+        '<dt>Users</dt><dd>' + users.length + '</dd>' +
+        '<dt>Resources</dt><dd>' + roleRes[i].size + '</dd>' +
+        '<dt>Summary</dt><dd>' + esc(broad ? broad.summary : '—') + '</dd>' +
+        '<dt>Members</dt><dd class="mono">' + esc(users.slice(0, 24).join(', ') + (users.length > 24 ? ' +' + (users.length - 24) : '')) + '</dd></dl></div>';
+    }
+    el('view-roles').innerHTML =
+      '<h1>Roles</h1>' +
+      '<div class="toolbar"><input type="search" id="role-q" placeholder="Search roles" value="' + esc(state.roleQ) + '"></div>' +
+      '<div class="split-main"><div class="panel" style="padding:0"><div id="role-list">' + rows + '</div>' + pager('role', state.rolePage, items.length) + '</div>' + detail + '</div>';
+    el('role-q').oninput = (e) => { state.roleQ = e.target.value; state.rolePage = 0; renderRoles(); const qel = el('role-q'); qel.focus(); qel.setSelectionRange(state.roleQ.length, state.roleQ.length); };
+    el('role-list').onclick = (e) => {
+      const row = e.target.closest('.list-row'); if (!row) return;
+      state.selRole = +row.dataset.i; renderRoles();
+    };
+    el('view-roles').querySelector('[data-pager="role"]').onclick = (e) => {
+      const b = e.target.closest('[data-dir]'); if (!b) return;
+      const pages = Math.max(1, Math.ceil(items.length / PAGE));
+      state.rolePage = (state.rolePage + (+b.dataset.dir) + pages) % pages;
+      renderRoles();
+    };
+  }
+
+  function renderOrphans() {
+    const q = state.orphanQ.toLowerCase();
+    const items = D.orphans.filter(f => {
+      if (!q) return true;
+      return (f.id + ' ' + f.title + ' ' + f.subject + ' ' + (f.evidence||'')).toLowerCase().indexOf(q) >= 0;
+    });
+    el('view-orphans').innerHTML =
+      '<h1>Orphans</h1>' +
+      '<div class="toolbar"><input type="search" id="orphan-q" placeholder="Search orphans" value="' + esc(state.orphanQ) + '"></div>' +
+      '<div id="orphan-list"></div>';
+    const list = el('orphan-list');
+    renderRiskList(list, items, 'o');
+    bindRiskClicks(list, 'o');
+    el('orphan-q').oninput = (e) => { state.orphanQ = e.target.value; renderOrphans(); const qel = el('orphan-q'); qel.focus(); qel.setSelectionRange(state.orphanQ.length, state.orphanQ.length); };
+  }
+
+  showView('overview');
+})();
   </script>
 </body>
 </html>
