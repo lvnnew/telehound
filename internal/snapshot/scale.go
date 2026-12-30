@@ -39,7 +39,7 @@ func ScaleCluster() *Snapshot {
 			},
 		},
 		{
-			Name: "pg_prod_access", Version: "v7",
+			Name: "db-prod-rw", Version: "v7",
 			Allow: RoleConditions{
 				DatabaseLabels: map[string][]string{"env": {"prod"}, "engine": {"postgres"}},
 				DatabaseUsers:  []string{"app"},
@@ -47,16 +47,16 @@ func ScaleCluster() *Snapshot {
 			},
 		},
 		{
-			Name: "aloyal-uz-postgres", Version: "v7",
+			Name: "billing-db-ro", Version: "v7",
 			Allow: RoleConditions{
-				DatabaseLabels: map[string][]string{"name": {"aloyal-uz"}},
+				DatabaseLabels: map[string][]string{"name": {"billing-db"}},
 				DatabaseUsers:  []string{"readonly"},
 			},
 		},
 		{
-			Name: "spa_k8s_access", Version: "v7",
+			Name: "shop-k8s-view", Version: "v7",
 			Allow: RoleConditions{
-				KubernetesLabels: map[string][]string{"app": {"spa"}},
+				KubernetesLabels: map[string][]string{"app": {"shop"}},
 				KubernetesGroups: []string{"view"},
 			},
 		},
@@ -76,7 +76,7 @@ func ScaleCluster() *Snapshot {
 	}
 
 	for i := 1; i <= nNodes; i++ {
-		id := fmt.Sprintf("012717ff-0000-4000-8000-%012d", i)
+		id := fmt.Sprintf("00000000-0000-4000-8000-%012d", i)
 		host := fmt.Sprintf("prod-node-%02d.example", i)
 		tier := "web"
 		if i%5 == 0 {
@@ -90,7 +90,7 @@ func ScaleCluster() *Snapshot {
 	for i := 1; i <= 4; i++ {
 		app := "other"
 		if i == 1 {
-			app = "spa"
+			app = "shop"
 		}
 		snap.KubeClusters = append(snap.KubeClusters, Resource{
 			Kind: "kube_cluster", Name: fmt.Sprintf("kube-%d", i),
@@ -98,8 +98,8 @@ func ScaleCluster() *Snapshot {
 		})
 	}
 	snap.Databases = []Resource{
-		{Kind: "db", Name: "pg-prod", Protocol: "postgres", Labels: map[string]string{"env": "prod", "engine": "postgres", "name": "pg-prod"}},
-		{Kind: "db", Name: "aloyal-uz", Protocol: "postgres", Labels: map[string]string{"env": "prod", "engine": "postgres", "name": "aloyal-uz"}},
+		{Kind: "db", Name: "db-prod", Protocol: "postgres", Labels: map[string]string{"env": "prod", "engine": "postgres", "name": "db-prod"}},
+		{Kind: "db", Name: "billing-db", Protocol: "postgres", Labels: map[string]string{"env": "prod", "engine": "postgres", "name": "billing-db"}},
 	}
 	for i := 1; i <= nApps; i++ {
 		snap.Apps = append(snap.Apps, Resource{
@@ -108,7 +108,7 @@ func ScaleCluster() *Snapshot {
 		})
 	}
 
-	narrow := []string{"pg_prod_access", "aloyal-uz-postgres", "spa_k8s_access", "ssh-prod-web"}
+	narrow := []string{"db-prod-rw", "billing-db-ro", "shop-k8s-view", "ssh-prod-web"}
 	for i := 1; i <= nUsers; i++ {
 		u := User{
 			Name:   fmt.Sprintf("user-%02d", i),
@@ -120,7 +120,7 @@ func ScaleCluster() *Snapshot {
 			u.Roles = []string{"ssh-prod-web"}
 			u.Traits = map[string][]string{"logins": {"ubuntu"}}
 		} else {
-			u.Roles = []string{"spa_k8s_access"}
+			u.Roles = []string{"shop-k8s-view"}
 		}
 		snap.Users = append(snap.Users, u)
 	}

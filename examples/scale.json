@@ -12,9 +12,9 @@
       "name": "user-01",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -31,9 +31,9 @@
       "name": "user-02",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -50,9 +50,9 @@
       "name": "user-03",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -69,9 +69,9 @@
       "name": "user-04",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -88,9 +88,9 @@
       "name": "user-05",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -107,9 +107,9 @@
       "name": "user-06",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -126,9 +126,9 @@
       "name": "user-07",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -145,9 +145,9 @@
       "name": "user-08",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -164,9 +164,9 @@
       "name": "user-09",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -183,9 +183,9 @@
       "name": "user-10",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -202,9 +202,9 @@
       "name": "user-11",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -221,9 +221,9 @@
       "name": "user-12",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -240,9 +240,9 @@
       "name": "user-13",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -259,9 +259,9 @@
       "name": "user-14",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -278,9 +278,9 @@
       "name": "user-15",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -297,9 +297,9 @@
       "name": "user-16",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -316,9 +316,9 @@
       "name": "user-17",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -335,9 +335,9 @@
       "name": "user-18",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -354,9 +354,9 @@
       "name": "user-19",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -373,9 +373,9 @@
       "name": "user-20",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -392,9 +392,9 @@
       "name": "user-21",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -411,9 +411,9 @@
       "name": "user-22",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -430,9 +430,9 @@
       "name": "user-23",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -449,9 +449,9 @@
       "name": "user-24",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -468,9 +468,9 @@
       "name": "user-25",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -487,9 +487,9 @@
       "name": "user-26",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -506,9 +506,9 @@
       "name": "user-27",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -525,9 +525,9 @@
       "name": "user-28",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -544,9 +544,9 @@
       "name": "user-29",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -563,9 +563,9 @@
       "name": "user-30",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -582,9 +582,9 @@
       "name": "user-31",
       "roles": [
         "access",
-        "pg_prod_access",
-        "aloyal-uz-postgres",
-        "spa_k8s_access",
+        "db-prod-rw",
+        "billing-db-ro",
+        "shop-k8s-view",
         "ssh-prod-web"
       ],
       "traits": {
@@ -655,7 +655,7 @@
     {
       "name": "user-37",
       "roles": [
-        "spa_k8s_access"
+        "shop-k8s-view"
       ],
       "traits": {
         "db_users": [
@@ -670,7 +670,7 @@
     {
       "name": "user-38",
       "roles": [
-        "spa_k8s_access"
+        "shop-k8s-view"
       ],
       "traits": {
         "db_users": [
@@ -685,7 +685,7 @@
     {
       "name": "user-39",
       "roles": [
-        "spa_k8s_access"
+        "shop-k8s-view"
       ],
       "traits": {
         "db_users": [
@@ -700,7 +700,7 @@
     {
       "name": "user-40",
       "roles": [
-        "spa_k8s_access"
+        "shop-k8s-view"
       ],
       "traits": {
         "db_users": [
@@ -762,7 +762,7 @@
       "options": {}
     },
     {
-      "name": "pg_prod_access",
+      "name": "db-prod-rw",
       "version": "v7",
       "allow": {
         "db_labels": {
@@ -789,12 +789,12 @@
       "options": {}
     },
     {
-      "name": "aloyal-uz-postgres",
+      "name": "billing-db-ro",
       "version": "v7",
       "allow": {
         "db_labels": {
           "name": [
-            "aloyal-uz"
+            "billing-db"
           ]
         },
         "db_users": [
@@ -810,12 +810,12 @@
       "options": {}
     },
     {
-      "name": "spa_k8s_access",
+      "name": "shop-k8s-view",
       "version": "v7",
       "allow": {
         "kubernetes_labels": {
           "app": [
-            "spa"
+            "shop"
           ]
         },
         "kubernetes_groups": [
@@ -881,7 +881,7 @@
   "nodes": [
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000001",
+      "name": "00000000-0000-4000-8000-000000000001",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -890,7 +890,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000002",
+      "name": "00000000-0000-4000-8000-000000000002",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -899,7 +899,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000003",
+      "name": "00000000-0000-4000-8000-000000000003",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -908,7 +908,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000004",
+      "name": "00000000-0000-4000-8000-000000000004",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -917,7 +917,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000005",
+      "name": "00000000-0000-4000-8000-000000000005",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -926,7 +926,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000006",
+      "name": "00000000-0000-4000-8000-000000000006",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -935,7 +935,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000007",
+      "name": "00000000-0000-4000-8000-000000000007",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -944,7 +944,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000008",
+      "name": "00000000-0000-4000-8000-000000000008",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -953,7 +953,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000009",
+      "name": "00000000-0000-4000-8000-000000000009",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -962,7 +962,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000010",
+      "name": "00000000-0000-4000-8000-000000000010",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -971,7 +971,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000011",
+      "name": "00000000-0000-4000-8000-000000000011",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -980,7 +980,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000012",
+      "name": "00000000-0000-4000-8000-000000000012",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -989,7 +989,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000013",
+      "name": "00000000-0000-4000-8000-000000000013",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -998,7 +998,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000014",
+      "name": "00000000-0000-4000-8000-000000000014",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1007,7 +1007,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000015",
+      "name": "00000000-0000-4000-8000-000000000015",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -1016,7 +1016,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000016",
+      "name": "00000000-0000-4000-8000-000000000016",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1025,7 +1025,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000017",
+      "name": "00000000-0000-4000-8000-000000000017",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1034,7 +1034,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000018",
+      "name": "00000000-0000-4000-8000-000000000018",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1043,7 +1043,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000019",
+      "name": "00000000-0000-4000-8000-000000000019",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1052,7 +1052,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000020",
+      "name": "00000000-0000-4000-8000-000000000020",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -1061,7 +1061,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000021",
+      "name": "00000000-0000-4000-8000-000000000021",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1070,7 +1070,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000022",
+      "name": "00000000-0000-4000-8000-000000000022",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1079,7 +1079,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000023",
+      "name": "00000000-0000-4000-8000-000000000023",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1088,7 +1088,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000024",
+      "name": "00000000-0000-4000-8000-000000000024",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1097,7 +1097,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000025",
+      "name": "00000000-0000-4000-8000-000000000025",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -1106,7 +1106,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000026",
+      "name": "00000000-0000-4000-8000-000000000026",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1115,7 +1115,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000027",
+      "name": "00000000-0000-4000-8000-000000000027",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1124,7 +1124,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000028",
+      "name": "00000000-0000-4000-8000-000000000028",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1133,7 +1133,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000029",
+      "name": "00000000-0000-4000-8000-000000000029",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1142,7 +1142,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000030",
+      "name": "00000000-0000-4000-8000-000000000030",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -1151,7 +1151,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000031",
+      "name": "00000000-0000-4000-8000-000000000031",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1160,7 +1160,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000032",
+      "name": "00000000-0000-4000-8000-000000000032",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1169,7 +1169,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000033",
+      "name": "00000000-0000-4000-8000-000000000033",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1178,7 +1178,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000034",
+      "name": "00000000-0000-4000-8000-000000000034",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1187,7 +1187,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000035",
+      "name": "00000000-0000-4000-8000-000000000035",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -1196,7 +1196,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000036",
+      "name": "00000000-0000-4000-8000-000000000036",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1205,7 +1205,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000037",
+      "name": "00000000-0000-4000-8000-000000000037",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1214,7 +1214,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000038",
+      "name": "00000000-0000-4000-8000-000000000038",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1223,7 +1223,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000039",
+      "name": "00000000-0000-4000-8000-000000000039",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1232,7 +1232,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000040",
+      "name": "00000000-0000-4000-8000-000000000040",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -1241,7 +1241,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000041",
+      "name": "00000000-0000-4000-8000-000000000041",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1250,7 +1250,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000042",
+      "name": "00000000-0000-4000-8000-000000000042",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1259,7 +1259,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000043",
+      "name": "00000000-0000-4000-8000-000000000043",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1268,7 +1268,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000044",
+      "name": "00000000-0000-4000-8000-000000000044",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1277,7 +1277,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000045",
+      "name": "00000000-0000-4000-8000-000000000045",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -1286,7 +1286,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000046",
+      "name": "00000000-0000-4000-8000-000000000046",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1295,7 +1295,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000047",
+      "name": "00000000-0000-4000-8000-000000000047",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1304,7 +1304,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000048",
+      "name": "00000000-0000-4000-8000-000000000048",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1313,7 +1313,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000049",
+      "name": "00000000-0000-4000-8000-000000000049",
       "labels": {
         "env": "prod",
         "tier": "web"
@@ -1322,7 +1322,7 @@
     },
     {
       "kind": "node",
-      "name": "012717ff-0000-4000-8000-000000000050",
+      "name": "00000000-0000-4000-8000-000000000050",
       "labels": {
         "env": "prod",
         "tier": "db"
@@ -1335,7 +1335,7 @@
       "kind": "kube_cluster",
       "name": "kube-1",
       "labels": {
-        "app": "spa",
+        "app": "shop",
         "env": "prod"
       }
     },
@@ -1367,21 +1367,21 @@
   "databases": [
     {
       "kind": "db",
-      "name": "pg-prod",
+      "name": "db-prod",
       "labels": {
         "engine": "postgres",
         "env": "prod",
-        "name": "pg-prod"
+        "name": "db-prod"
       },
       "protocol": "postgres"
     },
     {
       "kind": "db",
-      "name": "aloyal-uz",
+      "name": "billing-db",
       "labels": {
         "engine": "postgres",
         "env": "prod",
-        "name": "aloyal-uz"
+        "name": "billing-db"
       },
       "protocol": "postgres"
     }

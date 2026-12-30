@@ -21,8 +21,8 @@ func TestDangerousLoginUsesHostnameNotUUID(t *testing.T) {
 			},
 		}},
 		Nodes: []snapshot.Resource{
-			{Kind: "node", Name: "012717ff-0000-4000-8000-000000000001", Hostname: "prod-node-01.example", Labels: map[string]string{"env": "prod"}},
-			{Kind: "node", Name: "027d7a54-aaaa-4000-8000-000000000002", Hostname: "prod-node-02.example", Labels: map[string]string{"env": "prod"}},
+			{Kind: "node", Name: "00000000-0000-4000-8000-000000000001", Hostname: "prod-node-01.example", Labels: map[string]string{"env": "prod"}},
+			{Kind: "node", Name: "00000000-aaaa-4000-8000-000000000002", Hostname: "prod-node-02.example", Labels: map[string]string{"env": "prod"}},
 		},
 	}
 	findings := FindRisks(snap, config.DefaultConfig().Risks, &rbac.Evaluator{Snap: snap})
@@ -32,7 +32,7 @@ func TestDangerousLoginUsesHostnameNotUUID(t *testing.T) {
 			continue
 		}
 		found = true
-		if strings.Contains(f.EvidenceSummary, "012717ff") || strings.Contains(f.EvidenceSummary, "027d7a54") {
+		if strings.Contains(f.EvidenceSummary, "00000000") || strings.Contains(f.EvidenceSummary, "00000000") {
 			t.Fatalf("evidence still has UUID: %s", f.EvidenceSummary)
 		}
 		if !strings.Contains(f.EvidenceSummary, "prod-node-01.example") {
@@ -48,7 +48,7 @@ func TestShadowedRolesPresetTagOnlyOnPresetSubject(t *testing.T) {
 	snap := &snapshot.Snapshot{
 		Version: snapshot.SchemaVersion,
 		Users: []snapshot.User{
-			{Name: "u1", Roles: []string{"access", "aloyal-uz"}, Traits: map[string][]string{"logins": {"ubuntu"}, "db_users": {"ro"}}},
+			{Name: "u1", Roles: []string{"access", "billing-db"}, Traits: map[string][]string{"logins": {"ubuntu"}, "db_users": {"ro"}}},
 		},
 		Roles: []snapshot.Role{
 			{
@@ -61,9 +61,9 @@ func TestShadowedRolesPresetTagOnlyOnPresetSubject(t *testing.T) {
 				},
 			},
 			{
-				Name: "aloyal-uz",
+				Name: "billing-db",
 				Allow: snapshot.RoleConditions{
-					DatabaseLabels: map[string][]string{"name": {"aloyal"}},
+					DatabaseLabels: map[string][]string{"name": {"billing-db"}},
 					DatabaseUsers:  []string{"ro"},
 				},
 			},
@@ -72,18 +72,18 @@ func TestShadowedRolesPresetTagOnlyOnPresetSubject(t *testing.T) {
 			{Kind: "node", Name: "n1", Hostname: "n1.example", Labels: map[string]string{"env": "prod"}},
 		},
 		Databases: []snapshot.Resource{
-			{Kind: "db", Name: "aloyal", Labels: map[string]string{"name": "aloyal"}},
+			{Kind: "db", Name: "billing-db", Labels: map[string]string{"name": "billing-db"}},
 		},
 	}
 	findings := FindRisks(snap, config.DefaultConfig().Risks, &rbac.Evaluator{Snap: snap})
 	var shadowed *Finding
 	for i := range findings {
-		if findings[i].ID == RuleShadowedRoles && findings[i].Role == "aloyal-uz" {
+		if findings[i].ID == RuleShadowedRoles && findings[i].Role == "billing-db" {
 			shadowed = &findings[i]
 		}
 	}
 	if shadowed == nil {
-		t.Fatal("expected shadowed-roles for aloyal-uz")
+		t.Fatal("expected shadowed-roles for billing-db")
 	}
 	if shadowed.HasTag(TagPreset) {
 		t.Fatalf("custom shadowed role must not inherit covering preset tag: %+v", shadowed.Tags)
@@ -94,7 +94,7 @@ func TestUnusedRoleSkipsRulesOnlyPresetsAndBots(t *testing.T) {
 	snap := &snapshot.Snapshot{
 		Version: snapshot.SchemaVersion,
 		Users: []snapshot.User{
-			{Name: "alice", Roles: []string{"editor", "auditor", "bot-gitlab-runner", "bad-labels", "access-requester"}},
+			{Name: "alice", Roles: []string{"editor", "auditor", "bot-ci-runner", "bad-labels", "access-requester"}},
 		},
 		Roles: []snapshot.Role{
 			{Name: "editor", Allow: snapshot.RoleConditions{
@@ -103,7 +103,7 @@ func TestUnusedRoleSkipsRulesOnlyPresetsAndBots(t *testing.T) {
 			{Name: "auditor", Allow: snapshot.RoleConditions{
 				Rules: []snapshot.Rule{{Resources: []string{"event", "session"}, Verbs: []string{"list", "read"}}},
 			}},
-			{Name: "bot-gitlab-runner", Allow: snapshot.RoleConditions{
+			{Name: "bot-ci-runner", Allow: snapshot.RoleConditions{
 				Logins:     []string{"runner"},
 				NodeLabels: map[string][]string{"nomatch": {"x"}},
 			}},
@@ -133,7 +133,7 @@ func TestUnusedRoleSkipsRulesOnlyPresetsAndBots(t *testing.T) {
 			}
 		}
 	}
-	for _, role := range []string{"editor", "auditor", "bot-gitlab-runner", "access-requester", "telehound-reader"} {
+	for _, role := range []string{"editor", "auditor", "bot-ci-runner", "access-requester", "telehound-reader"} {
 		if _, ok := unused[role]; ok {
 			t.Fatalf("%s must not be unused-role", role)
 		}
