@@ -34,22 +34,7 @@ func newReportCmd() *cobra.Command {
 			risks := analyze.FindRisks(snap, cfg.Risks, eval)
 			orphans := analyze.FindOrphans(snap, eval)
 			grants := eval.AccessMatrix()
-
 			allFindings := append(append([]analyze.Finding{}, risks...), orphans...)
-			printSummary(snap, eval, allFindings)
-
-			if err := emitFindings(risks, "Security risks (summary)"); err != nil {
-				return err
-			}
-			if err := emitFindings(orphans, "Orphans & hygiene (summary)"); err != nil {
-				return err
-			}
-			eff := output.EffectiveFindingsFormat(outputOpts().Format)
-			if eff == output.FormatTable {
-				if err := emitGrants(grants, "Access matrix (all grants)"); err != nil {
-					return err
-				}
-			}
 
 			if htmlPath == "" {
 				htmlPath = outPath
@@ -67,7 +52,27 @@ func newReportCmd() *cobra.Command {
 				if err := f.Close(); err != nil {
 					return fmt.Errorf("close html report: %w", err)
 				}
-				_, _ = fmt.Fprintf(os.Stderr, "HTML report written to %s\n", htmlPath)
+				info, err := os.Stat(htmlPath)
+				size := "0 B"
+				if err == nil {
+					size = formatBytes(info.Size())
+				}
+				_, _ = fmt.Fprintf(os.Stdout, "✓ HTML report written to %s (%s)\n", htmlPath, size)
+				return checkFailOn(allFindings)
+			}
+
+			printSummary(snap, eval, allFindings)
+			if err := emitFindings(risks, "Security risks (summary)"); err != nil {
+				return err
+			}
+			if err := emitFindings(orphans, "Orphans & hygiene (summary)"); err != nil {
+				return err
+			}
+			eff := output.EffectiveFindingsFormat(outputOpts().Format)
+			if eff == output.FormatTable {
+				if err := emitGrants(grants, "Access matrix (all grants)"); err != nil {
+					return err
+				}
 			}
 			return checkFailOn(allFindings)
 		},
@@ -76,4 +81,17 @@ func newReportCmd() *cobra.Command {
 	cmd.Flags().StringVar(&htmlPath, "html", "", "write self-contained HTML report to path")
 	cmd.Flags().StringVarP(&outPath, "out", "o", "", "alias for --html")
 	return cmd
+}
+
+func formatBytes(n int64) string {
+	const unit = 1024
+	if n < unit {
+		return fmt.Sprintf("%d B", n)
+	}
+	div, exp := int64(unit), 0
+	for v := n / unit; v >= unit; v /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.0f %cB", float64(n)/float64(div), "KMGTPE"[exp])
 }
