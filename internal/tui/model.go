@@ -13,6 +13,7 @@ import (
 
 	"github.com/lvnnew/telehound/internal/analyze"
 	"github.com/lvnnew/telehound/internal/config"
+	"github.com/lvnnew/telehound/internal/output"
 	"github.com/lvnnew/telehound/internal/rbac"
 	"github.com/lvnnew/telehound/internal/snapshot"
 )
@@ -296,8 +297,14 @@ func (m Model) renderStatus() string {
 		cluster = "cluster"
 	}
 	edges := len(m.eval.AccessMatrix())
-	counts := fmt.Sprintf("%d users · %d roles · %d resources · %d grants · %d risks · %d orphans",
-		len(m.snap.Users), len(m.snap.Roles), resourceCount(m.snap), edges, len(m.risks), len(m.orphans))
+	counts := strings.Join([]string{
+		output.Plural(len(m.snap.Users), "user", "users"),
+		output.Plural(len(m.snap.Roles), "role", "roles"),
+		output.Plural(resourceCount(m.snap), "resource", "resources"),
+		output.Plural(edges, "grant", "grants"),
+		output.Plural(len(m.risks), "risk", "risks"),
+		output.Plural(len(m.orphans), "orphan", "orphans"),
+	}, " · ")
 	hint := "↑↓ select · enter drill · / filter · tab/1-4 panes · ? help · q quit"
 	line := fmt.Sprintf(" %s │ %s │ %s", cluster, counts, hint)
 	if lipgloss.Width(line) > m.width && m.width > 0 {

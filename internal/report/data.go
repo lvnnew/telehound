@@ -262,10 +262,10 @@ func topFixSubject(findings []analyze.Finding, roles, users map[string]struct{})
 		return findings[0].Subject()
 	}
 	if len(roles) > 1 && len(users) == 0 {
-		return fmt.Sprintf("%d roles", len(roles))
+		return output.Plural(len(roles), "role", "roles")
 	}
 	if len(users) > 1 && len(roles) == 0 {
-		return fmt.Sprintf("%d users", len(users))
+		return output.Plural(len(users), "user", "users")
 	}
 	if len(roles) == 1 && len(users) == 0 {
 		for r := range roles {
@@ -277,7 +277,7 @@ func topFixSubject(findings []analyze.Finding, roles, users map[string]struct{})
 			return u
 		}
 	}
-	return fmt.Sprintf("%d findings", len(findings))
+	return output.Plural(len(findings), "finding", "findings")
 }
 
 func broadestJSON(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.Finding) []BroadestJSON {
@@ -307,7 +307,7 @@ func broadestJSON(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.
 
 func formatBroadestSummary(role string, users, resources int, priv []string) string {
 	if len(priv) == 0 {
-		return fmt.Sprintf("%s: %d resources, %d users", role, resources, users)
+		return fmt.Sprintf("%s: %s, %s", role, output.Plural(resources, "resource", "resources"), output.Plural(users, "user", "users"))
 	}
 	var parts []string
 	for _, s := range priv {
@@ -317,11 +317,7 @@ func formatBroadestSummary(role string, users, resources int, priv []string) str
 		}
 		parts = append(parts, s)
 	}
-	userWord := "users"
-	if users == 1 {
-		userWord = "user"
-	}
-	return fmt.Sprintf("%s: %s, %d %s", role, strings.Join(parts, ", "), users, userWord)
+	return fmt.Sprintf("%s: %s, %s", role, strings.Join(parts, ", "), output.Plural(users, "user", "users"))
 }
 
 func buildCharts(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.Finding) ChartJSON {
@@ -410,7 +406,7 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 		}
 		roleIdx[r.Name] = len(data.RoleNames)
 		data.RoleNames = append(data.RoleNames, r.Name)
-		data.RolePreset = append(data.RolePreset, analyze.IsTeleportPreset(r.Name))
+		data.RolePreset = append(data.RolePreset, analyze.IsPresetRole(r))
 	}
 	data.UserRoles = make([][]int, len(snap.Users))
 	for i, u := range snap.Users {
