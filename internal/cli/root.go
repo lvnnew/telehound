@@ -53,6 +53,8 @@ Examples:
 		newRisksCmd(),
 		newOrphansCmd(),
 		newDormantCmd(),
+		newDiffCmd(),
+		newNotifyCmd(),
 		newReportCmd(),
 		newUICmd(),
 		newDemoCmd(),
