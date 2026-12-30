@@ -93,19 +93,19 @@ func WindowDaysApprox(d time.Duration) int {
 
 // ActivityIndex supports fast lookups over Activity aggregates.
 type ActivityIndex struct {
-	Users     map[string]UserActivity
-	ByKey     map[string]ResourceActivity // user\x00kind\x00name
-	ByHost    map[string]ResourceActivity // user\x00hostname
-	HasData   bool
-	Activity  *Activity
+	Users    map[string]UserActivity
+	ByKey    map[string]ResourceActivity // user\x00kind\x00name
+	ByHost   map[string]ResourceActivity // user\x00hostname
+	HasData  bool
+	Activity *Activity
 }
 
 // IndexActivity builds lookup maps. nil/empty activity yields HasData=false.
 func IndexActivity(a *Activity) ActivityIndex {
 	idx := ActivityIndex{
-		Users:  map[string]UserActivity{},
-		ByKey:  map[string]ResourceActivity{},
-		ByHost: map[string]ResourceActivity{},
+		Users:    map[string]UserActivity{},
+		ByKey:    map[string]ResourceActivity{},
+		ByHost:   map[string]ResourceActivity{},
 		Activity: a,
 	}
 	if a == nil {
