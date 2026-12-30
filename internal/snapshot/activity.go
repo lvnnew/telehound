@@ -117,27 +117,34 @@ func IndexActivity(a *Activity) ActivityIndex {
 	}
 	for _, r := range a.Resources {
 		idx.ByKey[r.User+"\x00"+r.Kind+"\x00"+r.Name] = r
-		if r.Hostname != "" {
-			idx.ByHost[r.User+"\x00"+strings.ToLower(r.Hostname)] = r
+		if r.Hostname != "" && hostFallbackKind(r.Kind) {
+			idx.ByHost[r.User+"\x00"+r.Kind+"\x00"+strings.ToLower(r.Hostname)] = r
 		}
 	}
 	return idx
 }
 
+func hostFallbackKind(kind string) bool {
+	return kind == "node" || kind == "windows_desktop"
+}
+
 // LastSeenFor returns the last resource activity for user on kind/name,
-// falling back to hostname match for nodes/desktops.
+// falling back to hostname match for nodes/desktops only (never across kinds).
 func (idx ActivityIndex) LastSeenFor(user, kind, name, hostname string) (ResourceActivity, bool) {
 	if r, ok := idx.ByKey[user+"\x00"+kind+"\x00"+name]; ok {
 		return r, true
 	}
+	if !hostFallbackKind(kind) {
+		return ResourceActivity{}, false
+	}
 	if hostname != "" {
-		if r, ok := idx.ByHost[user+"\x00"+strings.ToLower(hostname)]; ok {
+		if r, ok := idx.ByHost[user+"\x00"+kind+"\x00"+strings.ToLower(hostname)]; ok {
 			return r, true
 		}
 	}
 	// name might itself be a hostname after resource recreation
 	if name != "" {
-		if r, ok := idx.ByHost[user+"\x00"+strings.ToLower(name)]; ok {
+		if r, ok := idx.ByHost[user+"\x00"+kind+"\x00"+strings.ToLower(name)]; ok {
 			return r, true
 		}
 	}
