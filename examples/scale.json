@@ -3487,5 +3487,407 @@
         "env": "prod"
       }
     }
-  ]
+  ],
+  "activity": {
+    "window": "90d",
+    "window_days": 90,
+    "from": "2026-09-30T12:00:00Z",
+    "to": "2026-12-29T12:00:00Z",
+    "effective_from": "2026-09-30T12:00:00Z",
+    "events_scanned": 25000,
+    "max_events": 500000,
+    "users": [
+      {
+        "user": "user-01",
+        "last_login": "2026-12-28T12:00:00Z",
+        "last_seen": "2026-12-28T12:00:00Z",
+        "event_count": 10
+      },
+      {
+        "user": "user-02",
+        "last_login": "2026-12-27T12:00:00Z",
+        "last_seen": "2026-12-27T12:00:00Z",
+        "event_count": 11
+      },
+      {
+        "user": "user-03",
+        "last_login": "2026-12-26T12:00:00Z",
+        "last_seen": "2026-12-26T12:00:00Z",
+        "event_count": 12
+      },
+      {
+        "user": "user-04",
+        "last_login": "2026-12-25T12:00:00Z",
+        "last_seen": "2026-12-25T12:00:00Z",
+        "event_count": 13
+      },
+      {
+        "user": "user-05",
+        "last_login": "2026-12-24T12:00:00Z",
+        "last_seen": "2026-12-24T12:00:00Z",
+        "event_count": 14
+      },
+      {
+        "user": "user-06",
+        "last_login": "2026-12-23T12:00:00Z",
+        "last_seen": "2026-12-23T12:00:00Z",
+        "event_count": 15
+      },
+      {
+        "user": "user-07",
+        "last_login": "2026-12-22T12:00:00Z",
+        "last_seen": "2026-12-22T12:00:00Z",
+        "event_count": 16
+      },
+      {
+        "user": "user-08",
+        "last_login": "2026-12-21T12:00:00Z",
+        "last_seen": "2026-12-21T12:00:00Z",
+        "event_count": 17
+      },
+      {
+        "user": "user-09",
+        "last_login": "2026-12-20T12:00:00Z",
+        "last_seen": "2026-12-20T12:00:00Z",
+        "event_count": 18
+      },
+      {
+        "user": "user-10",
+        "last_login": "2026-12-19T12:00:00Z",
+        "last_seen": "2026-12-19T12:00:00Z",
+        "event_count": 19
+      },
+      {
+        "user": "user-11",
+        "last_login": "2026-12-18T12:00:00Z",
+        "last_seen": "2026-12-18T12:00:00Z",
+        "event_count": 20
+      },
+      {
+        "user": "user-12",
+        "last_login": "2026-12-17T12:00:00Z",
+        "last_seen": "2026-12-17T12:00:00Z",
+        "event_count": 21
+      },
+      {
+        "user": "user-13",
+        "last_login": "2026-12-16T12:00:00Z",
+        "last_seen": "2026-12-16T12:00:00Z",
+        "event_count": 22
+      },
+      {
+        "user": "user-14",
+        "last_login": "2026-12-15T12:00:00Z",
+        "last_seen": "2026-12-15T12:00:00Z",
+        "event_count": 23
+      },
+      {
+        "user": "user-15",
+        "last_login": "2026-12-28T12:00:00Z",
+        "last_seen": "2026-12-28T12:00:00Z",
+        "event_count": 24
+      },
+      {
+        "user": "user-16",
+        "last_login": "2026-12-27T12:00:00Z",
+        "last_seen": "2026-12-27T12:00:00Z",
+        "event_count": 25
+      },
+      {
+        "user": "user-17",
+        "last_login": "2026-12-26T12:00:00Z",
+        "last_seen": "2026-12-26T12:00:00Z",
+        "event_count": 26
+      },
+      {
+        "user": "user-18",
+        "last_login": "2026-12-25T12:00:00Z",
+        "last_seen": "2026-12-25T12:00:00Z",
+        "event_count": 27
+      },
+      {
+        "user": "user-19",
+        "last_login": "2026-12-24T12:00:00Z",
+        "last_seen": "2026-12-24T12:00:00Z",
+        "event_count": 28
+      },
+      {
+        "user": "user-20",
+        "last_login": "2026-12-23T12:00:00Z",
+        "last_seen": "2026-12-23T12:00:00Z",
+        "event_count": 29
+      }
+    ],
+    "resources": [
+      {
+        "user": "user-01",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000001",
+        "hostname": "prod-node-01.example",
+        "last_seen": "2026-12-28T12:00:00Z",
+        "count": 5,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-01",
+        "kind": "app",
+        "name": "app-001",
+        "last_seen": "2026-12-28T12:00:00Z",
+        "count": 3
+      },
+      {
+        "user": "user-02",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000002",
+        "hostname": "prod-node-02.example",
+        "last_seen": "2026-12-27T12:00:00Z",
+        "count": 6,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-03",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000003",
+        "hostname": "prod-node-03.example",
+        "last_seen": "2026-12-26T12:00:00Z",
+        "count": 7,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-04",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000004",
+        "hostname": "prod-node-04.example",
+        "last_seen": "2026-12-25T12:00:00Z",
+        "count": 8,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-04",
+        "kind": "app",
+        "name": "app-004",
+        "last_seen": "2026-12-25T12:00:00Z",
+        "count": 3
+      },
+      {
+        "user": "user-05",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000005",
+        "hostname": "prod-node-05.example",
+        "last_seen": "2026-12-24T12:00:00Z",
+        "count": 9,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-06",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000006",
+        "hostname": "prod-node-06.example",
+        "last_seen": "2026-12-23T12:00:00Z",
+        "count": 10,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-07",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000007",
+        "hostname": "prod-node-07.example",
+        "last_seen": "2026-12-22T12:00:00Z",
+        "count": 11,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-07",
+        "kind": "app",
+        "name": "app-007",
+        "last_seen": "2026-12-22T12:00:00Z",
+        "count": 3
+      },
+      {
+        "user": "user-08",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000008",
+        "hostname": "prod-node-08.example",
+        "last_seen": "2026-12-21T12:00:00Z",
+        "count": 5,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-09",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000009",
+        "hostname": "prod-node-09.example",
+        "last_seen": "2026-12-20T12:00:00Z",
+        "count": 6,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-10",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000010",
+        "hostname": "prod-node-10.example",
+        "last_seen": "2026-12-19T12:00:00Z",
+        "count": 7,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-10",
+        "kind": "app",
+        "name": "app-010",
+        "last_seen": "2026-12-19T12:00:00Z",
+        "count": 3
+      },
+      {
+        "user": "user-11",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000011",
+        "hostname": "prod-node-11.example",
+        "last_seen": "2026-12-18T12:00:00Z",
+        "count": 8,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-12",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000012",
+        "hostname": "prod-node-12.example",
+        "last_seen": "2026-12-17T12:00:00Z",
+        "count": 9,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-13",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000013",
+        "hostname": "prod-node-13.example",
+        "last_seen": "2026-12-16T12:00:00Z",
+        "count": 10,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-13",
+        "kind": "app",
+        "name": "app-013",
+        "last_seen": "2026-12-16T12:00:00Z",
+        "count": 3
+      },
+      {
+        "user": "user-14",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000014",
+        "hostname": "prod-node-14.example",
+        "last_seen": "2026-12-15T12:00:00Z",
+        "count": 11,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-15",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000015",
+        "hostname": "prod-node-15.example",
+        "last_seen": "2026-12-28T12:00:00Z",
+        "count": 5,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-16",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000016",
+        "hostname": "prod-node-16.example",
+        "last_seen": "2026-12-27T12:00:00Z",
+        "count": 6,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-16",
+        "kind": "app",
+        "name": "app-016",
+        "last_seen": "2026-12-27T12:00:00Z",
+        "count": 3
+      },
+      {
+        "user": "user-17",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000017",
+        "hostname": "prod-node-17.example",
+        "last_seen": "2026-12-26T12:00:00Z",
+        "count": 7,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-18",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000018",
+        "hostname": "prod-node-18.example",
+        "last_seen": "2026-12-25T12:00:00Z",
+        "count": 8,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-19",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000019",
+        "hostname": "prod-node-19.example",
+        "last_seen": "2026-12-24T12:00:00Z",
+        "count": 9,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "user-19",
+        "kind": "app",
+        "name": "app-019",
+        "last_seen": "2026-12-24T12:00:00Z",
+        "count": 3
+      },
+      {
+        "user": "user-20",
+        "kind": "node",
+        "name": "00000000-0000-4000-8000-000000000020",
+        "hostname": "prod-node-20.example",
+        "last_seen": "2026-12-23T12:00:00Z",
+        "count": 10,
+        "logins": [
+          "ubuntu"
+        ]
+      }
+    ]
+  }
 }

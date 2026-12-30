@@ -321,7 +321,7 @@ func findDormantPrivileges(
 			out = append(out, Finding{
 				ID:              RuleDormantPrivilege,
 				Severity:        sev,
-				Title:           "Unused privileged login",
+				Title:           "Unused privileged grant",
 				Description:     "User is active but never used a privileged login they are granted.",
 				User:            g.User,
 				Role:            g.Role,
@@ -345,7 +345,7 @@ func findDormantPrivileges(
 			out = append(out, Finding{
 				ID:              RuleDormantPrivilege,
 				Severity:        sev,
-				Title:           "Unused privileged kube group",
+				Title:           "Unused privileged grant",
 				Description:     "User is active but never used a privileged Kubernetes group they are granted.",
 				User:            g.User,
 				Role:            g.Role,

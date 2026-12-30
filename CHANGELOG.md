@@ -2,6 +2,17 @@
 
 All notable changes to telehound are documented in this file.
 
+## [0.3.0] — unreleased
+
+### Dormant access
+
+- `scan --activity 90d` (also `30d` / `12w` / `720h`): SearchEvents aggregates only — last seen, counts, logins/groups; no raw events/IPs/commands
+- `telehound dormant`: dormant-role (primary), dormant-user, dormant-privilege; separate **DORMANT** card; `--fail-on-dormant`; live default 90d
+- Coverage: partial (`--max-events`), short audit retention → low confidence (INFO), clear messages for missing `event` permission
+- `what-can` / `who-can` show last used when activity exists; HTML Dormant page + TUI view
+- Config: `dormant.window` / `exclude_users` / `exclude_roles` in `telehound.yaml`
+- Demo/scale fixtures include realistic activity; docs: [docs/dormant.md](docs/dormant.md)
+
 ## [0.2.2] — 2026-12-30
 
 ### Polish

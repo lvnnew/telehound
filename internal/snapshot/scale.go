@@ -124,5 +124,37 @@ func ScaleCluster() *Snapshot {
 		}
 		snap.Users = append(snap.Users, u)
 	}
+	snap.Activity = scaleActivity(snap)
 	return snap
+}
+
+func scaleActivity(snap *Snapshot) *Activity {
+	to := snap.Meta.CapturedAt
+	from := to.Add(-90 * 24 * time.Hour)
+	act := &Activity{
+		Window: "90d", WindowDays: 90, From: from, To: to, EffectiveFrom: from,
+		EventsScanned: 25000, MaxEvents: 500000,
+	}
+	// First half of users are active on a few nodes/apps; rest stay dormant.
+	for i, u := range snap.Users {
+		if i >= len(snap.Users)/2 {
+			break
+		}
+		ls := to.Add(-time.Duration(1+i%14) * 24 * time.Hour)
+		act.Users = append(act.Users, UserActivity{User: u.Name, LastSeen: &ls, LastLogin: &ls, EventCount: 10 + i})
+		if len(snap.Nodes) > 0 {
+			n := snap.Nodes[i%len(snap.Nodes)]
+			act.Resources = append(act.Resources, ResourceActivity{
+				User: u.Name, Kind: "node", Name: n.Name, Hostname: n.Hostname,
+				LastSeen: ls, Count: 5 + i%7, Logins: []string{"ubuntu"},
+			})
+		}
+		if len(snap.Apps) > 0 && i%3 == 0 {
+			a := snap.Apps[i%len(snap.Apps)]
+			act.Resources = append(act.Resources, ResourceActivity{
+				User: u.Name, Kind: "app", Name: a.Name, LastSeen: ls, Count: 3,
+			})
+		}
+	}
+	return act
 }
