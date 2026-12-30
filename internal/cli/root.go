@@ -28,7 +28,8 @@ Works from offline snapshots or a live read-only connection (tbot identity or ts
 Examples:
   telehound demo
   telehound who-can node/prod-db-01 --snapshot examples/demo.json
-  telehound report --snapshot examples/demo.json --html report.html`,
+  telehound report --snapshot examples/demo.json --html report.html
+  telehound what-can bob --snapshot examples/demo.json`,
 		Version:       version.String(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -36,7 +37,7 @@ Examples:
 
 	root.PersistentFlags().StringVarP(&flagSnapshot, "snapshot", "s", "", "path to cluster snapshot JSON (env: TELEHOUND_SNAPSHOT)")
 	root.PersistentFlags().StringVarP(&flagConfig, "config", "c", "", "risk analysis config YAML")
-	root.PersistentFlags().StringVar(&flagFormat, "format", "auto", "output format: auto|tree|table|json|csv|markdown (auto: tree for who-can/what-can, table for risks/orphans/report)")
+	root.PersistentFlags().StringVar(&flagFormat, "format", "auto", "output format: auto|compact|tree|table|json|csv|markdown (auto: compact for who-can/what-can, table for risks/orphans/report)")
 	root.PersistentFlags().StringVar(&flagFailOn, "fail-on", "", "exit 2 if any finding is at or above severity (critical|high|medium|low); severity order: critical > high > medium > low > info")
 	root.PersistentFlags().BoolVar(&flagNoColor, "no-color", false, "disable ANSI colors")
 	root.PersistentFlags().BoolVarP(&flagVerbose, "verbose", "v", false, "verbose logging")

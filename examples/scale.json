@@ -1,0 +1,3491 @@
+{
+  "version": "1",
+  "meta": {
+    "cluster_name": "scale.example",
+    "proxy_addr": "teleport.scale.example:443",
+    "teleport_version": "16.4.0",
+    "captured_at": "2026-12-29T12:00:00Z",
+    "tool_version": "telehound-dev"
+  },
+  "users": [
+    {
+      "name": "user-01",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-02",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-03",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-04",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-05",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-06",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-07",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-08",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-09",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-10",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-11",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-12",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-13",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-14",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-15",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-16",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-17",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-18",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-19",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-20",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-21",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-22",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-23",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-24",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-25",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-26",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-27",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-28",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-29",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-30",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-31",
+      "roles": [
+        "access",
+        "pg_prod_access",
+        "aloyal-uz-postgres",
+        "spa_k8s_access",
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-32",
+      "roles": [
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "logins": [
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "user-33",
+      "roles": [
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "logins": [
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "user-34",
+      "roles": [
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "logins": [
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "user-35",
+      "roles": [
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "logins": [
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "user-36",
+      "roles": [
+        "ssh-prod-web"
+      ],
+      "traits": {
+        "logins": [
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "user-37",
+      "roles": [
+        "spa_k8s_access"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-38",
+      "roles": [
+        "spa_k8s_access"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-39",
+      "roles": [
+        "spa_k8s_access"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "user-40",
+      "roles": [
+        "spa_k8s_access"
+      ],
+      "traits": {
+        "db_users": [
+          "app",
+          "readonly"
+        ],
+        "logins": [
+          "root"
+        ]
+      }
+    }
+  ],
+  "roles": [
+    {
+      "name": "access",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "{{internal.logins}}"
+        ],
+        "node_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "kubernetes_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "db_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "app_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "windows_desktop_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "kubernetes_groups": [
+          "admins"
+        ],
+        "db_users": [
+          "{{internal.db_users}}"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {}
+    },
+    {
+      "name": "pg_prod_access",
+      "version": "v7",
+      "allow": {
+        "db_labels": {
+          "engine": [
+            "postgres"
+          ],
+          "env": [
+            "prod"
+          ]
+        },
+        "db_users": [
+          "app"
+        ],
+        "db_names": [
+          "app"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {}
+    },
+    {
+      "name": "aloyal-uz-postgres",
+      "version": "v7",
+      "allow": {
+        "db_labels": {
+          "name": [
+            "aloyal-uz"
+          ]
+        },
+        "db_users": [
+          "readonly"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {}
+    },
+    {
+      "name": "spa_k8s_access",
+      "version": "v7",
+      "allow": {
+        "kubernetes_labels": {
+          "app": [
+            "spa"
+          ]
+        },
+        "kubernetes_groups": [
+          "view"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {}
+    },
+    {
+      "name": "ssh-prod-web",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "ubuntu"
+        ],
+        "node_labels": {
+          "tier": [
+            "web"
+          ]
+        },
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {}
+    },
+    {
+      "name": "editor",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {
+            "resources": [
+              "role"
+            ],
+            "verbs": [
+              "create",
+              "update",
+              "delete",
+              "read"
+            ]
+          }
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {}
+    }
+  ],
+  "nodes": [
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000001",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-01.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000002",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-02.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000003",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-03.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000004",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-04.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000005",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-05.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000006",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-06.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000007",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-07.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000008",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-08.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000009",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-09.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000010",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-10.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000011",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-11.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000012",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-12.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000013",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-13.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000014",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-14.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000015",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-15.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000016",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-16.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000017",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-17.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000018",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-18.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000019",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-19.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000020",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-20.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000021",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-21.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000022",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-22.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000023",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-23.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000024",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-24.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000025",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-25.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000026",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-26.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000027",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-27.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000028",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-28.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000029",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-29.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000030",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-30.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000031",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-31.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000032",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-32.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000033",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-33.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000034",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-34.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000035",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-35.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000036",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-36.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000037",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-37.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000038",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-38.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000039",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-39.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000040",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-40.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000041",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-41.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000042",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-42.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000043",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-43.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000044",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-44.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000045",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-45.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000046",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-46.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000047",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-47.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000048",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-48.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000049",
+      "labels": {
+        "env": "prod",
+        "tier": "web"
+      },
+      "hostname": "prod-node-49.example"
+    },
+    {
+      "kind": "node",
+      "name": "012717ff-0000-4000-8000-000000000050",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-node-50.example"
+    }
+  ],
+  "kube_clusters": [
+    {
+      "kind": "kube_cluster",
+      "name": "kube-1",
+      "labels": {
+        "app": "spa",
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "kube_cluster",
+      "name": "kube-2",
+      "labels": {
+        "app": "other",
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "kube_cluster",
+      "name": "kube-3",
+      "labels": {
+        "app": "other",
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "kube_cluster",
+      "name": "kube-4",
+      "labels": {
+        "app": "other",
+        "env": "prod"
+      }
+    }
+  ],
+  "databases": [
+    {
+      "kind": "db",
+      "name": "pg-prod",
+      "labels": {
+        "engine": "postgres",
+        "env": "prod",
+        "name": "pg-prod"
+      },
+      "protocol": "postgres"
+    },
+    {
+      "kind": "db",
+      "name": "aloyal-uz",
+      "labels": {
+        "engine": "postgres",
+        "env": "prod",
+        "name": "aloyal-uz"
+      },
+      "protocol": "postgres"
+    }
+  ],
+  "apps": [
+    {
+      "kind": "app",
+      "name": "app-001",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-002",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-003",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-004",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-005",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-006",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-007",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-008",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-009",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-010",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-011",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-012",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-013",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-014",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-015",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-016",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-017",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-018",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-019",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-020",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-021",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-022",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-023",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-024",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-025",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-026",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-027",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-028",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-029",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-030",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-031",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-032",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-033",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-034",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-035",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-036",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-037",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-038",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-039",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-040",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-041",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-042",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-043",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-044",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-045",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-046",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-047",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-048",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-049",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-050",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-051",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-052",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-053",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-054",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-055",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-056",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-057",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-058",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-059",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-060",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-061",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-062",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-063",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-064",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-065",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-066",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-067",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-068",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-069",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-070",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-071",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-072",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-073",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-074",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-075",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-076",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-077",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-078",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-079",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-080",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-081",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-082",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-083",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-084",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-085",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-086",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-087",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-088",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-089",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-090",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-091",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-092",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-093",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-094",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-095",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-096",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-097",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-098",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-099",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-100",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-101",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-102",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-103",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-104",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-105",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-106",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-107",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-108",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-109",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-110",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-111",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-112",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-113",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-114",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-115",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-116",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-117",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-118",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-119",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-120",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-121",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-122",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-123",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-124",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-125",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-126",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-127",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-128",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-129",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-130",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-131",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-132",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-133",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-134",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-135",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-136",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-137",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-138",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-139",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-140",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-141",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-142",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-143",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-144",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-145",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-146",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-147",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-148",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-149",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-150",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-151",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-152",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-153",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-154",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-155",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-156",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-157",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-158",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-159",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-160",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-161",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-162",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-163",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-164",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-165",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-166",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-167",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-168",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-169",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-170",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-171",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-172",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-173",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-174",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-175",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-176",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-177",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-178",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-179",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-180",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-181",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-182",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-183",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-184",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-185",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-186",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-187",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-188",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-189",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-190",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-191",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-192",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-193",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-194",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-195",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-196",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-197",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-198",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-199",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-200",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-201",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-202",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-203",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-204",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-205",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-206",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-207",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-208",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-209",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-210",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-211",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-212",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-213",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-214",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-215",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-216",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-217",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-218",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-219",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-220",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-221",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-222",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-223",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-224",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-225",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-226",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-227",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-228",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-229",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-230",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-231",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-232",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-233",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-234",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-235",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-236",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-237",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-238",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-239",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-240",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-241",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-242",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-243",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-244",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-245",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-246",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-247",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-248",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-249",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-250",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-251",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-252",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-253",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-254",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-255",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-256",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-257",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-258",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-259",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-260",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-261",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-262",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-263",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-264",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-265",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-266",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-267",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-268",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-269",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-270",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-271",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-272",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-273",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-274",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-275",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-276",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-277",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-278",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-279",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-280",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-281",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-282",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-283",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-284",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-285",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-286",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-287",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-288",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-289",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-290",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-291",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-292",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-293",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-294",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-295",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-296",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-297",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-298",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-299",
+      "labels": {
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "app",
+      "name": "app-300",
+      "labels": {
+        "env": "prod"
+      }
+    }
+  ]
+}

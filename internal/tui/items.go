@@ -62,11 +62,12 @@ func buildResourceItems(snap *snapshot.Snapshot) []list.Item {
 		for _, r := range resources {
 			k := normalizeResourceKind(kind)
 			labelHint := formatLabels(r.Labels)
+			shown := r.DisplayName()
 			items := listItem{
 				pane:        paneResources,
-				title:       fmt.Sprintf("%s/%s", k, r.Name),
+				title:       fmt.Sprintf("%s/%s", k, shown),
 				description: labelHint,
-				filterVal:   string(k) + " " + r.Name + " " + labelHint,
+				filterVal:   string(k) + " " + r.Name + " " + shown + " " + labelHint,
 				resKind:     k,
 				resName:     r.Name,
 			}

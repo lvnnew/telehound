@@ -9,15 +9,21 @@ import (
 )
 
 func newWhoCanCmd() *cobra.Command {
-	var loginFilter string
-	var kindFilter string
+	var (
+		loginFilter string
+		kindFilter  string
+		flagFull    bool
+		flagMatch   string
+		flagBy      string
+	)
 
 	cmd := &cobra.Command{
 		Use:   "who-can RESOURCE",
 		Short: "List users who can access a resource",
 		Args:  cobra.ExactArgs(1),
 		Example: `  telehound who-can node/prod-db-01 --snapshot examples/demo.json
-  telehound who-can prod-db-01 --snapshot examples/demo.json`,
+  telehound who-can prod-db-01 --snapshot examples/demo.json
+  telehound who-can node/<hostname-or-uuid> --snapshot examples/demo.json --full`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			snap, err := loadSnapshot(true)
 			if err != nil {
@@ -44,8 +50,18 @@ func newWhoCanCmd() *cobra.Command {
 				}
 				title = fmt.Sprintf("Who can access %q", name)
 			} else {
-				grants = eval.WhoCan(kind, name)
-				title = fmt.Sprintf("Who can access %s/%s", kind, name)
+				matches := findResourcesByKindName(snap, kind, name)
+				if len(matches) == 0 {
+					return fmt.Errorf("no %s named %q in snapshot (hostname or UUID)", kind, name)
+				}
+				for _, res := range matches {
+					grants = append(grants, eval.WhoCan(kind, res.Name)...)
+				}
+				shown := name
+				if !flagFull && matches[0].DisplayName() != "" {
+					shown = matches[0].DisplayName()
+				}
+				title = fmt.Sprintf("Who can access %s/%s", kind, shown)
 			}
 
 			if k := normalizeKind(kindFilter); kindFilter != "" {
@@ -58,7 +74,7 @@ func newWhoCanCmd() *cobra.Command {
 				return err
 			}
 			printSummary(snap, eval, findings)
-			if err := emitGrants(grants, title); err != nil {
+			if err := emitWhoCan(snap, grants, title, flagFull, kindFilter, flagMatch, flagBy); err != nil {
 				return err
 			}
 			return checkFailOn(findings)
@@ -66,7 +82,10 @@ func newWhoCanCmd() *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&loginFilter, "login", "", "filter grants to users with this SSH login")
-	cmd.Flags().StringVar(&kindFilter, "kind", "", "filter by resource kind")
+	cmd.Flags().StringVar(&kindFilter, "kind", "", "filter by resource kind: node|kube|app|db|desktop")
+	cmd.Flags().BoolVar(&flagFull, "full", false, "show the full grant tree (UUIDs kept)")
+	cmd.Flags().StringVar(&flagMatch, "match", "", "filter by substring or glob (user, role, or resource)")
+	cmd.Flags().StringVar(&flagBy, "by", "role", "group compact output by role, user, or resource")
 
 	return cmd
 }

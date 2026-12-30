@@ -3,7 +3,11 @@ critical	impersonate	bot-wild	impersonate users *; roles *
 critical	priv-escalation	editor	can create/delete/update: cluster_auth_preference, github, oidc, role, saml, token, trusted_cluster, user
 critical	priv-escalation	terraform-provider	can create/delete/update: role, token, user
 critical	system-masters	sre	kubernetes_groups includes system:masters
+high	broad-privileged-grant	break-glass	break-glass gives root on 8/8 nodes to 1 user
+high	broad-privileged-grant	sre	sre gives system:masters on 1/1 kube cluster to 1 user
+high	broad-privileged-grant	sre	sre gives root on 8/8 nodes to 1 user
 high	wildcard-labels	sre	*:* on kube_cluster with interactive grants (logins/k8s/db)
+medium	shadowed-roles	break-glass	role break-glass is redundant for 1 user because role sre already grants everything it does
 info	wildcard-labels	app-reader	*:* on node, app (list/read or request-search only)
 info	wildcard-labels	access	*:* on node, kube_cluster, db, app, windows_desktop with interactive grants (logins/k8s/db)
 info	wildcard-labels	list-access-request-resources	*:* on node, kube_cluster, db, app (list/read or request-search only)
