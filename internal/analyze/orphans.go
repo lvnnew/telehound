@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -38,25 +39,48 @@ func FindOrphans(snap *snapshot.Snapshot, eval *rbac.Evaluator) []Finding {
 	}
 
 	assigned := rolesAssigned(snap)
+	bots := indexBots(snap)
 	var out []Finding
 	for _, role := range snap.Roles {
 		if !assigned[role.Name] {
 			out = append(out, Finding{
-				ID:          RuleOrphanRole,
-				Severity:    SeverityLow,
-				Title:       "Orphan role",
-				Description: "Role is not assigned to any user, bot, or GitHub team mapping.",
-				Role:        role.Name,
+				ID:              RuleOrphanRole,
+				Severity:        SeverityLow,
+				Title:           "Orphan role",
+				Description:     "Role is not assigned to any user, bot, or GitHub team mapping.",
+				Role:            role.Name,
+				Tags:            tagsForRole(role.Name),
+				EvidenceSummary: "role is not assigned to any principal",
+				Fix:             fixFor(RuleOrphanRole),
 			})
 			continue
 		}
+		if IsTeleportPreset(role.Name) {
+			continue
+		}
+		if _, isBot := botInfoForRole(role, bots); isBot {
+			continue
+		}
+		if strings.HasPrefix(strings.ToLower(role.Name), botRolePrefix) {
+			continue
+		}
+		// Only flag roles that declare resource label selectors which match nothing.
+		// Rules-only / request-only / list-read roles without selectors are not "unused".
+		if !roleHasResourceSelectors(role) {
+			continue
+		}
 		if !roleMatchesAnyResource(role, snap) {
+			summary := fmt.Sprintf("role %s has label selectors that match zero resources", role.Name)
 			out = append(out, Finding{
-				ID:          RuleUnusedRole,
-				Severity:    SeverityMedium,
-				Title:       "Unused role",
-				Description: "Role is assigned but its allow labels do not match any resource in the snapshot.",
-				Role:        role.Name,
+				ID:              RuleUnusedRole,
+				Severity:        SeverityMedium,
+				Title:           "Unused role",
+				Description:     "Role is assigned but its allow labels do not match any resource in the snapshot.",
+				Role:            role.Name,
+				Tags:            tagsForRole(role.Name),
+				EvidenceSummary: summary,
+				Fix:             fixFor(RuleUnusedRole),
+				Evidence:        map[string]string{"summary": summary},
 			})
 		}
 	}
@@ -67,38 +91,48 @@ func FindOrphans(snap *snapshot.Snapshot, eval *rbac.Evaluator) []Finding {
 		}
 		if len(u.Roles) == 0 {
 			out = append(out, Finding{
-				ID:          RuleRolelessUser,
-				Severity:    SeverityMedium,
-				Title:       "User without roles",
-				Description: "Interactive user has no roles assigned.",
-				User:        u.Name,
+				ID:              RuleRolelessUser,
+				Severity:        SeverityMedium,
+				Title:           "User without roles",
+				Description:     "Interactive user has no roles assigned.",
+				User:            u.Name,
+				EvidenceSummary: "interactive user has no roles assigned",
+				Fix:             fixFor(RuleRolelessUser),
 			})
 		}
 	}
 
 	for _, b := range snap.Bots {
 		if b.Expires != nil && b.Expires.Before(now) {
+			summary := fmt.Sprintf("bot expired at %s", b.Expires.Format(time.RFC3339))
 			out = append(out, Finding{
-				ID:          RuleStaleBot,
-				Severity:    SeverityMedium,
-				Title:       "Expired bot",
-				Description: "Bot certificate or identity is past its expiry time.",
-				User:        b.Name,
+				ID:              RuleStaleBot,
+				Severity:        SeverityMedium,
+				Title:           "Expired bot",
+				Description:     "Bot certificate or identity is past its expiry time.",
+				User:            b.Name,
+				EvidenceSummary: summary,
+				Fix:             fixFor(RuleStaleBot),
 				Evidence: map[string]string{
 					"expires": b.Expires.Format(time.RFC3339),
+					"summary": summary,
 				},
 			})
 			continue
 		}
 		if statusInactive(b.Status) {
+			summary := fmt.Sprintf("bot status is %s", b.Status)
 			out = append(out, Finding{
-				ID:          RuleStaleBot,
-				Severity:    SeverityLow,
-				Title:       "Inactive bot",
-				Description: "Bot status indicates it is not active.",
-				User:        b.Name,
+				ID:              RuleStaleBot,
+				Severity:        SeverityLow,
+				Title:           "Inactive bot",
+				Description:     "Bot status indicates it is not active.",
+				User:            b.Name,
+				EvidenceSummary: summary,
+				Fix:             fixFor(RuleStaleBot),
 				Evidence: map[string]string{
-					"status": b.Status,
+					"status":  b.Status,
+					"summary": summary,
 				},
 			})
 		}
@@ -106,14 +140,18 @@ func FindOrphans(snap *snapshot.Snapshot, eval *rbac.Evaluator) []Finding {
 
 	for _, tok := range snap.Tokens {
 		if tok.Expiry != nil && tok.Expiry.Before(now) {
+			summary := fmt.Sprintf("token expired at %s", tok.Expiry.Format(time.RFC3339))
 			out = append(out, Finding{
-				ID:          RuleExpiredToken,
-				Severity:    SeverityLow,
-				Title:       "Expired provisioning token",
-				Description: "Join or provisioning token is past expiry.",
-				Resource:    tok.Name,
+				ID:              RuleExpiredToken,
+				Severity:        SeverityLow,
+				Title:           "Expired provisioning token",
+				Description:     "Join or provisioning token is past expiry.",
+				Resource:        tok.Name,
+				EvidenceSummary: summary,
+				Fix:             fixFor(RuleExpiredToken),
 				Evidence: map[string]string{
-					"expiry": tok.Expiry.Format(time.RFC3339),
+					"expiry":  tok.Expiry.Format(time.RFC3339),
+					"summary": summary,
 				},
 			})
 		}
@@ -148,6 +186,15 @@ func rolesAssigned(snap *snapshot.Snapshot) map[string]bool {
 		}
 	}
 	return m
+}
+
+func roleHasResourceSelectors(role snapshot.Role) bool {
+	c := role.Allow
+	return len(c.NodeLabels) > 0 ||
+		len(c.AppLabels) > 0 ||
+		len(c.KubernetesLabels) > 0 ||
+		len(c.DatabaseLabels) > 0 ||
+		len(c.WindowsDesktopLabels) > 0
 }
 
 func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {

@@ -31,6 +31,7 @@ const (
 type Options struct {
 	Format  Format
 	NoColor bool
+	Wide    bool
 	Writer  io.Writer
 }
 

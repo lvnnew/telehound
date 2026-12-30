@@ -66,8 +66,8 @@ func TestCLISummaryCardsConsistent(t *testing.T) {
 	if rLine == "" || rLine != wLine {
 		t.Fatalf("cards differ\nrisks:    %q\nwhat-can: %q", rLine, wLine)
 	}
-	if !strings.Contains(rLine, "MEDIUM") {
-		t.Fatalf("expected cluster-wide cards including orphans: %s", rLine)
+	if !strings.Contains(rLine, "HYGIENE") {
+		t.Fatalf("expected Hygiene card separate from risk severities: %s", rLine)
 	}
 }
 
@@ -77,5 +77,6 @@ func resetCLIFlags() {
 	flagFormat = "auto"
 	flagFailOn = ""
 	flagNoColor = false
+	flagWide = false
 	flagVerbose = false
 }
