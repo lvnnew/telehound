@@ -223,8 +223,8 @@ func TestNoiseFixtureAggregationAndFP(t *testing.T) {
 			if !strings.Contains(f.EvidenceSummary, "root") || !strings.Contains(f.EvidenceSummary, "sre") {
 				t.Fatalf("evidence missing detail: %q", f.EvidenceSummary)
 			}
-			if !strings.Contains(f.EvidenceSummary, "+") && f.Count > 3 {
-				// top-N truncation marker when more than resourceExampleN names in a group
+			if f.Count > 3 && !strings.Contains(f.EvidenceSummary, "+") {
+				t.Fatalf("expected top-N truncation marker in evidence: %q", f.EvidenceSummary)
 			}
 			if f.Fix == "" {
 				t.Fatal("expected fix hint")

@@ -19,10 +19,10 @@ var teleportPresetRoles = map[string]struct{}{
 }
 
 const (
-	botRolePrefix     = "bot-"
-	botLabelKey       = "teleport.internal/bot"
-	exampleTopN       = 3
-	resourceExampleN  = 3
+	botRolePrefix    = "bot-"
+	botLabelKey      = "teleport.internal/bot"
+	exampleTopN      = 3
+	resourceExampleN = 3
 )
 
 // IsTeleportPreset reports whether name is a known Teleport preset role.
@@ -96,9 +96,9 @@ func impersonateWithinBotScope(role snapshot.Role, imp *snapshot.ImpersonateCond
 		return true
 	}
 	allowedUsers := map[string]struct{}{
-		bot.Name:                   {},
-		botRolePrefix + bot.Name:   {},
-		"bot@" + bot.Name:          {},
+		bot.Name:                 {},
+		botRolePrefix + bot.Name: {},
+		"bot@" + bot.Name:        {},
 	}
 	for _, u := range imp.Users {
 		if u == "*" {
@@ -142,10 +142,6 @@ func roleIsListReadOnly(role snapshot.Role) bool {
 		len(allow.KubernetesGroups) > 0 || len(allow.KubernetesUsers) > 0 ||
 		len(allow.DatabaseUsers) > 0 || allow.Impersonate != nil {
 		return false
-	}
-	if len(allow.Request.Roles) > 0 || len(allow.Request.ClaimsToRoles) > 0 {
-		// Access-request search / request-only roles are not interactive grants.
-		// Still list/read-like for wildcard-labels purposes when no login/db/k8s grants.
 	}
 	for _, rule := range allow.Rules {
 		for _, v := range rule.Verbs {
