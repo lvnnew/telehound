@@ -22,15 +22,17 @@ type Snapshot struct {
 	Bots             []Bot             `json:"bots,omitempty"`
 	Tokens           []Token           `json:"tokens,omitempty"`
 	GitHubConnectors []GitHubConnector `json:"github_connectors,omitempty"`
+	Activity         *Activity         `json:"activity,omitempty"`
 	Warnings         []string          `json:"warnings,omitempty"`
 }
 
 type Meta struct {
-	ClusterName     string    `json:"cluster_name"`
-	ProxyAddr       string    `json:"proxy_addr,omitempty"`
-	TeleportVersion string    `json:"teleport_version,omitempty"`
-	CapturedAt      time.Time `json:"captured_at"`
-	ToolVersion     string    `json:"tool_version,omitempty"`
+	ClusterName       string    `json:"cluster_name"`
+	ProxyAddr         string    `json:"proxy_addr,omitempty"`
+	TeleportVersion   string    `json:"teleport_version,omitempty"`
+	CapturedAt        time.Time `json:"captured_at"`
+	ToolVersion       string    `json:"tool_version,omitempty"`
+	CollectorIdentity string    `json:"collector_identity,omitempty"` // Teleport user that ran scan
 }
 
 type User struct {
@@ -40,6 +42,7 @@ type User struct {
 	Bot       bool                `json:"bot,omitempty"`
 	Expires   *time.Time          `json:"expires,omitempty"`
 	CreatedBy string              `json:"created_by,omitempty"`
+	CreatedAt *time.Time          `json:"created_at,omitempty"`
 }
 
 type Role struct {
