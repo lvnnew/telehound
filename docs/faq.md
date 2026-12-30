@@ -25,3 +25,8 @@ Common causes:
 - **Dangerous logins** match literal names; wildcard SSH logins are separate (`wildcard-login`).
 
 Tune [examples/telehound.yaml](../examples/telehound.yaml) and see [risk-rules.md](risk-rules.md).
+
+### Which Go versions are supported?
+
+Build with the Go version in [`go.mod`](../go.mod) (`go` / `toolchain` lines). Teleport API pulls `charlievieth/strcase`; v0.0.6+ is required for Go 1.27 (Unicode 17). Older strcase panics at startup on that toolchain.
+

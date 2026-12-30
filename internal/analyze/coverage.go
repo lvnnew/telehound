@@ -369,21 +369,6 @@ func foldBPGCoverage(dl, bpg Finding) Finding {
 		covered = bpg.Evidence["covered"]
 		total = bpg.Evidence["total"]
 	}
-	unit := kindPlural(dl.ResourceKind, 2)
-	if total == "1" {
-		unit = kindPlural(dl.ResourceKind, 1)
-	}
-	coverage := ""
-	if covered != "" && total != "" {
-		coverage = covered + "/" + total + " " + unit
-	}
-	if coverage != "" && !strings.Contains(dl.EvidenceSummary, coverage) {
-		if dl.EvidenceSummary != "" {
-			dl.EvidenceSummary += "; coverage " + coverage
-		} else {
-			dl.EvidenceSummary = "coverage " + coverage
-		}
-	}
 	if dl.Evidence == nil {
 		dl.Evidence = map[string]string{}
 	}
@@ -393,14 +378,52 @@ func foldBPGCoverage(dl, bpg Finding) Finding {
 	if total != "" {
 		dl.Evidence["total"] = total
 	}
-	if coverage != "" {
+	// Prefer inline N/M in the leading "login … on …" clause so truncation
+	// keeps coverage; drop a trailing "; coverage …" suffix if present.
+	if covered != "" && total != "" {
+		unitN, _ := strconv.Atoi(total)
+		if unitN <= 0 {
+			unitN = 2
+		}
+		coverage := covered + "/" + total + " " + kindPlural(dl.ResourceKind, unitN)
 		dl.Evidence["coverage"] = coverage
+		dl.EvidenceSummary = inlineDangerousLoginCoverage(dl.EvidenceSummary, covered, total, dl.ResourceKind)
 	}
 	dl.Evidence["summary"] = dl.EvidenceSummary
 	if severityRank[bpg.Severity] < severityRank[dl.Severity] {
 		dl.Severity = bpg.Severity
 	}
 	return dl
+}
+
+func inlineDangerousLoginCoverage(summary, covered, total, kind string) string {
+	if covered == "" || total == "" {
+		return summary
+	}
+	if i := strings.Index(summary, "; coverage "); i >= 0 {
+		summary = summary[:i]
+	}
+	unitN, _ := strconv.Atoi(total)
+	if unitN <= 0 {
+		unitN = 2
+	}
+	inline := covered + "/" + total + " " + kindPlural(kind, unitN)
+	// Replace "on N kind" or existing "on N/M kind" with inline coverage.
+	const marker = " on "
+	idx := strings.Index(summary, marker)
+	if idx < 0 {
+		if summary == "" {
+			return "coverage " + inline
+		}
+		return summary + "; coverage " + inline
+	}
+	rest := summary[idx+len(marker):]
+	// Skip to " for " which ends the resource-count clause.
+	forIdx := strings.Index(rest, " for ")
+	if forIdx < 0 {
+		return summary[:idx+len(marker)] + inline + rest
+	}
+	return summary[:idx+len(marker)] + inline + rest[forIdx:]
 }
 
 func containsFold(ss []string, v string) bool {

@@ -9,7 +9,7 @@ What user-01 can access
 role access  [preset]  300 apps · 50 nodes (login root) · 4 kube clusters (groups admins) · 2 databases (db users app,readonly)
   matching: *:* wildcard
   apps: app-001, app-002, app-003, app-004, app-005 +295 more
-  nodes: prod-node-01.example, prod-node-02.example, prod-node-03.example, prod-node-04.example, prod-node-05.example +45 more
+  nodes: prod-node-01.example, prod-node-02.example, prod-node-03.example, prod-node-04.example +46 more
   kube: kube-1, kube-2, kube-3, kube-4
   db: billing-db, db-prod
 
@@ -23,5 +23,5 @@ role shop-k8s-view  1 kube cluster (groups view)
   kube: kube-1
 
 role ssh-prod-web  40 nodes (login ubuntu)
-  nodes: prod-node-01.example, prod-node-02.example, prod-node-03.example, prod-node-04.example, prod-node-06.example +35 more
+  nodes: prod-node-01.example, prod-node-02.example, prod-node-03.example, prod-node-04.example +36 more
 

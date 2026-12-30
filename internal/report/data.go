@@ -35,6 +35,7 @@ type ReportData struct {
 	Broadest        []BroadestJSON `json:"broadest"`
 	Charts          ChartJSON      `json:"charts"`
 	UserNames       []string       `json:"userNames"`
+	UserIsBot       []bool         `json:"userIsBot,omitempty"`
 	UserRoles       [][]int        `json:"userRoles"`
 	RoleNames       []string       `json:"roleNames"`
 	RolePreset      []bool         `json:"rolePreset"`
@@ -129,7 +130,9 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	}
 
 	data.TopFixes = topFixes(risks, 5)
-	data.Broadest = broadestJSON(snap, grants, risks)
+	// Broadest ranking stays on assigned roles only (no bot-impersonation noise).
+	assigned := (&rbac.Evaluator{Snap: snap}).AccessMatrix()
+	data.Broadest = broadestJSON(snap, assigned, risks)
 	data.Charts = buildCharts(snap, grants, risks)
 	packGraph(&data, snap, grants)
 	packRoleAssignments(&data, snap)
@@ -395,9 +398,26 @@ func grantPrivileged(g rbac.Grant) bool {
 
 func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 	userIdx := map[string]int{}
-	for i, u := range snap.Users {
-		userIdx[u.Name] = i
+	for _, u := range snap.Users {
+		userIdx[u.Name] = len(data.UserNames)
 		data.UserNames = append(data.UserNames, u.Name)
+		data.UserIsBot = append(data.UserIsBot, u.Bot)
+	}
+	// Bot principals that are not already listed as users (Machine ID access).
+	for _, b := range snap.Bots {
+		principal := b.PrincipalName()
+		if principal == "" {
+			continue
+		}
+		if _, ok := userIdx[principal]; ok {
+			continue
+		}
+		if _, ok := userIdx[b.Name]; ok {
+			continue
+		}
+		userIdx[principal] = len(data.UserNames)
+		data.UserNames = append(data.UserNames, principal)
+		data.UserIsBot = append(data.UserIsBot, true)
 	}
 	roleIdx := map[string]int{}
 	for _, r := range snap.Roles {
@@ -408,11 +428,26 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 		data.RoleNames = append(data.RoleNames, r.Name)
 		data.RolePreset = append(data.RolePreset, analyze.IsPresetRole(r))
 	}
-	data.UserRoles = make([][]int, len(snap.Users))
+	data.UserRoles = make([][]int, len(data.UserNames))
 	for i, u := range snap.Users {
 		for _, rn := range u.Roles {
 			if id, ok := roleIdx[rn]; ok {
 				data.UserRoles[i] = append(data.UserRoles[i], id)
+			}
+		}
+	}
+	for _, b := range snap.Bots {
+		principal := b.PrincipalName()
+		ui, ok := userIdx[principal]
+		if !ok {
+			ui, ok = userIdx[b.Name]
+		}
+		if !ok {
+			continue
+		}
+		for _, rn := range b.Roles {
+			if id, ok := roleIdx[rn]; ok {
+				data.UserRoles[ui] = appendUniqueInt(data.UserRoles[ui], id)
 			}
 		}
 	}
@@ -547,6 +582,9 @@ func grantAccessString(g rbac.Grant) string {
 	if len(g.DatabaseUsers) > 0 {
 		parts = append(parts, "db_users: "+joinComma(g.DatabaseUsers))
 	}
+	if strings.Contains(g.Via, "via bot impersonation") {
+		parts = append(parts, "via bot impersonation")
+	}
 	if len(parts) == 0 {
 		return "allowed"
 	}
@@ -555,6 +593,15 @@ func grantAccessString(g rbac.Grant) string {
 		out += "; " + p
 	}
 	return out
+}
+
+func appendUniqueInt(xs []int, v int) []int {
+	for _, x := range xs {
+		if x == v {
+			return xs
+		}
+	}
+	return append(xs, v)
 }
 
 func rewriteFindings(data *ReportData, snap *snapshot.Snapshot) {

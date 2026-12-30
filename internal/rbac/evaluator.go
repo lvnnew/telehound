@@ -278,15 +278,55 @@ func (e *Evaluator) WhoCan(kind ResourceKind, name string) []Grant {
 	return grants
 }
 
-// AccessMatrix returns grants for every user and resource pair that is allowed.
-// Bot.Roles are omitted so risk findings stay based on assigned user roles.
+// AccessMatrix returns grants for every interactive/machine user based on
+// assigned roles only. Bot.Roles via impersonation are omitted so risk
+// findings and broadest-role ranking stay free of Machine ID noise.
 func (e *Evaluator) AccessMatrix() []Grant {
 	var grants []Grant
+	if e.Snap == nil {
+		return grants
+	}
 	for _, u := range e.Snap.Users {
 		for _, res := range e.allResources() {
 			result := e.canAccess(u.Name, res, false)
 			grants = append(grants, result.Grants...)
 		}
+	}
+	return grants
+}
+
+// AccessMatrixDisplay returns grants for UI surfaces (HTML, TUI edge counts,
+// CLI summary). It includes Bot.Roles for bot principals (marked
+// "via bot impersonation") and bot-only principals not present as users.
+func (e *Evaluator) AccessMatrixDisplay() []Grant {
+	var grants []Grant
+	if e.Snap == nil {
+		return grants
+	}
+	seen := map[string]struct{}{}
+	for _, u := range e.Snap.Users {
+		for _, res := range e.allResources() {
+			result := e.canAccess(u.Name, res, true)
+			grants = append(grants, result.Grants...)
+		}
+		seen[u.Name] = struct{}{}
+	}
+	for _, b := range e.Snap.Bots {
+		principal := b.PrincipalName()
+		if principal == "" {
+			continue
+		}
+		if _, ok := seen[principal]; ok {
+			continue
+		}
+		if _, ok := seen[b.Name]; ok {
+			continue
+		}
+		for _, res := range e.allResources() {
+			result := e.CanAccess(principal, res)
+			grants = append(grants, result.Grants...)
+		}
+		seen[principal] = struct{}{}
 	}
 	return grants
 }

@@ -255,15 +255,31 @@ func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
 		if len(users) == 1 {
 			userWord = "user"
 		}
-		summary := fmt.Sprintf("role %s: login %s on %d %s for %d %s (%s)",
-			k.role, k.login, len(resNames), kindPlural(k.kind, len(resNames)),
-			len(users), userWord, summarizeNames(users, exampleTopN))
+		total := resourceKindTotal(ctx.snap, k.kind)
+		scope := fmt.Sprintf("%d %s", len(resNames), kindPlural(k.kind, len(resNames)))
+		if total > 0 {
+			scope = fmt.Sprintf("%d/%d %s", len(resNames), total, kindPlural(k.kind, total))
+		}
+		summary := fmt.Sprintf("role %s: login %s on %s for %d %s (%s)",
+			k.role, k.login, scope, len(users), userWord, summarizeNames(users, exampleTopN))
 		if len(display) > 0 {
 			summary += "; resources: " + summarizeNames(display, resourceExampleN)
 		}
 		examples := append([]string(nil), users...)
 		if len(examples) > exampleTopN {
 			examples = examples[:exampleTopN]
+		}
+		ev := map[string]string{
+			"summary": summary,
+			"login":   k.login,
+			"role":    k.role,
+			"users":   strings.Join(users, ","),
+			"count":   strconv.Itoa(len(users)),
+			"covered": strconv.Itoa(len(resNames)),
+		}
+		if total > 0 {
+			ev["total"] = strconv.Itoa(total)
+			ev["coverage"] = fmt.Sprintf("%d/%d %s", len(resNames), total, kindPlural(k.kind, total))
 		}
 		out = append(out, Finding{
 			ID:              RuleDangerousLogin,
@@ -277,16 +293,30 @@ func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
 			Fix:             fixFor(RuleDangerousLogin),
 			Count:           len(users),
 			Examples:        examples,
-			Evidence: map[string]string{
-				"summary": summary,
-				"login":   k.login,
-				"role":    k.role,
-				"users":   strings.Join(users, ","),
-				"count":   strconv.Itoa(len(users)),
-			},
+			Evidence:        ev,
 		})
 	}
 	return out
+}
+
+func resourceKindTotal(snap *snapshot.Snapshot, kind string) int {
+	if snap == nil {
+		return 0
+	}
+	switch kind {
+	case "node":
+		return len(snap.Nodes)
+	case "windows_desktop":
+		return len(snap.WindowsDesktops)
+	case "kube_cluster":
+		return len(snap.KubeClusters)
+	case "db":
+		return len(snap.Databases)
+	case "app":
+		return len(snap.Apps)
+	default:
+		return 0
+	}
 }
 
 func keys(m map[string]struct{}) []string {

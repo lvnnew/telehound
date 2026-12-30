@@ -296,7 +296,7 @@ func (m Model) renderStatus() string {
 	if cluster == "" {
 		cluster = "cluster"
 	}
-	edges := len(m.eval.AccessMatrix())
+	edges := len(m.eval.AccessMatrixDisplay())
 	counts := strings.Join([]string{
 		output.Plural(len(m.snap.Users), "user", "users"),
 		output.Plural(len(m.snap.Roles), "role", "roles"),

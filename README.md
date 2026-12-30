@@ -8,7 +8,7 @@ Open-source access audit for Teleport Community Edition — who can access what,
 [![Release](https://img.shields.io/github/v/release/lvnnew/telehound)](https://github.com/lvnnew/telehound/releases)
 [![Site](https://img.shields.io/badge/site-lvnnew.github.io-2dd4bf)](https://lvnnew.github.io/telehound/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Go](https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go)](https://go.dev/)
+[![Go](https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go)](https://go.dev/)
 
 ![Demo](assets/demo.gif)
 

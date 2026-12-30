@@ -72,6 +72,20 @@ func TestBotPrincipalWhatCanAndWhoCan(t *testing.T) {
 			t.Fatalf("AccessMatrix must not add bot-only grants: %+v", g)
 		}
 	}
+
+	display := ev.AccessMatrixDisplay()
+	var sawDisplay bool
+	for _, g := range display {
+		if g.User == "bot-ci" && g.Role == "billing-db-ro" {
+			sawDisplay = true
+			if !strings.Contains(g.Via, "via bot impersonation") {
+				t.Fatalf("display matrix missing impersonation mark: %q", g.Via)
+			}
+		}
+	}
+	if !sawDisplay {
+		t.Fatalf("AccessMatrixDisplay should include bot impersonation grants, got %+v", display)
+	}
 }
 
 func TestOldSnapshotBotStatusAsUserName(t *testing.T) {
