@@ -486,7 +486,7 @@ func (a *activityAggregator) build(
 		act.EffectiveFrom = to.UTC()
 	}
 	if partial {
-		note := "results are partial"
+		var note string
 		if partialReason != "" {
 			note = partialReason + "; results are partial"
 		} else {

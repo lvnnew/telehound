@@ -57,8 +57,8 @@ func TestFindDormantUserAndRole(t *testing.T) {
 		Meta: snapshot.Meta{CapturedAt: now, CollectorIdentity: "scanner-bot"},
 		Users: []snapshot.User{
 			{Name: "alice", Roles: []string{"dev"}},
-			{Name: "dave", Roles: []string{"dev"}},   // active elsewhere, unused role
-			{Name: "carol", Roles: []string{"dev"}},  // fully dormant
+			{Name: "dave", Roles: []string{"dev"}},  // active elsewhere, unused role
+			{Name: "carol", Roles: []string{"dev"}}, // fully dormant
 			{Name: "scanner-bot", Roles: []string{"dev"}, Bot: true},
 			{Name: "ci-bot-user", Roles: []string{"dev"}, Bot: true},
 		},
@@ -330,9 +330,9 @@ func TestFindDormantLowConfidence(t *testing.T) {
 		Nodes: []snapshot.Resource{{Kind: "node", Name: "n1", Hostname: "n1", Labels: map[string]string{"env": "dev"}}},
 		Activity: &snapshot.Activity{
 			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: eff, LogAvailableFrom: eff,
-			CoverageNote: "audit log starts later than window",
-			Users:        []snapshot.UserActivity{},
-			Resources:    []snapshot.ResourceActivity{},
+			CoverageNote:  "audit log starts later than window",
+			Users:         []snapshot.UserActivity{},
+			Resources:     []snapshot.ResourceActivity{},
 			EventsScanned: 1, // probe/other noise so we still evaluate
 		},
 	}
