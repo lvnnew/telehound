@@ -8,33 +8,41 @@ CLI: `telehound risks` prints one finding per **(rule, subject)** with an **Evid
 
 | Rule ID | Default severity | Meaning |
 |---------|------------------|---------|
-| `dangerous-login` | critical | Dangerous login (default: `root`, `Administrator`, `*`) — one row per **(role, login)** with user count and hostnames |
+| `dangerous-login` | critical | Dangerous login (default: `root`, `Administrator`, `*`) — one row per **(role, login)** with user count and hostnames. Overlapping `broad-privileged-grant` for the same role+login+kind is folded into this finding (higher severity wins) |
 | `system-masters` | critical | Role grants Kubernetes group `system:masters` |
 | `dangerous-kube-group` | critical | Role grants another configured dangerous k8s group |
-| `priv-escalation` | critical | Role can create/update/delete/upsert access-granting resources (never list/read-only). One row per role |
+| `priv-escalation` | critical | Role can create/update/delete/upsert access-granting resources (never list/read-only). One row per role. Verbs cancelled by the same role’s **unconditional** deny rules are subtracted; denies with `where` do **not** cancel the finding |
 | `impersonate` | critical | Role may impersonate users or roles. Machine ID `bot-*` roles are skipped when impersonation stays within the bot’s configured roles |
 | `self-approval` | high | Role can both request and approve the same target roles |
 | `wildcard-labels` | high* / info | `*:*` label selector. HIGH only when the role also grants logins, k8s groups/users, or db users. List/read-only and Teleport **presets** are INFO. `telehound-reader` is ignored by default |
 | `wildcard-db-users` | high | Role allows database user `*` |
 | `wildcard-login` | high | Role allows SSH or Windows login `*` |
 | `shadowed-roles` | medium | Role B is redundant for N users because role A already grants everything B does. `[preset]` tags only the shadowed role when it is itself a Teleport preset |
-| `broad-privileged-grant` | high | Role grants a privileged login or k8s group (`root`, `admins`, `system:masters`, …) on **all** resources of a kind; evidence includes holder count |
+| `broad-privileged-grant` | high | Role grants a privileged login or k8s group (`root`, `admins`, `system:masters`, …) on **all** resources of a kind; evidence includes holder count. Login overlaps with `dangerous-login` are merged into that CRITICAL finding |
 
 \*Default `wildcard_labels_severity` is `high` for interactive grants; override in config.
 
 ### Presets and tags
 
-Teleport preset roles (`access`, `editor`, `auditor`, `requester`, `reviewer`, `list-access-request-resources`, `terraform-provider`, …) are tagged `preset`. They are still reported (e.g. `editor` priv-escalation stays CRITICAL, one row) but wildcards are INFO. Set `ignore_presets: true` to drop all preset-tagged findings. Bot-generated roles may carry a `bot` tag.
+A role is a Teleport **preset** when it has label `teleport.internal/resource-type=preset` **or** its name is in the built-in list (Community + common Cloud presets such as `access`, `editor`, `auditor`, `requester`, `reviewer`, `terraform-provider`, `access-plugin`, `device-admin`, `mcp-user`, `okta-requester`, `automatic-access-approver`, `wildcard-workload-identity-issuer`, …). Findings for presets carry a `preset` tag (`[preset]` in HTML/TUI). Unassigned presets are not reported as `orphan-role`. Set `ignore_presets: true` to drop all preset-tagged findings. Bot-generated roles may carry a `bot` tag.
+
+### Deny subtraction
+
+The access evaluator applies role **deny** before grants: a deny label selector that matches a resource blocks that resource (unless the deny is login-only); deny logins and Windows logins are subtracted from the allow set. Rules that walk the access matrix (`dangerous-login`, `shadowed-roles`, `broad-privileged-grant`) therefore see post-deny grants. For **rule-based** checks such as `priv-escalation`, verbs cancelled by the same role’s **unconditional** deny rules (no `where`) are subtracted; conditional denies do not cancel the finding. Rules that inspect allow fields only (`wildcard-login`, `system-masters`, …) still flag the allow value even if a deny later removes it.
+
+### Unassigned roles
+
+Rule-based risks on **unassigned presets** (not assigned to any user/bot and not requestable) drop to **INFO** and get an `unassigned` tag. Custom roles keep their severity (SSO mappings are not visible in the snapshot) and get `unassigned` only when clearly not assigned and not requestable. A role that is not assigned to any user, bot, GitHub team mapping, token, or request rule is `orphan-role` (hygiene) — except presets, which are never orphan-role. Assigned roles with selectors that match nothing are `unused-role`.
 
 ## Hygiene (orphans)
 
 | Rule ID | Default severity | Meaning |
 |---------|------------------|---------|
 | `orphan-role` | low | Role not assigned to any principal |
-| `unused-role` | medium | Role has resource label selectors that match zero resources. Skips presets, `bot-*`, and roles with no selectors (list/read, request-only) |
+| `unused-role` | medium | Assigned role has resource label selectors that match zero resources. Evidence names the empty selector, e.g. `no nodes match env=dev, tier=web`. Skips presets, `bot-*`, and roles with no selectors (list/read, request-only). Roles referenced only via request rules are not orphans |
 | `roleless-user` | medium | Interactive user has no roles |
-| `stale-bot` | medium | Bot user marked inactive/disabled |
-| `expired-token` | low | Bot or token past expiry in snapshot metadata |
+| `stale-bot` | medium / low | Expired bot identity is **medium**. Status `inactive` / `disabled` / `stopped` / `suspended` is **low**. Live Teleport Bot APIs do not expose a lifecycle status today, so collector fills `user_name` (and expires when present) and leaves `status` empty — inactive stale-bot is only available when a snapshot already carries a real status. Old snapshots that stored the bot user name in `status` are migrated to `user_name` on load |
+| `expired-token` | low | Join or provisioning token past expiry in snapshot metadata |
 
 ## Ignore, disable, override
 
@@ -71,3 +79,8 @@ risks:
 ```
 
 **Tune detection lists:** `dangerous_logins`, `dangerous_kube_groups`, `escalation_resources`, `escalation_verbs` — see [examples/telehound.yaml](../examples/telehound.yaml).
+
+### Bots
+
+Snapshot bots use `user_name` for the Teleport user principal (fallback `bot-<name>`). `what-can` / `who-can` / HTML / TUI evaluate the bot’s configured roles via impersonation for that principal and mark grants accordingly. Risk findings still key off user-assigned roles so bot impersonation does not create duplicate noise.
+

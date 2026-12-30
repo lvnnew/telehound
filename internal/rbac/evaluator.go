@@ -31,31 +31,81 @@ func (e *Evaluator) userByName(name string) (snapshot.User, bool) {
 	return snapshot.User{}, false
 }
 
+// resolvePrincipal finds a user or synthesizes one from a bot (UserName, name, or bot-<name>).
+func (e *Evaluator) resolvePrincipal(name string) (snapshot.User, snapshot.Bot, bool, bool) {
+	if e == nil || e.Snap == nil || name == "" {
+		return snapshot.User{}, snapshot.Bot{}, false, false
+	}
+	user, userOK := e.userByName(name)
+	bot, botOK := e.Snap.LookupBot(name)
+	if !botOK && userOK && user.Bot {
+		bot, botOK = e.Snap.LookupBot(user.Name)
+	}
+	if userOK {
+		return user, bot, botOK, true
+	}
+	if botOK {
+		principal := bot.PrincipalName()
+		if u, ok := e.userByName(principal); ok {
+			return u, bot, true, true
+		}
+		return snapshot.User{Name: principal, Roles: append([]string(nil), bot.Roles...), Bot: true}, bot, true, true
+	}
+	return snapshot.User{}, snapshot.Bot{}, false, false
+}
+
 // EffectiveRoles resolves the user's role names and applies trait expansion.
 func (e *Evaluator) EffectiveRoles(user snapshot.User) []snapshot.Role {
+	return e.effectiveRoles(user, nil)
+}
+
+func (e *Evaluator) effectiveRoles(user snapshot.User, extra []string) []snapshot.Role {
 	var roles []snapshot.Role
 	traits := user.Traits
 	if traits == nil {
 		traits = map[string][]string{}
 	}
-	for _, name := range user.Roles {
+	seen := map[string]struct{}{}
+	add := func(name string) {
+		if name == "" {
+			return
+		}
+		if _, ok := seen[name]; ok {
+			return
+		}
 		role, ok := e.roleByName(name)
 		if !ok {
-			continue
+			return
 		}
+		seen[name] = struct{}{}
 		roles = append(roles, ApplyTraitsToRole(role, traits))
+	}
+	for _, name := range user.Roles {
+		add(name)
+	}
+	for _, name := range extra {
+		add(name)
 	}
 	return roles
 }
 
 // CanAccess evaluates whether userName may access res.
+// Bot principals include Bot.Roles so what-can/who-can can show Machine ID access.
 func (e *Evaluator) CanAccess(userName string, res snapshot.Resource) AccessResult {
-	user, ok := e.userByName(userName)
+	return e.canAccess(userName, res, true)
+}
+
+func (e *Evaluator) canAccess(userName string, res snapshot.Resource, includeBotRoles bool) AccessResult {
+	user, bot, isBot, ok := e.resolvePrincipal(userName)
 	if !ok {
 		return AccessResult{Allowed: false}
 	}
+	var extra []string
+	if includeBotRoles && isBot {
+		extra = bot.Roles
+	}
 	kind := resourceKindFromSnapshot(res)
-	roles := e.EffectiveRoles(user)
+	roles := e.effectiveRoles(user, extra)
 
 	denyLogins := e.collectDenyLogins(roles, kind, res)
 
@@ -70,9 +120,16 @@ func (e *Evaluator) CanAccess(userName string, res snapshot.Resource) AccessResu
 		return AccessResult{Allowed: false, DeniedBy: deniedBy}
 	}
 	var grants []Grant
+	displayName := user.Name
+	if displayName == "" {
+		displayName = userName
+	}
 	for _, role := range roles {
-		g, ok := e.grantForRole(userName, role, kind, res, denyLogins)
+		g, ok := e.grantForRole(displayName, role, kind, res, denyLogins)
 		if ok {
+			if includeBotRoles && isBot {
+				g.Via = strings.TrimSpace(g.Via + "; via bot impersonation")
+			}
 			grants = append(grants, g)
 		}
 	}
@@ -195,18 +252,81 @@ func (e *Evaluator) WhoCan(kind ResourceKind, name string) []Grant {
 		return nil
 	}
 	var grants []Grant
+	seen := map[string]struct{}{}
 	for _, u := range e.Snap.Users {
 		result := e.CanAccess(u.Name, res)
 		grants = append(grants, result.Grants...)
+		seen[u.Name] = struct{}{}
+	}
+	if e.Snap != nil {
+		for _, b := range e.Snap.Bots {
+			principal := b.PrincipalName()
+			if principal == "" {
+				continue
+			}
+			if _, ok := seen[principal]; ok {
+				continue
+			}
+			if _, ok := seen[b.Name]; ok {
+				continue
+			}
+			result := e.CanAccess(principal, res)
+			grants = append(grants, result.Grants...)
+			seen[principal] = struct{}{}
+		}
 	}
 	return grants
 }
 
-// AccessMatrix returns grants for every user and resource pair that is allowed.
+// AccessMatrix returns grants for every interactive/machine user based on
+// assigned roles only. Bot.Roles via impersonation are omitted so risk
+// findings and broadest-role ranking stay free of Machine ID noise.
 func (e *Evaluator) AccessMatrix() []Grant {
 	var grants []Grant
+	if e.Snap == nil {
+		return grants
+	}
 	for _, u := range e.Snap.Users {
-		grants = append(grants, e.WhatCan(u.Name)...)
+		for _, res := range e.allResources() {
+			result := e.canAccess(u.Name, res, false)
+			grants = append(grants, result.Grants...)
+		}
+	}
+	return grants
+}
+
+// AccessMatrixDisplay returns grants for UI surfaces (HTML, TUI edge counts,
+// CLI summary). It includes Bot.Roles for bot principals (marked
+// "via bot impersonation") and bot-only principals not present as users.
+func (e *Evaluator) AccessMatrixDisplay() []Grant {
+	var grants []Grant
+	if e.Snap == nil {
+		return grants
+	}
+	seen := map[string]struct{}{}
+	for _, u := range e.Snap.Users {
+		for _, res := range e.allResources() {
+			result := e.canAccess(u.Name, res, true)
+			grants = append(grants, result.Grants...)
+		}
+		seen[u.Name] = struct{}{}
+	}
+	for _, b := range e.Snap.Bots {
+		principal := b.PrincipalName()
+		if principal == "" {
+			continue
+		}
+		if _, ok := seen[principal]; ok {
+			continue
+		}
+		if _, ok := seen[b.Name]; ok {
+			continue
+		}
+		for _, res := range e.allResources() {
+			result := e.CanAccess(principal, res)
+			grants = append(grants, result.Grants...)
+		}
+		seen[principal] = struct{}{}
 	}
 	return grants
 }

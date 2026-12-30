@@ -1,31 +1,27 @@
 Effective access
-  apps 300 · nodes 50 · kube 4 · db 2 · desktops 0
+  300 apps · 50 nodes · 4 kube clusters · 2 databases
   logins: root,ubuntu
   k8s groups: admins,view
   broadest role: access  [preset] (356 resources)
 
 What user-01 can access
 
-role access  [preset]  apps 300 · nodes 50 (login root) · kube 4 (groups admins) · db 2 (db users app,readonly) · desktops 0
+role access  [preset]  300 apps · 50 nodes (login root) · 4 kube clusters (groups admins) · 2 databases (db users app,readonly)
   matching: *:* wildcard
   apps: app-001, app-002, app-003, app-004, app-005 +295 more
-  nodes: prod-node-01.example, prod-node-02.example, prod-node-03.example, prod-node-04.example, prod-node-05.example +45 more
+  nodes: prod-node-01.example, prod-node-02.example, prod-node-03.example, prod-node-04.example +46 more
   kube: kube-1, kube-2, kube-3, kube-4
-  db: aloyal-uz, pg-prod
+  db: billing-db, db-prod
 
-role aloyal-uz-postgres  apps 0 · nodes 0 · kube 0 · db 1 (db users readonly) · desktops 0
-  matching: all selector keys matched
-  db: aloyal-uz
+role billing-db-ro  1 database (db users readonly)
+  db: billing-db
 
-role pg_prod_access  apps 0 · nodes 0 · kube 0 · db 2 (db users app) · desktops 0
-  matching: all selector keys matched
-  db: aloyal-uz, pg-prod
+role db-prod-rw  2 databases (db users app)
+  db: billing-db, db-prod
 
-role spa_k8s_access  apps 0 · nodes 0 · kube 1 (groups view) · db 0 · desktops 0
-  matching: all selector keys matched
+role shop-k8s-view  1 kube cluster (groups view)
   kube: kube-1
 
-role ssh-prod-web  apps 0 · nodes 40 (login ubuntu) · kube 0 · db 0 · desktops 0
-  matching: all selector keys matched
-  nodes: prod-node-01.example, prod-node-02.example, prod-node-03.example, prod-node-04.example, prod-node-06.example +35 more
+role ssh-prod-web  40 nodes (login ubuntu)
+  nodes: prod-node-01.example, prod-node-02.example, prod-node-03.example, prod-node-04.example +36 more
 

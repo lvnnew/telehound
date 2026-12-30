@@ -6,16 +6,32 @@ import (
 	"github.com/lvnnew/telehound/internal/snapshot"
 )
 
-// Known Teleport preset / built-in role names (Community + common Cloud presets).
+const presetLabelKey = "teleport.internal/resource-type"
+const presetLabelValue = "preset"
+
+// Known Teleport preset / built-in role names (Community, Cloud, and common
+// integration roles). A role is also a preset when labeled
+// teleport.internal/resource-type=preset.
 var teleportPresetRoles = map[string]struct{}{
-	"access":                        {},
-	"editor":                        {},
-	"auditor":                       {},
-	"requester":                     {},
-	"reviewer":                      {},
-	"list-access-request-resources": {},
-	"terraform-provider":            {},
-	"group-access":                  {},
+	"access":                            {},
+	"editor":                            {},
+	"auditor":                           {},
+	"requester":                         {},
+	"reviewer":                          {},
+	"list-access-request-resources":     {},
+	"terraform-provider":                {},
+	"group-access":                      {},
+	"access-plugin":                     {},
+	"wildcard-workload-identity-issuer": {},
+	"device-admin":                      {},
+	"device-enroll":                     {},
+	"require-trusted-device":            {},
+	"mcp-user":                          {},
+	"automatic-access-approver":         {},
+	"@teleport-access-approver":         {},
+	"okta-requester":                    {},
+	"okta-access":                       {},
+	"aws-ic-access":                     {},
 }
 
 const (
@@ -31,12 +47,37 @@ func IsTeleportPreset(name string) bool {
 	return ok
 }
 
-func tagsForRole(name string) []string {
+// IsPresetRole reports whether role is a Teleport preset by name or label.
+func IsPresetRole(role snapshot.Role) bool {
+	if IsTeleportPreset(role.Name) {
+		return true
+	}
+	if role.Labels == nil {
+		return false
+	}
+	return strings.EqualFold(role.Labels[presetLabelKey], presetLabelValue)
+}
+
+func tagsForRole(role snapshot.Role) []string {
 	var tags []string
-	if IsTeleportPreset(name) {
+	if IsPresetRole(role) {
 		tags = append(tags, TagPreset)
 	}
 	return tags
+}
+
+func tagsForRoleName(snap *snapshot.Snapshot, name string) []string {
+	if snap != nil {
+		for _, role := range snap.Roles {
+			if role.Name == name {
+				return tagsForRole(role)
+			}
+		}
+	}
+	if IsTeleportPreset(name) {
+		return []string{TagPreset}
+	}
+	return nil
 }
 
 func withTag(tags []string, tag string) []string {
@@ -49,8 +90,9 @@ func withTag(tags []string, tag string) []string {
 }
 
 type botInfo struct {
-	Name  string
-	Roles []string
+	Name     string
+	UserName string
+	Roles    []string
 }
 
 func indexBots(snap *snapshot.Snapshot) map[string]botInfo {
@@ -59,9 +101,19 @@ func indexBots(snap *snapshot.Snapshot) map[string]botInfo {
 		return out
 	}
 	for _, b := range snap.Bots {
-		info := botInfo{Name: b.Name, Roles: append([]string(nil), b.Roles...)}
+		info := botInfo{
+			Name:     b.Name,
+			UserName: b.EffectiveUserName(),
+			Roles:    append([]string(nil), b.Roles...),
+		}
 		out[b.Name] = info
 		out[botRolePrefix+b.Name] = info
+		if p := b.PrincipalName(); p != "" {
+			out[p] = info
+		}
+		if info.UserName != "" {
+			out[info.UserName] = info
+		}
 	}
 	return out
 }
@@ -70,7 +122,7 @@ func botInfoForRole(role snapshot.Role, bots map[string]botInfo) (botInfo, bool)
 	if info, ok := bots[role.Name]; ok {
 		return info, true
 	}
-	if v := role.Labels[botLabelKey]; v != "" {
+	if v := role.Labels[botLabelKey]; role.Labels != nil && v != "" {
 		if info, ok := bots[v]; ok {
 			return info, true
 		}
@@ -99,6 +151,9 @@ func impersonateWithinBotScope(role snapshot.Role, imp *snapshot.ImpersonateCond
 		bot.Name:                 {},
 		botRolePrefix + bot.Name: {},
 		"bot@" + bot.Name:        {},
+	}
+	if bot.UserName != "" {
+		allowedUsers[bot.UserName] = struct{}{}
 	}
 	for _, u := range imp.Users {
 		if u == "*" {

@@ -181,7 +181,7 @@ func findShadowedRoles(ctx riskContext, snap *snapshot.Snapshot, eval *rbac.Eval
 		}
 		summary := fmt.Sprintf("role %s is redundant for %d %s because role %s already grants everything it does",
 			p.shadowed, len(users), userWord, p.covering)
-		tags := tagsForRole(p.shadowed)
+		tags := tagsForRoleName(snap, p.shadowed)
 		out = append(out, Finding{
 			ID:              RuleShadowedRoles,
 			Severity:        SeverityMedium,
@@ -287,7 +287,7 @@ func findBroadPrivilegedGrant(ctx riskContext, snap *snapshot.Snapshot, eval *rb
 			Description:     "Role grants a privileged login or Kubernetes group across every resource of a kind.",
 			Role:            k.role,
 			ResourceKind:    k.kind,
-			Tags:            tagsForRole(k.role),
+			Tags:            tagsForRoleName(snap, k.role),
 			EvidenceSummary: summary,
 			Fix:             fixFor(RuleBroadPrivilegedGrant),
 			Count:           len(holders),
@@ -302,6 +302,128 @@ func findBroadPrivilegedGrant(ctx riskContext, snap *snapshot.Snapshot, eval *rb
 		})
 	}
 	return out
+}
+
+func presetRole(snap *snapshot.Snapshot, name string) bool {
+	if snap != nil {
+		for _, r := range snap.Roles {
+			if r.Name == name {
+				return IsPresetRole(r)
+			}
+		}
+	}
+	return IsTeleportPreset(name)
+}
+
+// collapseDangerousLoginDuplicates folds overlapping broad-privileged-grant
+// rows for the same role+login+kind into the higher-severity dangerous-login
+// finding. Kubernetes-group BPG findings are left unchanged.
+func collapseDangerousLoginDuplicates(findings []Finding) []Finding {
+	type key struct{ role, priv, kind string }
+	dlIdx := map[key]int{}
+	for i, f := range findings {
+		if f.ID != RuleDangerousLogin {
+			continue
+		}
+		login := ""
+		if f.Evidence != nil {
+			login = f.Evidence["login"]
+		}
+		dlIdx[key{role: f.Role, priv: login, kind: f.ResourceKind}] = i
+	}
+	drop := map[int]struct{}{}
+	for i, f := range findings {
+		if f.ID != RuleBroadPrivilegedGrant {
+			continue
+		}
+		if f.ResourceKind != "node" && f.ResourceKind != "windows_desktop" {
+			continue
+		}
+		priv := ""
+		if f.Evidence != nil {
+			priv = f.Evidence["privilege"]
+		}
+		idx, ok := dlIdx[key{role: f.Role, priv: priv, kind: f.ResourceKind}]
+		if !ok {
+			continue
+		}
+		findings[idx] = foldBPGCoverage(findings[idx], f)
+		drop[i] = struct{}{}
+	}
+	if len(drop) == 0 {
+		return findings
+	}
+	out := make([]Finding, 0, len(findings)-len(drop))
+	for i, f := range findings {
+		if _, skip := drop[i]; skip {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+func foldBPGCoverage(dl, bpg Finding) Finding {
+	covered, total := "", ""
+	if bpg.Evidence != nil {
+		covered = bpg.Evidence["covered"]
+		total = bpg.Evidence["total"]
+	}
+	if dl.Evidence == nil {
+		dl.Evidence = map[string]string{}
+	}
+	if covered != "" {
+		dl.Evidence["covered"] = covered
+	}
+	if total != "" {
+		dl.Evidence["total"] = total
+	}
+	// Prefer inline N/M in the leading "login … on …" clause so truncation
+	// keeps coverage; drop a trailing "; coverage …" suffix if present.
+	if covered != "" && total != "" {
+		unitN, _ := strconv.Atoi(total)
+		if unitN <= 0 {
+			unitN = 2
+		}
+		coverage := covered + "/" + total + " " + kindPlural(dl.ResourceKind, unitN)
+		dl.Evidence["coverage"] = coverage
+		dl.EvidenceSummary = inlineDangerousLoginCoverage(dl.EvidenceSummary, covered, total, dl.ResourceKind)
+	}
+	dl.Evidence["summary"] = dl.EvidenceSummary
+	if severityRank[bpg.Severity] < severityRank[dl.Severity] {
+		dl.Severity = bpg.Severity
+	}
+	return dl
+}
+
+func inlineDangerousLoginCoverage(summary, covered, total, kind string) string {
+	if covered == "" || total == "" {
+		return summary
+	}
+	if i := strings.Index(summary, "; coverage "); i >= 0 {
+		summary = summary[:i]
+	}
+	unitN, _ := strconv.Atoi(total)
+	if unitN <= 0 {
+		unitN = 2
+	}
+	inline := covered + "/" + total + " " + kindPlural(kind, unitN)
+	// Replace "on N kind" or existing "on N/M kind" with inline coverage.
+	const marker = " on "
+	idx := strings.Index(summary, marker)
+	if idx < 0 {
+		if summary == "" {
+			return "coverage " + inline
+		}
+		return summary + "; coverage " + inline
+	}
+	rest := summary[idx+len(marker):]
+	// Skip to " for " which ends the resource-count clause.
+	forIdx := strings.Index(rest, " for ")
+	if forIdx < 0 {
+		return summary[:idx+len(marker)] + inline + rest
+	}
+	return summary[:idx+len(marker)] + inline + rest[forIdx:]
 }
 
 func containsFold(ss []string, v string) bool {
@@ -386,7 +508,7 @@ func RankBroadestRoles(snap *snapshot.Snapshot, grants []rbac.Grant) []BroadestR
 			Kube:      len(a.kube),
 			DBs:       len(a.dbs),
 			Desktops:  len(a.desks),
-			Preset:    IsTeleportPreset(role),
+			Preset:    presetRole(snap, role),
 		})
 	}
 	sort.Slice(out, func(i, j int) bool {

@@ -14,11 +14,13 @@ import (
 func newReportCmd() *cobra.Command {
 	var htmlPath string
 	var outPath string
+	var full bool
 
 	cmd := &cobra.Command{
 		Use:   "report",
 		Short: "Full access and risk report",
 		Example: `  telehound report --snapshot examples/demo.json
+  telehound report --snapshot examples/demo.json --full
   telehound report --snapshot examples/demo.json --html report.html
   telehound report --snapshot examples/demo.json -o report.html`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -33,7 +35,8 @@ func newReportCmd() *cobra.Command {
 			eval := newEvaluator(snap)
 			risks := analyze.FindRisks(snap, cfg.Risks, eval)
 			orphans := analyze.FindOrphans(snap, eval)
-			grants := eval.AccessMatrix()
+			// Display matrix includes bot impersonation; risks stay on AccessMatrix().
+			grants := eval.AccessMatrixDisplay()
 			allFindings := append(append([]analyze.Finding{}, risks...), orphans...)
 
 			if htmlPath == "" {
@@ -62,22 +65,27 @@ func newReportCmd() *cobra.Command {
 			}
 
 			printSummary(snap, eval, allFindings)
-			if err := emitFindings(risks, "Security risks (summary)"); err != nil {
+			if err := emitFindings(risks, "Security risks"); err != nil {
 				return err
 			}
-			if err := emitFindings(orphans, "Orphans & hygiene (summary)"); err != nil {
+			if err := emitFindings(orphans, "Orphans & hygiene"); err != nil {
 				return err
 			}
-			eff := output.EffectiveFindingsFormat(outputOpts().Format)
-			if eff == output.FormatTable {
-				if err := emitGrants(grants, "Access matrix (all grants)"); err != nil {
-					return err
+			if output.EffectiveFindingsFormat(outputOpts().Format) == output.FormatTable {
+				if full {
+					if err := emitGrants(snap, grants, "Access matrix (all grants)"); err != nil {
+						return err
+					}
+				} else {
+					_, _ = fmt.Fprintf(os.Stdout, "\nAccess matrix: %s (use --full to print the grant tree)\n",
+						output.Plural(len(grants), "grant", "grants"))
 				}
 			}
 			return checkFailOn(allFindings)
 		},
 	}
 
+	cmd.Flags().BoolVar(&full, "full", false, "also print the access grant tree (terminal output only)")
 	cmd.Flags().StringVar(&htmlPath, "html", "", "write self-contained HTML report to path")
 	cmd.Flags().StringVarP(&outPath, "out", "o", "", "alias for --html")
 	return cmd

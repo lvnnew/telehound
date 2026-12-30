@@ -33,6 +33,9 @@ Examples:
 		Version:       version.String(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			return validateGlobalFlags(cmd.Name())
+		},
 	}
 
 	root.PersistentFlags().StringVarP(&flagSnapshot, "snapshot", "s", "", "path to cluster snapshot JSON (env: TELEHOUND_SNAPSHOT)")

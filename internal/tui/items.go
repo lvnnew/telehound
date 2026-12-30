@@ -35,7 +35,8 @@ func (i listItem) Title() string       { return i.title }
 func (i listItem) Description() string { return i.description }
 
 func buildUserItems(snap *snapshot.Snapshot) []list.Item {
-	items := make([]list.Item, 0, len(snap.Users))
+	items := make([]list.Item, 0, len(snap.Users)+len(snap.Bots))
+	seen := map[string]struct{}{}
 	for _, u := range snap.Users {
 		roles := strings.Join(u.Roles, ", ")
 		if roles == "" {
@@ -52,6 +53,33 @@ func buildUserItems(snap *snapshot.Snapshot) []list.Item {
 			filterVal:   u.Name + " " + roles,
 			user:        u.Name,
 		})
+		seen[u.Name] = struct{}{}
+	}
+	for _, b := range snap.Bots {
+		principal := b.PrincipalName()
+		if principal == "" {
+			continue
+		}
+		if _, ok := seen[principal]; ok {
+			continue
+		}
+		if _, ok := seen[b.Name]; ok {
+			continue
+		}
+		roles := strings.Join(b.Roles, ", ")
+		if roles == "" {
+			roles = "(no roles)"
+		} else {
+			roles = roles + " (via bot impersonation)"
+		}
+		items = append(items, listItem{
+			pane:        paneUsers,
+			title:       principal + " [bot]",
+			description: roles,
+			filterVal:   principal + " " + b.Name + " " + roles,
+			user:        principal,
+		})
+		seen[principal] = struct{}{}
 	}
 	return items
 }

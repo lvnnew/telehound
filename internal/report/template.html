@@ -200,7 +200,12 @@
     .heat { border-collapse: separate; border-spacing: 2px; width: auto; table-layout: auto; }
     .heat th, .heat td { border: 0; padding: 1px 2px; white-space: nowrap; overflow: visible; text-overflow: clip; height: 20px; }
     .heat th { font-size: 10px; padding: 2px 4px; color: var(--muted); }
-    .heat .lab { max-width: 140px; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; font-size: 11px; }
+    .heat .lab { max-width: min(280px, 42vw); overflow: hidden; text-overflow: ellipsis; padding-right: 8px; font-size: 11px; }
+    .heat th.col { max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; }
+    tr.topfix { cursor: pointer; }
+    tr.topfix:hover { background: var(--bg-hover); }
+    #view-orphans .risk { grid-template-columns: 72px minmax(16ch, 46%) minmax(0, 1fr) 20px; }
+    #view-orphans .risk .subj { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
     .cell {
       width: 14px; height: 14px; border-radius: 3px; background: var(--heat0);
       display: inline-block; vertical-align: middle;
@@ -218,10 +223,21 @@
       .meta { flex: 1 1 auto; }
       .meta span:not(:first-child) { display: none; }
       .meta span { max-width: none; }
-      nav.side { display: flex; gap: 4px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 6px 8px; }
-      nav.side button { width: auto; white-space: nowrap; }
+      nav.side {
+        display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden;
+        -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+        border-right: 0; border-bottom: 1px solid var(--border); padding: 6px 8px;
+      }
+      nav.side button { width: auto; white-space: nowrap; flex: 0 0 auto; }
       .grid3, .split, .split-main { grid-template-columns: 1fr; }
       .risk { grid-template-columns: 72px minmax(0, 28%) minmax(0, 1fr) 16px; }
+      #view-orphans .risk { grid-template-columns: 72px minmax(12ch, 40%) minmax(0, 1fr) 16px; }
+    }
+    @media (max-width: 480px) {
+      nav.side { flex-wrap: wrap; overflow-x: visible; overflow-y: visible; }
+      nav.side button { flex: 1 1 auto; }
+      .top-actions { width: 100%; justify-content: flex-end; }
+      .heat .lab { max-width: min(200px, 48vw); }
     }
   </style>
 </head>
@@ -230,7 +246,7 @@
     <div class="brand">TELEHOUND</div>
     <div class="meta" id="meta"></div>
     <div class="top-actions">
-      <button class="btn" id="theme-toggle" type="button">Theme</button>
+      <button class="btn" id="theme-toggle" type="button" aria-label="Toggle color theme">Dark</button>
     </div>
   </header>
   <nav class="side" id="nav" aria-label="Report sections">
@@ -308,9 +324,21 @@
     return n;
   }
 
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  }
+  function syncThemeBtn() {
+    const t = currentTheme();
+    const btn = el('theme-toggle');
+    btn.textContent = t === 'dark' ? 'Dark' : 'Light';
+    btn.title = t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    btn.setAttribute('aria-label', btn.title);
+    btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+  }
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem('telehound-theme', t); } catch (e) {}
+    syncThemeBtn();
   }
   (function initTheme() {
     let t = 'dark';
@@ -319,11 +347,35 @@
     applyTheme(t);
   })();
   el('theme-toggle').onclick = () => {
-    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
     if (state.view === 'overview') renderOverview();
   };
 
-  function showView(name) {
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function isBotUser(i) { return !!(D.userIsBot && D.userIsBot[i]); }
+  function userLabel(i) { return D.userNames[i] + (isBotUser(i) ? ' [bot]' : ''); }
+  const VIEWS = ['overview','risks','broadest','users','resources','roles','orphans'];
+  let applyingHash = false;
+  function viewFromHash() {
+    const raw = String(location.hash || '').replace(/^#/, '');
+    const name = raw.split(/[/?&]/)[0];
+    return VIEWS.indexOf(name) >= 0 ? name : 'overview';
+  }
+  function writeHash(name, replace) {
+    const next = '#' + name;
+    if (location.hash === next) return;
+    applyingHash = true;
+    try {
+      if (replace) history.replaceState({ view: name }, '', next);
+      else history.pushState({ view: name }, '', next);
+    } catch (e) {
+      location.hash = name;
+    }
+    applyingHash = false;
+  }
+
+  function showView(name, opts) {
+    if (VIEWS.indexOf(name) < 0) name = 'overview';
     state.view = name;
     document.querySelectorAll('nav.side button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + name));
@@ -332,20 +384,40 @@
       users: renderUsers, resources: renderResources, roles: renderRoles, orphans: renderOrphans
     }[name];
     if (fn) fn();
+    if (!opts || !opts.fromHash) writeHash(name, opts && opts.replace);
   }
   el('nav').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b && b.dataset.view) showView(b.dataset.view);
   });
+  window.addEventListener('hashchange', () => {
+    if (applyingHash) return;
+    showView(viewFromHash(), { fromHash: true });
+  });
+  window.addEventListener('popstate', () => {
+    showView(viewFromHash(), { fromHash: true });
+  });
 
   // Header
-  el('meta').innerHTML = [
-    ['Cluster', D.cluster],
-    ['Proxy', D.proxy],
-    ['Teleport', D.teleport],
-    ['Captured', D.capturedAt],
-    ['Tool', D.tool]
-  ].filter(x => x[1]).map(x => '<span title="' + esc(x[0] + ': ' + x[1]) + '"><b>' + esc(x[0]) + '</b> ' + esc(x[1]) + '</span>').join('');
+  (function renderMeta() {
+    const scanned = D.tool || '';
+    const reportBy = D.reportBy || '';
+    const rows = [
+      ['Cluster', D.cluster],
+      ['Proxy', D.proxy],
+      ['Teleport', D.teleport],
+      ['Captured', D.capturedAt]
+    ];
+    if (scanned && reportBy && scanned === reportBy) {
+      rows.push(['Scanned by', scanned]);
+    } else {
+      if (scanned) rows.push(['Scanned by', scanned]);
+      if (reportBy) rows.push(['Report by', reportBy]);
+    }
+    el('meta').innerHTML = rows.filter(x => x[1]).map(x =>
+      '<span title="' + esc(x[0] + ': ' + x[1]) + '"><b>' + esc(x[0]) + '</b> ' + esc(x[1]) + '</span>'
+    ).join('');
+  })();
   el('nav-risks').textContent = D.risks.length;
   el('nav-users').textContent = D.users;
   el('nav-resources').textContent = D.resources;
@@ -358,9 +430,9 @@
       return '<div class="card sev-' + s + (clickRisks ? ' click' : '') + '" data-sev="' + s + '"><div class="num">' + n + '</div><div class="lbl">' + s + '</div></div>';
     }).join('') +
       '<div class="card click" data-view="orphans"><div class="num">' + (D.hygiene || D.orphans.length) + '</div><div class="lbl">hygiene</div></div>' +
-      '<div class="card"><div class="num">' + D.users + '</div><div class="lbl">users</div></div>' +
-      '<div class="card"><div class="num">' + D.roles + '</div><div class="lbl">roles</div></div>' +
-      '<div class="card"><div class="num">' + D.resources + '</div><div class="lbl">resources</div></div>' +
+      '<div class="card"><div class="num">' + D.users + '</div><div class="lbl">' + plural(D.users,'user','users').replace(/^\d+ /,'') + '</div></div>' +
+      '<div class="card"><div class="num">' + D.roles + '</div><div class="lbl">' + plural(D.roles,'role','roles').replace(/^\d+ /,'') + '</div></div>' +
+      '<div class="card"><div class="num">' + D.resources + '</div><div class="lbl">' + plural(D.resources,'resource','resources').replace(/^\d+ /,'') + '</div></div>' +
       '<div class="card"><div class="num">' + D.edges + '</div><div class="lbl">edges</div></div>';
   }
 
@@ -378,7 +450,7 @@
 
   function renderOverview() {
     let fixes = D.topFixes.map(f =>
-      '<tr title="' + esc(f.title) + '"><td><span class="pill ' + esc(f.severity) + '">' + esc(f.severity) + '</span></td>' +
+      '<tr class="topfix" data-rule="' + esc(f.id) + '" title="' + esc((f.title || '') + ' — open Risks') + '"><td><span class="pill ' + esc(f.severity) + '">' + esc(f.severity) + '</span></td>' +
       '<td class="mono" title="' + esc(f.subject) + '">' + esc(f.subject) + '</td>' +
       '<td class="wrap" title="' + esc(f.fix || f.title) + '">' + esc(f.fix || f.title) + '</td></tr>'
     ).join('') || '<tr><td colspan="3" class="empty">No actionable risks</td></tr>';
@@ -408,6 +480,14 @@
       state.rule = '';
       showView('risks');
     };
+    el('view-overview').querySelectorAll('tr.topfix').forEach(row => {
+      row.onclick = () => {
+        state.rule = row.dataset.rule || '';
+        state.sev = new Set();
+        state.riskQ = '';
+        showView('risks');
+      };
+    });
   }
 
   function filteredRisks() {
@@ -532,13 +612,19 @@
       });
     });
     const kinds = KINDS.filter(x => k[x]).map(x => KIND_LABEL[x] + ' ' + k[x]).join(' · ');
+    let viaBot = false;
+    userGrants[ui].forEach(i => {
+      const a = D.accessDict[D.grants[i][3]] || '';
+      if (a.indexOf('via bot impersonation') >= 0) viaBot = true;
+    });
     return {
       kinds: kinds || 'no grants',
       logins: [...logins].slice(0, 6).join(', '),
       groups: [...groups].slice(0, 6).join(', '),
       roles: Object.keys(roles).join(', '),
       edges: userGrants[ui].length,
-      priv: privGrants(ui)
+      priv: privGrants(ui),
+      viaBot: viaBot
     };
   }
 
@@ -558,7 +644,10 @@
     const maxShow = Math.min(users.length, 60);
     let head = '<tr><th class="lab"></th>';
     const cols = state.heat === 'role' ? D.roleNames : KINDS;
-    cols.forEach(c => { head += '<th title="' + esc(state.heat === 'role' ? c : KIND_LABEL[c]) + '">' + esc((state.heat === 'role' ? c : KIND_LABEL[c]).slice(0, 8)) + '</th>'; });
+    cols.forEach(c => {
+      const label = state.heat === 'role' ? c : KIND_LABEL[c];
+      head += '<th class="col" title="' + esc(label) + '">' + esc(label) + '</th>';
+    });
     head += '</tr>';
     let body = '';
     let max = 1;
@@ -594,7 +683,7 @@
     const rows = slice.map(i => {
       const s = userSummary(i);
       return '<div class="list-row' + (state.selUser === i ? ' sel' : '') + '" data-i="' + i + '">' +
-        '<span class="mono" title="' + esc(D.userNames[i]) + '">' + esc(D.userNames[i]) + '</span>' +
+        '<span class="mono" title="' + esc(D.userNames[i]) + '">' + esc(userLabel(i)) + '</span>' +
         '<span title="' + esc(s.kinds) + '">' + esc(s.kinds) + '</span>' +
         '<span class="numc">' + s.edges + '</span></div>';
     }).join('') || '<div class="empty">No users</div>';
@@ -603,8 +692,9 @@
     if (state.selUser >= 0) {
       const i = state.selUser, s = userSummary(i);
       const roleNames = (D.userRoles[i] || []).map(id => D.roleNames[id]).join(', ');
-      detail = '<div class="panel detail"><h3 class="mono">' + esc(D.userNames[i]) + '</h3>' +
+      detail = '<div class="panel detail"><h3 class="mono">' + esc(userLabel(i)) + '</h3>' +
         '<dl class="kv"><dt>Roles</dt><dd class="mono">' + esc(roleNames || '—') + '</dd>' +
+        (s.viaBot ? '<dt>Note</dt><dd>via bot impersonation</dd>' : '') +
         '<dt>Grants</dt><dd>' + s.edges + ' edges, ' + s.priv + ' privileged</dd>' +
         '<dt>Kinds</dt><dd>' + esc(s.kinds) + '</dd>' +
         '<dt>Logins</dt><dd class="mono">' + esc(s.logins || '—') + '</dd>' +
@@ -642,7 +732,7 @@
     const users = [...resUsers[si]];
     const roles = new Set();
     D.grants.forEach(g => { if (g[2] === si) roles.add(g[1]); });
-    return { users: users.length, roles: roles.size, userNames: users.map(i => D.userNames[i]) };
+    return { users: users.length, roles: roles.size, userNames: users.map(i => userLabel(i)) };
   }
 
   function renderResources() {
@@ -698,22 +788,25 @@
     if (state.rolePage * PAGE >= items.length) state.rolePage = 0;
     const slice = pageSlice(items, state.rolePage);
     const rows = slice.map(i => {
+      const assigned = (D.roleAssigned && D.roleAssigned[i] != null) ? D.roleAssigned[i] : roleUsers[i].size;
       return '<div class="list-row' + (state.selRole === i ? ' sel' : '') + '" data-i="' + i + '">' +
         '<span class="mono" title="' + esc(D.roleNames[i]) + '">' + esc(D.roleNames[i]) + (D.rolePreset[i] ? ' <span class="tag">preset</span>' : '') + '</span>' +
-        '<span>' + roleUsers[i].size + ' users · ' + roleRes[i].size + ' resources</span>' +
-        '<span class="numc">' + roleUsers[i].size + '</span></div>';
+        '<span>' + plural(assigned, 'principal', 'principals') + ' · ' + plural(roleRes[i].size, 'resource', 'resources') + '</span>' +
+        '<span class="numc">' + assigned + '</span></div>';
     }).join('') || '<div class="empty">No roles</div>';
     let detail = '<div class="panel detail"><h3>Select a role</h3></div>';
     if (state.selRole >= 0) {
       const i = state.selRole;
       const broad = D.broadest.find(b => b.role === D.roleNames[i]);
-      const users = [...roleUsers[i]].map(u => D.userNames[u]);
+      const members = (D.roleMembers && D.roleMembers[i]) ? D.roleMembers[i] : [...roleUsers[i]].map(u => D.userNames[u]);
+      const assigned = (D.roleAssigned && D.roleAssigned[i] != null) ? D.roleAssigned[i] : members.length;
       detail = '<div class="panel detail"><h3 class="mono">' + esc(D.roleNames[i]) + '</h3><dl class="kv">' +
         '<dt>Preset</dt><dd>' + (D.rolePreset[i] ? 'yes' : 'no') + '</dd>' +
-        '<dt>Users</dt><dd>' + users.length + '</dd>' +
+        '<dt>Principals</dt><dd>' + assigned + '</dd>' +
+        '<dt>With grants</dt><dd>' + roleUsers[i].size + '</dd>' +
         '<dt>Resources</dt><dd>' + roleRes[i].size + '</dd>' +
         '<dt>Summary</dt><dd>' + esc(broad ? broad.summary : '—') + '</dd>' +
-        '<dt>Members</dt><dd class="mono">' + esc(users.slice(0, 24).join(', ') + (users.length > 24 ? ' +' + (users.length - 24) : '')) + '</dd></dl></div>';
+        '<dt>Members</dt><dd class="mono">' + esc(members.slice(0, 24).join(', ') + (members.length > 24 ? ' +' + (members.length - 24) : '')) + '</dd></dl></div>';
     }
     el('view-roles').innerHTML =
       '<h1>Roles</h1>' +
@@ -748,7 +841,9 @@
     el('orphan-q').oninput = (e) => { state.orphanQ = e.target.value; renderOrphans(); const qel = el('orphan-q'); qel.focus(); qel.setSelectionRange(state.orphanQ.length, state.orphanQ.length); };
   }
 
-  showView('overview');
+  const startView = viewFromHash();
+  showView(startView, { fromHash: true, replace: true });
+  if (!location.hash) writeHash(startView, true);
 })();
   </script>
 </body>

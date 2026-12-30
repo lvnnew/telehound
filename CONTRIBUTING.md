@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Go **1.23+** (`go.mod` toolchain may pin a newer Go)
+- Go **1.24+** (see `go.mod` / `toolchain`; CI uses the module toolchain). Go 1.27 needs `charlievieth/strcase` ≥ v0.0.6 (pulled transitively).
 - `make test` before opening a PR
 
 ## Workflow

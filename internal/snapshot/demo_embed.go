@@ -19,6 +19,7 @@ func LoadDemo() (*Snapshot, error) {
 	if err := s.Validate(); err != nil {
 		return nil, err
 	}
+	s.NormalizeBots()
 	return &s, nil
 }
 

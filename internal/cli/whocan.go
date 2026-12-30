@@ -21,20 +21,33 @@ func newWhoCanCmd() *cobra.Command {
 		Use:   "who-can RESOURCE",
 		Short: "List users who can access a resource",
 		Args:  cobra.ExactArgs(1),
+		Long: `Prints a compact per-role summary. --full prints the grant tree instead.
+Nodes and desktops are shown by hostname; the UUID is used when there is no hostname
+and, with --full, is also shown in parentheses.`,
 		Example: `  telehound who-can node/prod-db-01 --snapshot examples/demo.json
   telehound who-can prod-db-01 --snapshot examples/demo.json
   telehound who-can node/<hostname-or-uuid> --snapshot examples/demo.json --full`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			onlyKind, err := parseKind(kindFilter)
+			if err != nil {
+				return err
+			}
+			by, err := parseBy(flagBy, "role", "user", "resource")
+			if err != nil {
+				return err
+			}
+			if err := validateMatch(flagMatch); err != nil {
+				return err
+			}
+			kind, name, search, err := ParseResourceArg(args[0])
+			if err != nil {
+				return err
+			}
 			snap, err := loadSnapshot(true)
 			if err != nil {
 				return err
 			}
 			eval := newEvaluator(snap)
-
-			kind, name, search, err := ParseResourceArg(args[0])
-			if err != nil {
-				return err
-			}
 
 			var grants []rbac.Grant
 			title := ""
@@ -58,15 +71,13 @@ func newWhoCanCmd() *cobra.Command {
 					grants = append(grants, eval.WhoCan(kind, res.Name)...)
 				}
 				shown := name
-				if !flagFull && matches[0].DisplayName() != "" {
+				if matches[0].DisplayName() != "" {
 					shown = matches[0].DisplayName()
 				}
 				title = fmt.Sprintf("Who can access %s/%s", kind, shown)
 			}
 
-			if k := normalizeKind(kindFilter); kindFilter != "" {
-				grants = filterGrantsByKind(grants, k)
-			}
+			grants = filterGrantsByKind(grants, onlyKind)
 			grants = filterGrantsByLogin(grants, loginFilter)
 
 			findings, err := clusterFindings(snap, eval)
@@ -74,7 +85,7 @@ func newWhoCanCmd() *cobra.Command {
 				return err
 			}
 			printSummary(snap, eval, findings)
-			if err := emitWhoCan(snap, grants, title, flagFull, kindFilter, flagMatch, flagBy); err != nil {
+			if err := emitWhoCan(snap, grants, title, flagFull, string(onlyKind), flagMatch, by); err != nil {
 				return err
 			}
 			return checkFailOn(findings)
@@ -83,7 +94,7 @@ func newWhoCanCmd() *cobra.Command {
 
 	cmd.Flags().StringVar(&loginFilter, "login", "", "filter grants to users with this SSH login")
 	cmd.Flags().StringVar(&kindFilter, "kind", "", "filter by resource kind: node|kube|app|db|desktop")
-	cmd.Flags().BoolVar(&flagFull, "full", false, "show the full grant tree (UUIDs kept)")
+	cmd.Flags().BoolVar(&flagFull, "full", false, "show the full grant tree (hostnames, UUIDs in parentheses)")
 	cmd.Flags().StringVar(&flagMatch, "match", "", "filter by substring or glob (user, role, or resource)")
 	cmd.Flags().StringVar(&flagBy, "by", "role", "group compact output by role, user, or resource")
 

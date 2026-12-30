@@ -140,8 +140,8 @@ telehound demo</pre>
           <div class="code-panel" id="panel-binary" data-install-panel="binary" role="tabpanel" aria-labelledby="tab-binary" hidden>
             <button type="button" class="copy-btn" data-copy="#code-bin">Copy</button>
             <span class="copy-status" data-live aria-live="polite"></span>
-            <pre id="code-bin"># Linux amd64 — replace VERSION (e.g. 0.1.0)
-VERSION=0.1.0
+            <pre id="code-bin"># Linux amd64 — VERSION resolves the latest GitHub release
+VERSION=$(curl -sL -o /dev/null -w '%{url_effective}' https://github.com/lvnnew/telehound/releases/latest | sed 's#.*/v##')
 curl -sL "https://github.com/lvnnew/telehound/releases/download/v${VERSION}/telehound_${VERSION}_linux_amd64.tar.gz" | tar xz
 ./telehound version
 ./telehound demo</pre>
