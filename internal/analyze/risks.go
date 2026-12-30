@@ -58,6 +58,8 @@ func FindRisks(snap *snapshot.Snapshot, cfg config.RiskConfig, eval *rbac.Evalua
 	out = append(out, findWildcardLabels(ctx, snap)...)
 	out = append(out, findWildcardDBUsers(ctx, snap)...)
 	out = append(out, findWildcardLogins(ctx, snap)...)
+	out = append(out, findShadowedRoles(ctx, snap, eval)...)
+	out = append(out, findBroadPrivilegedGrant(ctx, snap, eval)...)
 
 	var filtered []Finding
 	for _, f := range out {

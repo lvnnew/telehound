@@ -1,0 +1,496 @@
+package output
+
+import (
+	"fmt"
+	"path"
+	"sort"
+	"strings"
+
+	"github.com/lvnnew/telehound/internal/analyze"
+	"github.com/lvnnew/telehound/internal/rbac"
+	"github.com/lvnnew/telehound/internal/snapshot"
+)
+
+const compactExampleN = 5
+
+// GrantQuery filters and display options for compact what-can / who-can.
+type GrantQuery struct {
+	Kind   rbac.ResourceKind
+	Match  string
+	By     string // role | resource | user
+	Full   bool
+	WhoCan bool
+	Snap   *snapshot.Snapshot
+}
+
+// FilterGrants applies --kind and --match (substring or glob) to grants.
+func FilterGrants(snap *snapshot.Snapshot, grants []rbac.Grant, kind rbac.ResourceKind, match string) []rbac.Grant {
+	match = strings.TrimSpace(match)
+	var out []rbac.Grant
+	for _, g := range grants {
+		if kind != "" && g.ResourceKind != kind {
+			continue
+		}
+		if match != "" && !grantMatches(snap, g, match) {
+			continue
+		}
+		out = append(out, g)
+	}
+	return out
+}
+
+func grantMatches(snap *snapshot.Snapshot, g rbac.Grant, match string) bool {
+	candidates := []string{g.ResourceName, g.User, g.Role}
+	if snap != nil {
+		candidates = append(candidates, snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName))
+	}
+	ml := strings.ToLower(match)
+	glob := strings.ContainsAny(match, "*?[")
+	for _, c := range candidates {
+		if c == "" {
+			continue
+		}
+		cl := strings.ToLower(c)
+		if glob {
+			if ok, _ := path.Match(ml, cl); ok {
+				return true
+			}
+			continue
+		}
+		if strings.Contains(cl, ml) {
+			return true
+		}
+	}
+	return false
+}
+
+func displayResource(snap *snapshot.Snapshot, g rbac.Grant, full bool) string {
+	if full || snap == nil {
+		return g.ResourceName
+	}
+	return snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName)
+}
+
+func kindShort(kind rbac.ResourceKind, n int) string {
+	switch kind {
+	case rbac.ResourceNode:
+		if n == 1 {
+			return "node"
+		}
+		return "nodes"
+	case rbac.ResourceKubeCluster:
+		return "kube"
+	case rbac.ResourceDB:
+		return "db"
+	case rbac.ResourceApp:
+		if n == 1 {
+			return "app"
+		}
+		return "apps"
+	case rbac.ResourceWindowsDesktop:
+		if n == 1 {
+			return "desktop"
+		}
+		return "desktops"
+	default:
+		return string(kind)
+	}
+}
+
+func compactKindOrder() []rbac.ResourceKind {
+	return []rbac.ResourceKind{
+		rbac.ResourceApp,
+		rbac.ResourceNode,
+		rbac.ResourceKubeCluster,
+		rbac.ResourceDB,
+		rbac.ResourceWindowsDesktop,
+	}
+}
+
+func accessHint(kind rbac.ResourceKind, grants []rbac.Grant) string {
+	logins := map[string]struct{}{}
+	groups := map[string]struct{}{}
+	dbUsers := map[string]struct{}{}
+	for _, g := range grants {
+		for _, l := range g.Logins {
+			logins[l] = struct{}{}
+		}
+		for _, x := range g.KubernetesGroups {
+			groups[x] = struct{}{}
+		}
+		for _, x := range g.DatabaseUsers {
+			dbUsers[x] = struct{}{}
+		}
+	}
+	switch kind {
+	case rbac.ResourceNode, rbac.ResourceWindowsDesktop:
+		if s := joinSet(logins); s != "" {
+			return "login " + s
+		}
+	case rbac.ResourceKubeCluster:
+		if s := joinSet(groups); s != "" {
+			return "groups " + s
+		}
+	case rbac.ResourceDB:
+		if s := joinSet(dbUsers); s != "" {
+			return "db users " + s
+		}
+	}
+	return ""
+}
+
+func joinSet(m map[string]struct{}) string {
+	if len(m) == 0 {
+		return ""
+	}
+	ss := make([]string, 0, len(m))
+	for s := range m {
+		ss = append(ss, s)
+	}
+	sort.Strings(ss)
+	return strings.Join(ss, ",")
+}
+
+func viaReason(via string) string {
+	via = strings.TrimSpace(via)
+	if via == "" {
+		return ""
+	}
+	if i := strings.Index(via, ": "); i >= 0 {
+		via = via[i+2:]
+	}
+	if strings.Contains(via, "wildcard selector *:*") {
+		return "*:* wildcard"
+	}
+	return via
+}
+
+func uniqueDisplayNames(snap *snapshot.Snapshot, grants []rbac.Grant, full bool) []string {
+	seen := map[string]struct{}{}
+	var names []string
+	for _, g := range grants {
+		n := displayResource(snap, g, full)
+		if _, ok := seen[n]; ok {
+			continue
+		}
+		seen[n] = struct{}{}
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+func examplesLine(names []string, n int) string {
+	if len(names) == 0 {
+		return ""
+	}
+	if n <= 0 || len(names) <= n {
+		return strings.Join(names, ", ")
+	}
+	return fmt.Sprintf("%s +%d more", strings.Join(names[:n], ", "), len(names)-n)
+}
+
+func roleTag(role string) string {
+	if analyze.IsTeleportPreset(role) {
+		return "  [preset]"
+	}
+	return ""
+}
+
+// PrintEffectiveAccess writes the deduped access summary for a user.
+func PrintEffectiveAccess(o Options, snap *snapshot.Snapshot, grants []rbac.Grant) {
+	w := o.writer()
+	_, _ = fmt.Fprintln(w, "Effective access")
+	if len(grants) == 0 {
+		_, _ = fmt.Fprintln(w, "  (no resource access)")
+		_, _ = fmt.Fprintln(w)
+		return
+	}
+
+	byKind := map[rbac.ResourceKind]map[string]struct{}{}
+	logins := map[string]struct{}{}
+	groups := map[string]struct{}{}
+	roleRes := map[string]map[string]struct{}{}
+	for _, g := range grants {
+		if byKind[g.ResourceKind] == nil {
+			byKind[g.ResourceKind] = map[string]struct{}{}
+		}
+		byKind[g.ResourceKind][g.ResourceName] = struct{}{}
+		for _, l := range g.Logins {
+			logins[l] = struct{}{}
+		}
+		for _, x := range g.KubernetesGroups {
+			groups[x] = struct{}{}
+		}
+		if roleRes[g.Role] == nil {
+			roleRes[g.Role] = map[string]struct{}{}
+		}
+		roleRes[g.Role][string(g.ResourceKind)+"/"+g.ResourceName] = struct{}{}
+	}
+
+	var parts []string
+	for _, k := range compactKindOrder() {
+		n := len(byKind[k])
+		parts = append(parts, fmt.Sprintf("%s %d", kindShort(k, n), n))
+	}
+	_, _ = fmt.Fprintf(w, "  %s\n", strings.Join(parts, " · "))
+	if s := joinSet(logins); s != "" {
+		_, _ = fmt.Fprintf(w, "  logins: %s\n", s)
+	}
+	if s := joinSet(groups); s != "" {
+		_, _ = fmt.Fprintf(w, "  k8s groups: %s\n", s)
+	}
+	broadest, cover := "", 0
+	for role, set := range roleRes {
+		if len(set) > cover || (len(set) == cover && (broadest == "" || role < broadest)) {
+			broadest, cover = role, len(set)
+		}
+	}
+	if broadest != "" {
+		_, _ = fmt.Fprintf(w, "  broadest role: %s%s (%d resources)\n", broadest, roleTag(broadest), cover)
+	}
+	_, _ = fmt.Fprintln(w)
+}
+
+// PrintWhatCanCompact prints per-role compact summaries for one user.
+func PrintWhatCanCompact(o Options, q GrantQuery, user string, grants []rbac.Grant, title string) {
+	w := o.writer()
+	PrintEffectiveAccess(o, q.Snap, grants)
+	if title != "" {
+		_, _ = fmt.Fprintf(w, "%s\n\n", title)
+	}
+	if len(grants) == 0 {
+		_, _ = fmt.Fprintln(w, "(no access grants)")
+		return
+	}
+	if q.By == "resource" {
+		printWhatCanByResource(o, q, grants)
+		return
+	}
+
+	byRole := map[string][]rbac.Grant{}
+	for _, g := range grants {
+		byRole[g.Role] = append(byRole[g.Role], g)
+	}
+	roles := make([]string, 0, len(byRole))
+	for r := range byRole {
+		roles = append(roles, r)
+	}
+	sort.Strings(roles)
+
+	for _, role := range roles {
+		rg := byRole[role]
+		_, _ = fmt.Fprintf(w, "role %s%s  %s\n", role, roleTag(role), roleKindSummary(rg))
+		reasons := uniqueReasons(rg)
+		if len(reasons) > 0 {
+			_, _ = fmt.Fprintf(w, "  matching: %s\n", strings.Join(reasons, "; "))
+		}
+		printKindExamples(o, q, rg)
+		_, _ = fmt.Fprintln(w)
+	}
+}
+
+func roleKindSummary(grants []rbac.Grant) string {
+	byKind := map[rbac.ResourceKind][]rbac.Grant{}
+	for _, g := range grants {
+		byKind[g.ResourceKind] = append(byKind[g.ResourceKind], g)
+	}
+	var parts []string
+	for _, k := range compactKindOrder() {
+		gs := byKind[k]
+		names := map[string]struct{}{}
+		for _, g := range gs {
+			names[g.ResourceName] = struct{}{}
+		}
+		n := len(names)
+		part := fmt.Sprintf("%s %d", kindShort(k, n), n)
+		if hint := accessHint(k, gs); hint != "" && n > 0 {
+			part += " (" + hint + ")"
+		}
+		parts = append(parts, part)
+	}
+	return strings.Join(parts, " · ")
+}
+
+func uniqueReasons(grants []rbac.Grant) []string {
+	seen := map[string]struct{}{}
+	var out []string
+	for _, g := range grants {
+		r := viaReason(g.Via)
+		if r == "" {
+			continue
+		}
+		if _, ok := seen[r]; ok {
+			continue
+		}
+		seen[r] = struct{}{}
+		out = append(out, r)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func printKindExamples(o Options, q GrantQuery, grants []rbac.Grant) {
+	w := o.writer()
+	byKind := map[rbac.ResourceKind][]rbac.Grant{}
+	for _, g := range grants {
+		byKind[g.ResourceKind] = append(byKind[g.ResourceKind], g)
+	}
+	for _, k := range compactKindOrder() {
+		gs := byKind[k]
+		if len(gs) == 0 {
+			continue
+		}
+		names := uniqueDisplayNames(q.Snap, gs, q.Full)
+		_, _ = fmt.Fprintf(w, "  %s: %s\n", kindShort(k, len(names)), examplesLine(names, compactExampleN))
+	}
+}
+
+func printWhatCanByResource(o Options, q GrantQuery, grants []rbac.Grant) {
+	w := o.writer()
+	type key struct {
+		kind rbac.ResourceKind
+		name string
+	}
+	byRes := map[key][]rbac.Grant{}
+	for _, g := range grants {
+		k := key{g.ResourceKind, g.ResourceName}
+		byRes[k] = append(byRes[k], g)
+	}
+	keys := make([]key, 0, len(byRes))
+	for k := range byRes {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].kind != keys[j].kind {
+			return keys[i].kind < keys[j].kind
+		}
+		return keys[i].name < keys[j].name
+	})
+	for _, k := range keys {
+		gs := byRes[k]
+		label := displayResource(q.Snap, gs[0], q.Full)
+		_, _ = fmt.Fprintf(w, "%s/%s\n", k.kind, label)
+		roles := map[string][]rbac.Grant{}
+		for _, g := range gs {
+			roles[g.Role] = append(roles[g.Role], g)
+		}
+		rnames := make([]string, 0, len(roles))
+		for r := range roles {
+			rnames = append(rnames, r)
+		}
+		sort.Strings(rnames)
+		for _, r := range rnames {
+			hint := accessHint(k.kind, roles[r])
+			line := "  role " + r + roleTag(r)
+			if hint != "" {
+				line += "  " + hint
+			}
+			_, _ = fmt.Fprintln(w, line)
+		}
+	}
+}
+
+// PrintWhoCanCompact prints compact who-can output grouped by role (default) or user.
+func PrintWhoCanCompact(o Options, q GrantQuery, grants []rbac.Grant, title string) {
+	w := o.writer()
+	if title != "" {
+		_, _ = fmt.Fprintf(w, "%s\n\n", title)
+	}
+	if len(grants) == 0 {
+		_, _ = fmt.Fprintln(w, "(no access grants)")
+		return
+	}
+
+	users := map[string]struct{}{}
+	logins := map[string]struct{}{}
+	for _, g := range grants {
+		users[g.User] = struct{}{}
+		for _, l := range g.Logins {
+			logins[l] = struct{}{}
+		}
+	}
+	_, _ = fmt.Fprintf(w, "Effective access\n  users %d", len(users))
+	if s := joinSet(logins); s != "" {
+		_, _ = fmt.Fprintf(w, " · logins: %s", s)
+	}
+	_, _ = fmt.Fprint(w, "\n\n")
+
+	if q.By == "user" {
+		printWhoCanByUser(o, q, grants)
+		return
+	}
+	if q.By == "resource" {
+		printWhoCanByResource(o, q, grants)
+		return
+	}
+
+	byRole := map[string][]rbac.Grant{}
+	for _, g := range grants {
+		byRole[g.Role] = append(byRole[g.Role], g)
+	}
+	roles := make([]string, 0, len(byRole))
+	for r := range byRole {
+		roles = append(roles, r)
+	}
+	sort.Strings(roles)
+	for _, role := range roles {
+		rg := byRole[role]
+		uset := map[string]struct{}{}
+		for _, g := range rg {
+			uset[g.User] = struct{}{}
+		}
+		unames := make([]string, 0, len(uset))
+		for u := range uset {
+			unames = append(unames, u)
+		}
+		sort.Strings(unames)
+		hint := accessHint(rg[0].ResourceKind, rg)
+		line := fmt.Sprintf("role %s%s  %d users", role, roleTag(role), len(unames))
+		if hint != "" {
+			line += "  " + hint
+		}
+		_, _ = fmt.Fprintln(w, line)
+		reasons := uniqueReasons(rg)
+		if len(reasons) > 0 {
+			_, _ = fmt.Fprintf(w, "  matching: %s\n", strings.Join(reasons, "; "))
+		}
+		_, _ = fmt.Fprintf(w, "  users: %s\n\n", examplesLine(unames, compactExampleN))
+	}
+}
+
+func printWhoCanByUser(o Options, q GrantQuery, grants []rbac.Grant) {
+	w := o.writer()
+	byUser := map[string][]rbac.Grant{}
+	for _, g := range grants {
+		byUser[g.User] = append(byUser[g.User], g)
+	}
+	users := make([]string, 0, len(byUser))
+	for u := range byUser {
+		users = append(users, u)
+	}
+	sort.Strings(users)
+	for _, u := range users {
+		ug := byUser[u]
+		_, _ = fmt.Fprintf(w, "user %s\n", u)
+		roles := map[string]struct{}{}
+		for _, g := range ug {
+			roles[g.Role] = struct{}{}
+		}
+		rnames := make([]string, 0, len(roles))
+		for r := range roles {
+			rnames = append(rnames, r)
+		}
+		sort.Strings(rnames)
+		_, _ = fmt.Fprintf(w, "  roles: %s\n", strings.Join(rnames, ", "))
+		hint := accessHint(ug[0].ResourceKind, ug)
+		if hint != "" {
+			_, _ = fmt.Fprintf(w, "  %s\n", hint)
+		}
+		_, _ = fmt.Fprintln(w)
+	}
+}
+
+func printWhoCanByResource(o Options, q GrantQuery, grants []rbac.Grant) {
+	printWhatCanByResource(o, q, grants)
+}

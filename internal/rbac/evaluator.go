@@ -223,7 +223,10 @@ func (e *Evaluator) allResources() []snapshot.Resource {
 
 func (e *Evaluator) resourceByKindName(kind ResourceKind, name string) (snapshot.Resource, bool) {
 	for _, res := range e.allResources() {
-		if resourceKindFromSnapshot(res) == kind && res.Name == name {
+		if resourceKindFromSnapshot(res) != kind {
+			continue
+		}
+		if res.Name == name || res.MatchesQuery(name) {
 			return res, true
 		}
 	}
