@@ -132,7 +132,8 @@ func scaleActivity(snap *Snapshot) *Activity {
 	to := snap.Meta.CapturedAt
 	from := to.Add(-90 * 24 * time.Hour)
 	act := &Activity{
-		Window: "90d", WindowDays: 90, From: from, To: to, EffectiveFrom: from,
+		Window: "90d", WindowDays: 90, From: from, To: to,
+		EffectiveFrom: from, LogAvailableFrom: from,
 		EventsScanned: 25000, MaxEvents: 500000,
 	}
 	// First half of users are active on a few nodes/apps; rest stay dormant.

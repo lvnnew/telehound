@@ -30,6 +30,8 @@ Against Teleport Community `17.5.4` (docker):
 
 Reader role needs `event` list/read (`fixtures/telehound-reader.yaml` or `deploy/telehound-reader.yaml`). Identities live under `test/e2e/data/` (gitignored); regenerate with `tctl auth sign` after applying roles.
 
+Activity notes: app usage is attributed from `app.session.start` only (not HTTP hits). Extending this compose stack with an app service + `tsh proxy app` / curl-with-app-cert is optional future coverage; the stock e2e path uses node session/exec.
+
 ```bash
 # after a bob session/exec (session.start counts even if the remote shell fails):
 telehound scan --identity test/e2e/data/telehound-id --auth-server 127.0.0.1:3025 --insecure \

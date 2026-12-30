@@ -841,7 +841,7 @@
   function lastUsedRow(arr, i) {
     if (!DRM.hasActivity || !arr) return '';
     const v = arr[i];
-    return '<dt>Last used</dt><dd class="mono">' + esc(v || 'unused in window') + '</dd>';
+    return '<dt>Last used</dt><dd class="mono">' + esc(v || ('never in ' + (DRM.window || 'window'))) + '</dd>';
   }
 
   function coverageLine() {

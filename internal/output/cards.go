@@ -52,7 +52,7 @@ func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[
 		for _, c := range cards {
 			parts = append(parts, fmt.Sprintf("[%s %d]", c.title, c.value))
 		}
-		_, _ = fmt.Fprintln(w, strings.Join(parts, " "))
+		_, _ = fmt.Fprintln(w, wrapPlainCards(parts, terminalWidth()))
 		return
 	}
 
@@ -67,7 +67,61 @@ func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[
 		inner := cardTitleStyle.Render(c.title) + "\n" + valLine
 		parts = append(parts, cardBoxStyle.Render(inner))
 	}
-	_, _ = fmt.Fprintln(w, lipgloss.JoinHorizontal(lipgloss.Top, parts...))
+	_, _ = fmt.Fprintln(w, wrapStyledCards(parts, terminalWidth()))
+}
+
+// wrapStyledCards packs lipgloss card blocks into rows that fit width.
+func wrapStyledCards(parts []string, width int) string {
+	if width < 40 {
+		width = 40
+	}
+	var rows []string
+	var row []string
+	rowW := 0
+	for _, p := range parts {
+		pw := lipgloss.Width(p)
+		gap := 0
+		if len(row) > 0 {
+			gap = 1
+		}
+		if len(row) > 0 && rowW+gap+pw > width {
+			rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, row...))
+			row = nil
+			rowW = 0
+			gap = 0
+		}
+		row = append(row, p)
+		rowW += gap + pw
+	}
+	if len(row) > 0 {
+		rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, row...))
+	}
+	return strings.Join(rows, "\n")
+}
+
+func wrapPlainCards(parts []string, width int) string {
+	if width < 40 {
+		width = 40
+	}
+	var rows []string
+	var cur string
+	for _, p := range parts {
+		if cur == "" {
+			cur = p
+			continue
+		}
+		cand := cur + " " + p
+		if displayWidth(cand) > width {
+			rows = append(rows, cur)
+			cur = p
+			continue
+		}
+		cur = cand
+	}
+	if cur != "" {
+		rows = append(rows, cur)
+	}
+	return strings.Join(rows, "\n")
 }
 
 func severityCountPill(sev analyze.Severity, n int, color bool) string {

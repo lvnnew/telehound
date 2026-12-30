@@ -306,10 +306,16 @@ func PrintEffectiveAccess(o Options, snap *snapshot.Snapshot, grants []rbac.Gran
 	if snap != nil && snap.Activity != nil && len(grants) > 0 {
 		user := grants[0].User
 		idx := snapshot.IndexActivity(snap.Activity)
+		win := snap.Activity.Window
+		if win == "" {
+			win = fmt.Sprintf("%dd", snap.Activity.WindowDays)
+		}
 		if u, ok := idx.Users[user]; ok && u.LastSeen != nil {
 			_, _ = fmt.Fprintf(w, "  last used: %s\n", u.LastSeen.UTC().Format("2006-01-02"))
 		} else if u, ok := idx.Users[user]; ok && u.LastLogin != nil {
 			_, _ = fmt.Fprintf(w, "  last login: %s\n", u.LastLogin.UTC().Format("2006-01-02"))
+		} else if idx.HasData {
+			_, _ = fmt.Fprintf(w, "  last used: never in %s\n", win)
 		}
 	}
 	_, _ = fmt.Fprintln(w)
@@ -450,6 +456,12 @@ func printWhatCanByResource(o Options, q GrantQuery, grants []rbac.Grant) {
 			idx := snapshot.IndexActivity(q.Snap.Activity)
 			if ra, ok := idx.LastSeenFor(gs[0].User, string(k.kind), k.name, host); ok {
 				last = "  last used " + ra.LastSeen.UTC().Format("2006-01-02")
+			} else if idx.HasData {
+				win := q.Snap.Activity.Window
+				if win == "" {
+					win = fmt.Sprintf("%dd", q.Snap.Activity.WindowDays)
+				}
+				last = "  never in " + win
 			}
 		}
 		_, _ = fmt.Fprintf(w, "%s/%s%s\n", k.kind, label, last)

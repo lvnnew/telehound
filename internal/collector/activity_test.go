@@ -52,7 +52,7 @@ func TestAggregatorNodeHostname(t *testing.T) {
 	ev.ServerID = "uuid-1"
 	ev.ServerHostname = "prod-db-01"
 	agg.ingest(ev)
-	act := agg.build("30d", 30, ts.Add(-30*24*time.Hour), ts, ts, 1, 1000, false)
+	act := agg.build("30d", 30, ts.Add(-30*24*time.Hour), ts, ts, ts.Add(-30*24*time.Hour), 1, 1000, false, "")
 	if len(act.Resources) != 1 {
 		t.Fatalf("resources: %+v", act.Resources)
 	}

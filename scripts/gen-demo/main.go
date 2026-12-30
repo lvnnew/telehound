@@ -289,7 +289,8 @@ func ptrTime(t time.Time) *time.Time { return &t }
 func demoActivity(captured time.Time) *snapshot.Activity {
 	from := captured.Add(-90 * 24 * time.Hour)
 	act := &snapshot.Activity{
-		Window: "90d", WindowDays: 90, From: from, To: captured, EffectiveFrom: from,
+		Window: "90d", WindowDays: 90, From: from, To: captured,
+		EffectiveFrom: from, LogAvailableFrom: from,
 		EventsScanned: 1842, MaxEvents: 500000,
 	}
 	type ua struct {
@@ -316,10 +317,10 @@ func demoActivity(captured time.Time) *snapshot.Activity {
 		{User: "alice", Kind: "node", Name: "staging-web-01", Hostname: "staging-web-01.demo.telehound.local", LastSeen: captured.Add(-2 * 24 * time.Hour), Count: 20, Logins: []string{"alice", "ubuntu"}},
 		{User: "alice", Kind: "app", Name: "jenkins", LastSeen: captured.Add(-3 * 24 * time.Hour), Count: 8},
 		{User: "bob", Kind: "node", Name: "prod-db-01", Hostname: "prod-db-01.demo.telehound.local", LastSeen: captured.Add(-1 * 24 * time.Hour), Count: 40, Logins: []string{"bob", "ubuntu"}},
-		{User: "bob", Kind: "kube_cluster", Name: "prod-gke", LastSeen: captured.Add(-1 * 24 * time.Hour), Count: 35, Groups: []string{"system:masters"}},
+		{User: "bob", Kind: "kube_cluster", Name: "prod-gke", LastSeen: captured.Add(-1 * 24 * time.Hour), Count: 35},
 		{User: "bob", Kind: "db", Name: "prod-postgres", LastSeen: captured.Add(-2 * 24 * time.Hour), Count: 12, Logins: []string{"admin"}},
 		{User: "dave", Kind: "node", Name: "dev-sandbox-01", Hostname: "dev-sandbox-01.demo.telehound.local", LastSeen: captured.Add(-5 * 24 * time.Hour), Count: 10, Logins: []string{"dave"}},
-		{User: "dave", Kind: "kube_cluster", Name: "dev-local", LastSeen: captured.Add(-6 * 24 * time.Hour), Count: 8, Groups: []string{"view"}},
+		{User: "dave", Kind: "kube_cluster", Name: "dev-local", LastSeen: captured.Add(-6 * 24 * time.Hour), Count: 8},
 		{User: "eve", Kind: "app", Name: "grafana", LastSeen: captured.Add(-8 * 24 * time.Hour), Count: 15},
 		{User: "frank", Kind: "db", Name: "prod-postgres", LastSeen: captured.Add(-3 * 24 * time.Hour), Count: 25, Logins: []string{"admin"}},
 		{User: "heidi", Kind: "windows_desktop", Name: "win-prod-rds-01", Hostname: "win-prod-rds-01.acme-corp.example", LastSeen: captured.Add(-12 * 24 * time.Hour), Count: 9, Logins: []string{"Administrator"}},
@@ -333,7 +334,7 @@ func demoActivity(captured time.Time) *snapshot.Activity {
 		{User: "wendy", Kind: "app", Name: "jenkins", LastSeen: captured.Add(-9 * 24 * time.Hour), Count: 8},
 		{User: "yuri", Kind: "node", Name: "staging-worker-01", Hostname: "staging-worker-01.demo.telehound.local", LastSeen: captured.Add(-4 * 24 * time.Hour), Count: 9, Logins: []string{"yuri"}},
 		{User: "ci-bot-user", Kind: "node", Name: "staging-web-01", Hostname: "staging-web-01.demo.telehound.local", LastSeen: captured.Add(-1 * 24 * time.Hour), Count: 120, Logins: []string{"ubuntu"}},
-		{User: "deploy-bot", Kind: "kube_cluster", Name: "staging-gke", LastSeen: captured.Add(-2 * 24 * time.Hour), Count: 80, Groups: []string{"view"}},
+		{User: "deploy-bot", Kind: "kube_cluster", Name: "staging-gke", LastSeen: captured.Add(-2 * 24 * time.Hour), Count: 80},
 		{User: "admin-bot", Kind: "node", Name: "prod-app-01", Hostname: "prod-app-01.demo.telehound.local", LastSeen: captured.Add(-5 * 24 * time.Hour), Count: 30, Logins: []string{"ubuntu"}},
 	}
 	act.Resources = res

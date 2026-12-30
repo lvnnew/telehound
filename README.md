@@ -67,7 +67,7 @@ Auth & role YAML: [docs/auth.md](docs/auth.md) · [deploy/telehound-reader.yaml]
 
 Persistent flags: `--snapshot/-s`, `--config/-c`, `--format auto|compact|tree|table|json|csv|markdown`, `--fail-on`, `--wide`, `--no-color` / `NO_COLOR`, `--verbose/-v`.
 
-Command flags: `who-can` / `what-can` — `--full`, `--kind`, `--match`, `--by` (`who-can` also `--login`); `risks` — `--summary`, `--rule`, `--subject`; `dormant` — `--summary`, `--user`, `--role`, `--by`, `--fail-on-dormant`; `scan` — `--activity`, `--max-events`; `report` — `--html` / `-o`; `demo` / `ui` as above. `who-can` and `what-can` default to compact summaries.
+Command flags: `who-can` / `what-can` — `--full`, `--kind`, `--match`, `--by` (`who-can` also `--login`); `risks` — `--summary`, `--rule`, `--subject`; `dormant` — `--summary`, `--user`, `--role`, `--kind`, `--full`, `--include-bots`, `--by`, `--fail-on-dormant`; `scan` — `--activity`, `--max-events`; `report` — `--html` / `-o`; `demo` / `ui` as above. `who-can` and `what-can` default to compact summaries.
 
 ## Docs
 
