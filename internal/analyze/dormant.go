@@ -50,6 +50,14 @@ func FindDormant(snap *snapshot.Snapshot, eval *rbac.Evaluator, cfg config.Confi
 	out.EffectiveFrom = act.EffectiveFrom
 	out.EventsScanned = act.EventsScanned
 
+	// Zero events ≠ everyone dormant — only coverage, no findings.
+	if act.EventsScanned == 0 && len(act.Users) == 0 && len(act.Resources) == 0 {
+		if out.CoverageNote == "" {
+			out.CoverageNote = "no matching audit events in window — dormancy not claimed"
+		}
+		return out
+	}
+
 	if eval == nil {
 		eval = &rbac.Evaluator{Snap: snap}
 	}

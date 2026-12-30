@@ -176,6 +176,50 @@ func TestFindDormantLowConfidence(t *testing.T) {
 	}
 }
 
+func TestFindDormantEmptyEventsNoClaims(t *testing.T) {
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	from := now.Add(-90 * 24 * time.Hour)
+	snap := &snapshot.Snapshot{
+		Users: []snapshot.User{{Name: "carol", Roles: []string{"dev"}}},
+		Roles: []snapshot.Role{{
+			Name: "dev",
+			Allow: snapshot.RoleConditions{
+				Logins:     []string{"carol"},
+				NodeLabels: map[string][]string{"env": {"dev"}},
+			},
+		}},
+		Nodes: []snapshot.Resource{{Kind: "node", Name: "n1", Hostname: "n1", Labels: map[string]string{"env": "dev"}}},
+		Activity: &snapshot.Activity{
+			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: now,
+			EventsScanned: 0, CoverageNote: "no matching audit events in window",
+		},
+	}
+	res := FindDormant(snap, &rbac.Evaluator{Snap: snap}, config.DefaultConfig())
+	if !res.HasActivity {
+		t.Fatal("expected HasActivity")
+	}
+	if len(res.Findings) != 0 {
+		t.Fatalf("zero events must not claim dormancy, got %+v", res.Findings)
+	}
+}
+
+func TestHostnameFallbackDoesNotCrossKind(t *testing.T) {
+	idx := snapshot.IndexActivity(&snapshot.Activity{
+		Resources: []snapshot.ResourceActivity{
+			{User: "alice", Kind: "node", Name: "uuid", Hostname: "shared-name", LastSeen: time.Now(), Count: 1},
+		},
+	})
+	if _, ok := idx.LastSeenFor("alice", "app", "shared-name", ""); ok {
+		t.Fatal("hostname must not match across kinds")
+	}
+	if _, ok := idx.LastSeenFor("alice", "db", "x", "shared-name"); ok {
+		t.Fatal("db must not use node hostname fallback")
+	}
+	if _, ok := idx.LastSeenFor("alice", "node", "other", "shared-name"); !ok {
+		t.Fatal("node hostname fallback should work")
+	}
+}
+
 func TestHostnameFallback(t *testing.T) {
 	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
 	from := now.Add(-30 * 24 * time.Hour)
