@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -56,8 +57,10 @@ func TestFindDormantUserAndRole(t *testing.T) {
 		Meta: snapshot.Meta{CapturedAt: now, CollectorIdentity: "scanner-bot"},
 		Users: []snapshot.User{
 			{Name: "alice", Roles: []string{"dev"}},
-			{Name: "carol", Roles: []string{"dev"}}, // dormant
+			{Name: "dave", Roles: []string{"dev"}},   // active elsewhere, unused role
+			{Name: "carol", Roles: []string{"dev"}},  // fully dormant
 			{Name: "scanner-bot", Roles: []string{"dev"}, Bot: true},
+			{Name: "ci-bot-user", Roles: []string{"dev"}, Bot: true},
 		},
 		Roles: []snapshot.Role{{
 			Name: "dev",
@@ -70,12 +73,14 @@ func TestFindDormantUserAndRole(t *testing.T) {
 			{Kind: "node", Name: "uuid-dev-1", Hostname: "dev-1", Labels: map[string]string{"env": "dev"}},
 		},
 		Activity: &snapshot.Activity{
-			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: from,
+			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: from, LogAvailableFrom: from,
 			Users: []snapshot.UserActivity{
 				{User: "alice", LastSeen: &last, EventCount: 3},
+				{User: "dave", LastSeen: &last, EventCount: 1}, // login only / other resource
 			},
 			Resources: []snapshot.ResourceActivity{
 				{User: "alice", Kind: "node", Name: "uuid-dev-1", Hostname: "dev-1", LastSeen: last, Count: 3, Logins: []string{"ubuntu"}},
+				{User: "dave", Kind: "app", Name: "grafana", LastSeen: last, Count: 1},
 			},
 		},
 	}
@@ -90,15 +95,25 @@ func TestFindDormantUserAndRole(t *testing.T) {
 			if f.User == "carol" {
 				sawUser = true
 			}
-			if f.User == "scanner-bot" {
-				t.Fatalf("collector identity must be skipped: %+v", f)
+			if f.User == "scanner-bot" || f.User == "ci-bot-user" {
+				t.Fatalf("bots must be skipped by default: %+v", f)
 			}
-			if f.User == "alice" {
-				t.Fatalf("active alice must not be dormant-user: %+v", f)
+			if f.User == "alice" || f.User == "dave" {
+				t.Fatalf("active user must not be dormant-user: %+v", f)
 			}
 		case RuleDormantRole:
-			if f.Role == "dev" && f.Count >= 1 {
+			if f.Role == "dev" {
 				sawRole = true
+				joined := strings.Join(f.Examples, ",")
+				if !strings.Contains(joined, "dave") {
+					t.Fatalf("expected dave in unused holders: %+v", f)
+				}
+				if strings.Contains(joined, "carol") {
+					t.Fatalf("fully dormant carol must not appear in dormant-role: %+v", f)
+				}
+				if !strings.Contains(f.EvidenceSummary, "dave") {
+					t.Fatalf("holder names should appear in evidence: %s", f.EvidenceSummary)
+				}
 			}
 		}
 	}
@@ -106,7 +121,49 @@ func TestFindDormantUserAndRole(t *testing.T) {
 		t.Fatal("expected dormant-user carol")
 	}
 	if !sawRole {
-		t.Fatal("expected dormant-role for unused holders")
+		t.Fatal("expected dormant-role for unused active holders")
+	}
+}
+
+func TestFindDormantIncludeBots(t *testing.T) {
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	from := now.Add(-30 * 24 * time.Hour)
+	snap := &snapshot.Snapshot{
+		Users: []snapshot.User{
+			{Name: "ci-bot-user", Roles: []string{"dev"}, Bot: true},
+		},
+		Roles: []snapshot.Role{{
+			Name: "dev",
+			Allow: snapshot.RoleConditions{
+				Logins:     []string{"ubuntu"},
+				NodeLabels: map[string][]string{"env": {"dev"}},
+			},
+		}},
+		Nodes: []snapshot.Resource{{Kind: "node", Name: "n1", Hostname: "n1", Labels: map[string]string{"env": "dev"}}},
+		Activity: &snapshot.Activity{
+			Window: "30d", WindowDays: 30, From: from, To: now, EffectiveFrom: from, LogAvailableFrom: from,
+			Users: []snapshot.UserActivity{{User: "alice", EventCount: 1}}, // someone else's activity so not empty
+			Resources: []snapshot.ResourceActivity{
+				{User: "alice", Kind: "app", Name: "x", LastSeen: now, Count: 1},
+			},
+		},
+	}
+	cfg := config.DefaultConfig()
+	res := FindDormant(snap, &rbac.Evaluator{Snap: snap}, cfg)
+	for _, f := range res.Findings {
+		if f.User == "ci-bot-user" {
+			t.Fatalf("bot excluded by default: %+v", f)
+		}
+	}
+	res = FindDormantOpts(snap, &rbac.Evaluator{Snap: snap}, cfg, DormantOptions{IncludeBots: true})
+	found := false
+	for _, f := range res.Findings {
+		if f.ID == RuleDormantUser && f.User == "ci-bot-user" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected dormant-user bot with IncludeBots, got %+v", res.Findings)
 	}
 }
 
@@ -115,34 +172,145 @@ func TestFindDormantPrivilege(t *testing.T) {
 	from := now.Add(-30 * 24 * time.Hour)
 	last := now.Add(-1 * 24 * time.Hour)
 	snap := &snapshot.Snapshot{
-		Users: []snapshot.User{{Name: "bob", Roles: []string{"sre"}}},
-		Roles: []snapshot.Role{{
-			Name: "sre",
-			Allow: snapshot.RoleConditions{
-				Logins:     []string{"bob", "root"},
-				NodeLabels: map[string][]string{"*": {"*"}},
+		Users: []snapshot.User{
+			{Name: "bob", Roles: []string{"sre", "ops"}},
+			{Name: "eve", Roles: []string{"sre"}},
+		},
+		Roles: []snapshot.Role{
+			{
+				Name: "sre",
+				Allow: snapshot.RoleConditions{
+					Logins:     []string{"bob", "root"},
+					NodeLabels: map[string][]string{"*": {"*"}},
+				},
 			},
-		}},
+			{
+				Name: "ops",
+				Allow: snapshot.RoleConditions{
+					Logins:     []string{"root"},
+					NodeLabels: map[string][]string{"*": {"*"}},
+				},
+			},
+		},
 		Nodes: []snapshot.Resource{
 			{Kind: "node", Name: "n1", Hostname: "n1", Labels: map[string]string{"env": "prod"}},
 		},
 		Activity: &snapshot.Activity{
-			Window: "30d", WindowDays: 30, From: from, To: now, EffectiveFrom: from,
-			Users: []snapshot.UserActivity{{User: "bob", LastSeen: &last, EventCount: 2}},
+			Window: "30d", WindowDays: 30, From: from, To: now, EffectiveFrom: from, LogAvailableFrom: from,
+			Users: []snapshot.UserActivity{
+				{User: "bob", LastSeen: &last, EventCount: 2},
+				{User: "eve", LastSeen: &last, EventCount: 1},
+			},
 			Resources: []snapshot.ResourceActivity{
 				{User: "bob", Kind: "node", Name: "n1", Hostname: "n1", LastSeen: last, Count: 2, Logins: []string{"bob"}},
+				{User: "eve", Kind: "node", Name: "n1", Hostname: "n1", LastSeen: last, Count: 1, Logins: []string{"bob"}},
+			},
+		},
+	}
+	res := FindDormant(snap, &rbac.Evaluator{Snap: snap}, config.DefaultConfig())
+	// Expect role+login aggregation: sre/root and ops/root both listed (every granting role).
+	rolesWithRoot := map[string]bool{}
+	for _, f := range res.Findings {
+		if f.ID == RuleDormantPrivilege && f.Evidence["login"] == "root" {
+			rolesWithRoot[f.Role] = true
+			if !strings.Contains(strings.Join(f.Examples, ","), "bob") {
+				t.Fatalf("bob should be unused holder: %+v", f)
+			}
+		}
+	}
+	if !rolesWithRoot["sre"] || !rolesWithRoot["ops"] {
+		t.Fatalf("expected root unused on every granting role, got %v findings=%+v", rolesWithRoot, res.Findings)
+	}
+}
+
+func TestFindDormantPrivilegeKubeReframe(t *testing.T) {
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	from := now.Add(-30 * 24 * time.Hour)
+	last := now.Add(-1 * 24 * time.Hour)
+	snap := &snapshot.Snapshot{
+		Users: []snapshot.User{{Name: "bob", Roles: []string{"k8s-admin"}}},
+		Roles: []snapshot.Role{{
+			Name: "k8s-admin",
+			Allow: snapshot.RoleConditions{
+				KubernetesGroups: []string{"system:masters"},
+				KubernetesLabels: map[string][]string{"*": {"*"}},
+			},
+		}},
+		KubeClusters: []snapshot.Resource{
+			{Kind: "kube_cluster", Name: "prod-gke", Labels: map[string]string{"env": "prod"}},
+		},
+		Activity: &snapshot.Activity{
+			Window: "30d", WindowDays: 30, From: from, To: now, EffectiveFrom: from, LogAvailableFrom: from,
+			Users: []snapshot.UserActivity{{User: "bob", LastSeen: &last, EventCount: 2}},
+			Resources: []snapshot.ResourceActivity{
+				// App use only — never touched the kube cluster. Groups must not prove use.
+				{User: "bob", Kind: "app", Name: "grafana", LastSeen: last, Count: 2},
 			},
 		},
 	}
 	res := FindDormant(snap, &rbac.Evaluator{Snap: snap}, config.DefaultConfig())
 	found := false
 	for _, f := range res.Findings {
-		if f.ID == RuleDormantPrivilege && f.User == "bob" && f.Evidence["login"] == "root" {
+		if f.ID == RuleDormantPrivilege && f.Evidence["cluster"] == "prod-gke" {
+			found = true
+			if !strings.Contains(f.EvidenceSummary, "never used") {
+				t.Fatalf("expected reframe wording: %s", f.EvidenceSummary)
+			}
+		}
+		if f.ID == RuleDormantPrivilege && f.Evidence["group"] != "" {
+			t.Fatalf("must not report unused kube group from events: %+v", f)
+		}
+	}
+	if !found {
+		t.Fatalf("expected unused privileged kube access to cluster, got %+v", res.Findings)
+	}
+}
+
+func TestFindDormantPrivilegeLoginScoped(t *testing.T) {
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	from := now.Add(-30 * 24 * time.Hour)
+	last := now.Add(-1 * 24 * time.Hour)
+	// bob used root on a node NOT covered by role "restricted"; role still grants root on other nodes.
+	snap := &snapshot.Snapshot{
+		Users: []snapshot.User{{Name: "bob", Roles: []string{"restricted", "broad"}}},
+		Roles: []snapshot.Role{
+			{
+				Name: "restricted",
+				Allow: snapshot.RoleConditions{
+					Logins:     []string{"root"},
+					NodeLabels: map[string][]string{"env": {"prod"}},
+				},
+			},
+			{
+				Name: "broad",
+				Allow: snapshot.RoleConditions{
+					Logins:     []string{"ubuntu"},
+					NodeLabels: map[string][]string{"env": {"dev"}},
+				},
+			},
+		},
+		Nodes: []snapshot.Resource{
+			{Kind: "node", Name: "prod-1", Hostname: "prod-1", Labels: map[string]string{"env": "prod"}},
+			{Kind: "node", Name: "dev-1", Hostname: "dev-1", Labels: map[string]string{"env": "dev"}},
+		},
+		Activity: &snapshot.Activity{
+			Window: "30d", WindowDays: 30, From: from, To: now, EffectiveFrom: from, LogAvailableFrom: from,
+			Users: []snapshot.UserActivity{{User: "bob", LastSeen: &last, EventCount: 2}},
+			Resources: []snapshot.ResourceActivity{
+				// root used only on dev node — does not count for restricted (prod) role
+				{User: "bob", Kind: "node", Name: "dev-1", Hostname: "dev-1", LastSeen: last, Count: 2, Logins: []string{"root", "ubuntu"}},
+			},
+		},
+	}
+	res := FindDormant(snap, &rbac.Evaluator{Snap: snap}, config.DefaultConfig())
+	found := false
+	for _, f := range res.Findings {
+		if f.ID == RuleDormantPrivilege && f.Role == "restricted" && f.Evidence["login"] == "root" {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatalf("expected dormant-privilege root for bob, got %+v", res.Findings)
+		t.Fatalf("root on out-of-scope node must not clear restricted role privilege: %+v", res.Findings)
 	}
 }
 
@@ -161,18 +329,38 @@ func TestFindDormantLowConfidence(t *testing.T) {
 		}},
 		Nodes: []snapshot.Resource{{Kind: "node", Name: "n1", Hostname: "n1", Labels: map[string]string{"env": "dev"}}},
 		Activity: &snapshot.Activity{
-			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: eff,
+			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: eff, LogAvailableFrom: eff,
 			CoverageNote: "audit log starts later than window",
+			Users:        []snapshot.UserActivity{},
+			Resources:    []snapshot.ResourceActivity{},
+			EventsScanned: 1, // probe/other noise so we still evaluate
 		},
 	}
+	// Need non-empty aggregates to evaluate findings — use a sentinel user activity for coverage path.
+	snap.Activity.EventsScanned = 5
+	snap.Activity.Users = []snapshot.UserActivity{{User: "other", EventCount: 1}}
 	res := FindDormant(snap, &rbac.Evaluator{Snap: snap}, config.DefaultConfig())
 	if !res.CoverageShort {
-		t.Fatal("expected CoverageShort")
+		t.Fatal("expected CoverageShort from LogAvailableFrom")
 	}
 	for _, f := range res.Findings {
 		if f.Severity != SeverityInfo {
 			t.Fatalf("low confidence must be info, got %s for %+v", f.Severity, f)
 		}
+	}
+}
+
+func TestCoverageQuietStartNotShort(t *testing.T) {
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	from := now.Add(-90 * 24 * time.Hour)
+	// Log available from window start, but first usage is recent.
+	act := &snapshot.Activity{
+		Window: "90d", From: from, To: now,
+		LogAvailableFrom: from,
+		EffectiveFrom:    now.Add(-5 * 24 * time.Hour), // oldest usage — must not imply short
+	}
+	if act.CoverageShort() {
+		t.Fatal("quiet start of window must not mark CoverageShort when log is available")
 	}
 }
 
@@ -224,7 +412,6 @@ func TestHostnameFallback(t *testing.T) {
 	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
 	from := now.Add(-30 * 24 * time.Hour)
 	last := now.Add(-3 * 24 * time.Hour)
-	// Resource recreated with new id; activity still keyed by old id but hostname matches.
 	snap := &snapshot.Snapshot{
 		Users: []snapshot.User{{Name: "alice", Roles: []string{"dev"}}},
 		Roles: []snapshot.Role{{
@@ -238,7 +425,7 @@ func TestHostnameFallback(t *testing.T) {
 			{Kind: "node", Name: "new-uuid", Hostname: "dev-1", Labels: map[string]string{"env": "dev"}},
 		},
 		Activity: &snapshot.Activity{
-			Window: "30d", WindowDays: 30, From: from, To: now, EffectiveFrom: from,
+			Window: "30d", WindowDays: 30, From: from, To: now, EffectiveFrom: from, LogAvailableFrom: from,
 			Users: []snapshot.UserActivity{{User: "alice", LastSeen: &last, EventCount: 1}},
 			Resources: []snapshot.ResourceActivity{
 				{User: "alice", Kind: "node", Name: "old-uuid", Hostname: "dev-1", LastSeen: last, Count: 1, Logins: []string{"ubuntu"}},
@@ -257,5 +444,16 @@ func TestHostnameFallback(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestFormatHolderList(t *testing.T) {
+	names := []string{"a", "b", "c", "d", "e", "f", "g"}
+	got := formatHolderList(names, false)
+	if got != "a, b, c, d, e +2" {
+		t.Fatalf("got %q", got)
+	}
+	if formatHolderList(names, true) != strings.Join(names, ", ") {
+		t.Fatal("full should list all")
 	}
 }

@@ -44,6 +44,8 @@ type DormantConfig struct {
 	ExcludeUsers []string `yaml:"exclude_users" json:"exclude_users"`
 	// ExcludeRoles are roles skipped for dormant-role / privilege analysis.
 	ExcludeRoles []string `yaml:"exclude_roles" json:"exclude_roles"`
+	// IncludeBots reports bot principals as dormant (default false — bots often emit no session events).
+	IncludeBots bool `yaml:"include_bots" json:"include_bots"`
 }
 
 // IgnoreRule suppresses matching findings when fields are set they must match.
@@ -156,6 +158,9 @@ func MergeDormantConfig(base, overlay *DormantConfig) {
 	}
 	if len(overlay.ExcludeRoles) > 0 {
 		base.ExcludeRoles = appendUniqueStrings(base.ExcludeRoles, overlay.ExcludeRoles...)
+	}
+	if overlay.IncludeBots {
+		base.IncludeBots = true
 	}
 }
 

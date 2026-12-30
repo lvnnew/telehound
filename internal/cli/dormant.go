@@ -19,21 +19,22 @@ import (
 
 func newDormantCmd() *cobra.Command {
 	var (
-		flagSummary   bool
-		flagUser      string
-		flagRole      string
-		flagKind      string
-		flagBy        string
-		flagFull      bool
-		flagWindow    string
-		flagMaxEvents int
-		identity      string
-		profile       string
-		profileDir    string
-		proxy         string
-		authServer    string
-		insecure      bool
-		failOnDormant bool
+		flagSummary     bool
+		flagUser        string
+		flagRole        string
+		flagKind        string
+		flagBy          string
+		flagFull        bool
+		flagIncludeBots bool
+		flagWindow      string
+		flagMaxEvents   int
+		identity        string
+		profile         string
+		profileDir      string
+		proxy           string
+		authServer      string
+		insecure        bool
+		failOnDormant   bool
 	)
 
 	cmd := &cobra.Command{
@@ -44,9 +45,12 @@ func newDormantCmd() *cobra.Command {
 Requires activity aggregates in the snapshot (telehound scan --activity 90d).
 Without a snapshot, connects live and collects activity (default window 90d).
 
+Bots are excluded by default (API-only usage often emits no session events); pass --include-bots to include them.
+
 Findings are separate from security risks and do not affect --fail-on on other commands.`,
 		Example: `  telehound dormant --snapshot examples/demo.json
   telehound dormant --snapshot snap.json --by role --summary
+  telehound dormant --snapshot snap.json --kind node --full
   telehound dormant --identity ./identity.pem --activity 30d
   telehound dormant --snapshot snap.json --user carol --format json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -54,10 +58,10 @@ Findings are separate from security risks and do not affect --fail-on on other c
 			if err != nil {
 				return err
 			}
-			if _, err := parseKind(flagKind); err != nil {
+			kind, err := parseKind(flagKind)
+			if err != nil {
 				return err
 			}
-			_ = flagFull
 			cfg, err := loadRiskConfig()
 			if err != nil {
 				return err
@@ -116,7 +120,11 @@ Findings are separate from security risks and do not affect --fail-on on other c
 			}
 
 			eval := newEvaluator(snap)
-			res := analyze.FindDormant(snap, eval, cfg)
+			res := analyze.FindDormantOpts(snap, eval, cfg, analyze.DormantOptions{
+				Kind:        string(kind),
+				Full:        flagFull,
+				IncludeBots: flagIncludeBots,
+			})
 			findings := filterDormantFindings(res.Findings, flagUser, flagRole, by)
 
 			printSummaryDormant(snap, eval, len(res.Findings))
@@ -152,9 +160,10 @@ Findings are separate from security risks and do not affect --fail-on on other c
 	cmd.Flags().BoolVar(&flagSummary, "summary", false, "print per-rule finding counts")
 	cmd.Flags().StringVar(&flagUser, "user", "", "filter by user substring")
 	cmd.Flags().StringVar(&flagRole, "role", "", "filter by role substring")
-	cmd.Flags().StringVar(&flagKind, "kind", "", "reserved; accepted for CLI consistency")
+	cmd.Flags().StringVar(&flagKind, "kind", "", "filter to roles/users/privileges involving this resource kind")
 	cmd.Flags().StringVar(&flagBy, "by", "role", "emphasize grouping: role (default) or user")
-	cmd.Flags().BoolVar(&flagFull, "full", false, "show full detail (use with --wide for untruncated evidence)")
+	cmd.Flags().BoolVar(&flagFull, "full", false, "list all holder names in dormant-role/privilege evidence (default: first few +N)")
+	cmd.Flags().BoolVar(&flagIncludeBots, "include-bots", false, "include bot principals in dormancy findings (excluded by default)")
 	cmd.Flags().StringVar(&flagWindow, "activity", "", "activity window for live collection (default 90d or config dormant.window)")
 	cmd.Flags().IntVar(&flagMaxEvents, "max-events", 500000, "cap audit events for live collection")
 	cmd.Flags().BoolVar(&failOnDormant, "fail-on-dormant", false, "exit 2 if any dormant finding exists (honors --fail-on severity when set)")

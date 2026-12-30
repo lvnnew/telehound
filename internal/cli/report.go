@@ -65,12 +65,22 @@ func newReportCmd() *cobra.Command {
 				return checkFailOn(allFindings)
 			}
 
-			printSummary(snap, eval, allFindings)
+			dormantCount := -1
+			if dormant.HasActivity {
+				dormantCount = len(dormant.Findings)
+			}
+			printSummaryWithDormant(snap, eval, dormantCount)
 			if err := emitFindings(risks, "Security risks"); err != nil {
 				return err
 			}
 			if err := emitFindings(orphans, "Orphans & hygiene"); err != nil {
 				return err
+			}
+			if dormant.HasActivity {
+				printDormantCoverage(dormant)
+				if err := emitFindings(dormant.Findings, "Dormant access"); err != nil {
+					return err
+				}
 			}
 			if output.EffectiveFindingsFormat(outputOpts().Format) == output.FormatTable {
 				if full {

@@ -698,6 +698,10 @@ func packLastUsed(data *ReportData, snap *snapshot.Snapshot) {
 			userMax[ra.User] = ra.LastSeen
 		}
 	}
+	never := "never in " + snap.Activity.Window
+	if snap.Activity.Window == "" && snap.Activity.WindowDays > 0 {
+		never = fmt.Sprintf("never in %dd", snap.Activity.WindowDays)
+	}
 	for i, name := range data.UserNames {
 		if u, ok := idx.Users[name]; ok {
 			if u.LastSeen != nil {
@@ -711,7 +715,9 @@ func packLastUsed(data *ReportData, snap *snapshot.Snapshot) {
 		}
 		if t, ok := userMax[name]; ok && !t.IsZero() {
 			data.UserLast[i] = formatTime(t)
+			continue
 		}
+		data.UserLast[i] = never
 	}
 
 	resIdx := map[string]int{}
@@ -746,8 +752,12 @@ func packLastUsed(data *ReportData, snap *snapshot.Snapshot) {
 			resMax[i] = ra.LastSeen
 		}
 	}
-	for i, t := range resMax {
-		data.ResLast[i] = formatTime(t)
+	for i := range data.ResLast {
+		if t, ok := resMax[i]; ok && !t.IsZero() {
+			data.ResLast[i] = formatTime(t)
+		} else {
+			data.ResLast[i] = never
+		}
 	}
 }
 

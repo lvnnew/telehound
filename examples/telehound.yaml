@@ -64,3 +64,4 @@ dormant:
   window: 90d
   # exclude_users: []
   # exclude_roles: []
+  # include_bots: false  # bots excluded by default (often API-only, no session events)

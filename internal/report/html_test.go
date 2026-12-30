@@ -259,7 +259,8 @@ func TestDormantReportPageAndLastUsed(t *testing.T) {
 		Meta:    snapshot.Meta{ClusterName: "lab", CapturedAt: now, CollectorIdentity: "scanner-bot"},
 		Users: []snapshot.User{
 			{Name: "alice", Roles: []string{"dev"}},
-			{Name: "carol", Roles: []string{"dev"}},
+			{Name: "dave", Roles: []string{"dev"}},  // active elsewhere, unused role
+			{Name: "carol", Roles: []string{"dev"}}, // fully dormant
 			{Name: "scanner-bot", Roles: []string{"dev"}, Bot: true},
 		},
 		Roles: []snapshot.Role{{
@@ -273,12 +274,14 @@ func TestDormantReportPageAndLastUsed(t *testing.T) {
 			{Kind: "node", Name: "uuid-dev-1", Hostname: "dev-1", Labels: map[string]string{"env": "dev"}},
 		},
 		Activity: &snapshot.Activity{
-			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: from,
+			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: from, LogAvailableFrom: from,
 			Users: []snapshot.UserActivity{
 				{User: "alice", LastSeen: &last, EventCount: 3},
+				{User: "dave", LastSeen: &last, EventCount: 1},
 			},
 			Resources: []snapshot.ResourceActivity{
 				{User: "alice", Kind: "node", Name: "uuid-dev-1", Hostname: "dev-1", LastSeen: last, Count: 3, Logins: []string{"ubuntu"}},
+				{User: "dave", Kind: "app", Name: "grafana", LastSeen: last, Count: 1},
 			},
 		},
 	}

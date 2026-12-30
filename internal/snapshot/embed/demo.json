@@ -1203,6 +1203,7 @@
     "from": "2025-09-29T15:30:00Z",
     "to": "2025-12-28T15:30:00Z",
     "effective_from": "2025-09-29T15:30:00Z",
+    "log_available_from": "2025-09-29T15:30:00Z",
     "events_scanned": 1842,
     "max_events": 500000,
     "users": [
@@ -1352,10 +1353,7 @@
         "kind": "kube_cluster",
         "name": "prod-gke",
         "last_seen": "2025-12-27T15:30:00Z",
-        "count": 35,
-        "groups": [
-          "system:masters"
-        ]
+        "count": 35
       },
       {
         "user": "bob",
@@ -1383,10 +1381,7 @@
         "kind": "kube_cluster",
         "name": "dev-local",
         "last_seen": "2025-12-22T15:30:00Z",
-        "count": 8,
-        "groups": [
-          "view"
-        ]
+        "count": 8
       },
       {
         "user": "eve",
@@ -1523,10 +1518,7 @@
         "kind": "kube_cluster",
         "name": "staging-gke",
         "last_seen": "2025-12-26T15:30:00Z",
-        "count": 80,
-        "groups": [
-          "view"
-        ]
+        "count": 80
       },
       {
         "user": "admin-bot",

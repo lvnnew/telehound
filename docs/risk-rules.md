@@ -50,9 +50,9 @@ Requires snapshot `activity` from `scan --activity` (see [dormant.md](dormant.md
 
 | Rule ID | Default severity | Meaning |
 |---------|------------------|---------|
-| `dormant-role` | low (info if coverage partial/short) | Role unused by N of M holders — primary actionable unit |
-| `dormant-user` | low (info if coverage partial/short) | Principal with grants and no activity in the window |
-| `dormant-privilege` | low (info if coverage partial/short) | Active user never used a privileged login/group they are granted |
+| `dormant-role` | low (info if coverage partial/short) | Role unused by N of M **active** holders (fully dormant users are only `dormant-user`) |
+| `dormant-user` | low (info if coverage partial/short) | Principal with grants and no activity in the window (bots excluded by default) |
+| `dormant-privilege` | low (info if coverage partial/short) | Aggregated by role+privilege: unused privileged login on that role’s resources, or privileged kube access to a cluster never used |
 
 ## Ignore, disable, override
 

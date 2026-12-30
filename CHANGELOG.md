@@ -6,11 +6,13 @@ All notable changes to telehound are documented in this file.
 
 ### Dormant access
 
-- `scan --activity 90d` (also `30d` / `12w` / `720h`): SearchEvents aggregates only — last seen, counts, logins/groups; no raw events/IPs/commands
-- `telehound dormant`: dormant-role (primary), dormant-user, dormant-privilege; separate **DORMANT** card; `--fail-on-dormant`; live default 90d
-- Coverage: partial (`--max-events`), short audit retention → low confidence (INFO), clear messages for missing `event` permission
-- `what-can` / `who-can` show last used when activity exists; HTML Dormant page + TUI view
-- Config: `dormant.window` / `exclude_users` / `exclude_roles` in `telehound.yaml`
+- `scan --activity 90d` (also `30d` / `12w` / `720h`): SearchEvents aggregates only — last seen, counts, logins; no raw events/IPs/commands/URLs; app usage from `app.session.start`; DB keyed by `db_service` only
+- Collection: newest-first pagination (keep recent usage under `--max-events`), separate `kube.request` budget, time budget → **partial** (not hard fail), ascending coverage probe so a quiet window start is not “short coverage”
+- `telehound dormant`: dormant-role (primary; holder names, exclude fully dormant users), dormant-user, dormant-privilege (every granting role; login usage scoped to role resources; kube reframed per cluster — not unused groups); `--kind`, `--full`, `--include-bots`; separate **DORMANT** card; `--fail-on-dormant`; live default 90d
+- Bots excluded from dormancy by default (API-only often emits no session events)
+- Coverage: partial / short audit log availability → low confidence (INFO); clear messages for missing `event` permission
+- `what-can` / `who-can` show last used or **never in \<window\>** when activity exists; text `report` includes compact dormant section; HTML Dormant page + TUI view; summary cards wrap to terminal width
+- Config: `dormant.window` / `exclude_users` / `exclude_roles` / `include_bots` in `telehound.yaml`
 - Demo/scale fixtures include realistic activity; docs: [docs/dormant.md](docs/dormant.md)
 
 ## [0.2.2] — 2026-12-30

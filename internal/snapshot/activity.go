@@ -11,17 +11,18 @@ import (
 // Activity holds aggregated audit-log usage for dormant-access analysis.
 // Raw events, IPs, commands, queries, and URLs are never stored.
 type Activity struct {
-	Window        string             `json:"window"` // e.g. "90d"
-	WindowDays    int                `json:"window_days"`
-	From          time.Time          `json:"from"`
-	To            time.Time          `json:"to"`
-	EffectiveFrom time.Time          `json:"effective_from,omitempty"`
-	Partial       bool               `json:"partial,omitempty"`
-	EventsScanned int                `json:"events_scanned,omitempty"`
-	MaxEvents     int                `json:"max_events,omitempty"`
-	CoverageNote  string             `json:"coverage_note,omitempty"`
-	Users         []UserActivity     `json:"users,omitempty"`
-	Resources     []ResourceActivity `json:"resources,omitempty"`
+	Window           string             `json:"window"` // e.g. "90d"
+	WindowDays       int                `json:"window_days"`
+	From             time.Time          `json:"from"`
+	To               time.Time          `json:"to"`
+	EffectiveFrom    time.Time          `json:"effective_from,omitempty"`
+	LogAvailableFrom time.Time          `json:"log_available_from,omitempty"`
+	Partial          bool               `json:"partial,omitempty"`
+	EventsScanned    int                `json:"events_scanned,omitempty"`
+	MaxEvents        int                `json:"max_events,omitempty"`
+	CoverageNote     string             `json:"coverage_note,omitempty"`
+	Users            []UserActivity     `json:"users,omitempty"`
+	Resources        []ResourceActivity `json:"resources,omitempty"`
 }
 
 // UserActivity aggregates login/session activity for one principal.
@@ -165,17 +166,18 @@ func (idx ActivityIndex) UserHasAnyActivity(user string) bool {
 	return false
 }
 
-// CoverageShort reports whether the available log is shorter than requested.
+// CoverageShort reports whether the audit log itself starts meaningfully after
+// the requested window. Quiet periods at the start of the window do not count —
+// only LogAvailableFrom from the ascending probe (or EffectiveFrom when that
+// was set from the probe). Partial collection is tracked separately via Partial.
 func (a *Activity) CoverageShort() bool {
-	if a == nil {
+	if a == nil || a.From.IsZero() {
 		return false
 	}
-	if a.Partial {
-		return true
-	}
-	if a.EffectiveFrom.IsZero() || a.From.IsZero() {
+	start := a.LogAvailableFrom
+	if start.IsZero() {
+		// Without a probe result do not treat a quiet usage gap as short coverage.
 		return false
 	}
-	// Oldest event noticeably newer than window start (>1 day slack).
-	return a.EffectiveFrom.After(a.From.Add(24 * time.Hour))
+	return start.After(a.From.Add(24 * time.Hour))
 }

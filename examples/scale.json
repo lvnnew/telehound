@@ -3494,6 +3494,7 @@
     "from": "2026-09-30T12:00:00Z",
     "to": "2026-12-29T12:00:00Z",
     "effective_from": "2026-09-30T12:00:00Z",
+    "log_available_from": "2026-09-30T12:00:00Z",
     "events_scanned": 25000,
     "max_events": 500000,
     "users": [
