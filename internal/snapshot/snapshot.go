@@ -115,10 +115,11 @@ type Resource struct {
 }
 
 type Bot struct {
-	Name    string     `json:"name"`
-	Roles   []string   `json:"roles,omitempty"`
-	Status  string     `json:"status,omitempty"`
-	Expires *time.Time `json:"expires,omitempty"`
+	Name     string     `json:"name"`
+	Roles    []string   `json:"roles,omitempty"`
+	UserName string     `json:"user_name,omitempty"`
+	Status   string     `json:"status,omitempty"`
+	Expires  *time.Time `json:"expires,omitempty"`
 }
 
 type Token struct {
@@ -164,6 +165,7 @@ func Load(path string) (*Snapshot, error) {
 	if err := s.Validate(); err != nil {
 		return nil, err
 	}
+	s.NormalizeBots()
 	return &s, nil
 }
 
