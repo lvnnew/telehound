@@ -74,6 +74,9 @@ func TestFindOrphans(t *testing.T) {
 		case RuleUnusedRole:
 			if f.Role == "dead" {
 				want[RuleUnusedRole] = true
+				if f.Fix == "" {
+					t.Fatal("unused-role missing Fix")
+				}
 			}
 		case RuleRolelessUser:
 			if f.User == "empty" {

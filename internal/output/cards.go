@@ -15,8 +15,9 @@ var (
 	cardBoxStyle   = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(0, 1).Align(lipgloss.Center)
 )
 
-// SummaryCards prints a row of inventory and cluster-wide severity counts.
-func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[analyze.Severity]int) {
+// SummaryCards prints inventory counts, risk severity cards, and a Hygiene card.
+// bySeverity must be risks-only so CRITICAL/HIGH/… match `risks` finding counts.
+func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[analyze.Severity]int, hygiene int) {
 	if !o.isHumanSummaryFormat() {
 		return
 	}
@@ -38,6 +39,7 @@ func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[
 		{"MEDIUM", bySeverity[analyze.SeverityMedium], analyze.SeverityMedium},
 		{"LOW", bySeverity[analyze.SeverityLow], analyze.SeverityLow},
 		{"INFO", bySeverity[analyze.SeverityInfo], analyze.SeverityInfo},
+		{"HYGIENE", hygiene, ""},
 	}
 
 	if !color {

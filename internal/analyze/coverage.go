@@ -182,9 +182,6 @@ func findShadowedRoles(ctx riskContext, snap *snapshot.Snapshot, eval *rbac.Eval
 		summary := fmt.Sprintf("role %s is redundant for %d %s because role %s already grants everything it does",
 			p.shadowed, len(users), userWord, p.covering)
 		tags := tagsForRole(p.shadowed)
-		if IsTeleportPreset(p.covering) {
-			tags = withTag(tags, TagPreset)
-		}
 		out = append(out, Finding{
 			ID:              RuleShadowedRoles,
 			Severity:        SeverityMedium,
@@ -327,10 +324,19 @@ type BroadestRole struct {
 	DBs       int
 	Desktops  int
 	Preset    bool
+	ReadOnly  bool
 }
 
-// RankBroadestRoles ranks roles by distinct resources they grant in the access matrix.
+// RankBroadestRoles ranks interactive roles by distinct resources in the access matrix.
+// List/read-only and request-search-only roles are omitted so inventory roles never
+// outrank interactive grants.
 func RankBroadestRoles(snap *snapshot.Snapshot, grants []rbac.Grant) []BroadestRole {
+	roleByName := map[string]snapshot.Role{}
+	if snap != nil {
+		for _, r := range snap.Roles {
+			roleByName[r.Name] = r
+		}
+	}
 	type acc struct {
 		users                         map[string]struct{}
 		res                           map[string]struct{}
@@ -338,6 +344,9 @@ func RankBroadestRoles(snap *snapshot.Snapshot, grants []rbac.Grant) []BroadestR
 	}
 	byRole := map[string]*acc{}
 	for _, g := range grants {
+		if role, ok := roleByName[g.Role]; ok && roleIsListReadOnly(role) {
+			continue
+		}
 		a := byRole[g.Role]
 		if a == nil {
 			a = &acc{
@@ -389,6 +398,5 @@ func RankBroadestRoles(snap *snapshot.Snapshot, grants []rbac.Grant) []BroadestR
 		}
 		return out[i].Role < out[j].Role
 	})
-	_ = snap
 	return out
 }

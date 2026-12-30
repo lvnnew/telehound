@@ -18,6 +18,11 @@ var ruleFixes = map[string]string{
 	RuleWildcardLogin:        "replace logins: ['*'] with explicit SSH/Windows logins",
 	RuleShadowedRoles:        "remove the redundant role from users who already hold the covering role",
 	RuleBroadPrivilegedGrant: "narrow selectors or remove privileged logins/groups from the broad role",
+	RuleOrphanRole:           "delete the role or assign it to a principal that needs it",
+	RuleUnusedRole:           "fix labels so they match intended resources, or remove the unused role",
+	RuleRolelessUser:         "assign least-privilege roles or disable the account",
+	RuleStaleBot:             "renew or remove the expired/inactive bot identity",
+	RuleExpiredToken:         "delete or rotate the expired provisioning token",
 }
 
 func fixFor(ruleID string) string {

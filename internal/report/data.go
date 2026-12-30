@@ -26,6 +26,7 @@ type ReportData struct {
 	AccessEdges     int            `json:"edges"`
 	SeverityCounts  map[string]int `json:"severity"`
 	RiskSeverity    map[string]int `json:"riskSeverity"`
+	Hygiene         int            `json:"hygiene"`
 	Risks           []FindingJSON  `json:"risks"`
 	Orphans         []FindingJSON  `json:"orphans"`
 	TopFixes        []FindingJSON  `json:"topFixes"`
@@ -88,12 +89,6 @@ type NameCount struct {
 
 // BuildReportData constructs the dashboard payload from analysis results.
 func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphans []analyze.Finding) ReportData {
-	all := append(append([]analyze.Finding{}, risks...), orphans...)
-	sev := output.CountSeverities(all)
-	sevStr := map[string]int{}
-	for k, v := range sev {
-		sevStr[string(k)] = v
-	}
 	riskSev := output.CountSeverities(risks)
 	riskSevStr := map[string]int{}
 	for k, v := range riskSev {
@@ -114,8 +109,9 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 		Roles:           len(snap.Roles),
 		Resources:       resCount,
 		AccessEdges:     len(grants),
-		SeverityCounts:  sevStr,
+		SeverityCounts:  riskSevStr, // risks-only — matches CLI cards
 		RiskSeverity:    riskSevStr,
+		Hygiene:         len(orphans),
 		Risks:           toFindingJSON(risks),
 		Orphans:         toFindingJSON(orphans),
 		KindTotals: map[string]int{
@@ -170,25 +166,34 @@ func topFixes(risks []analyze.Finding, n int) []FindingJSON {
 	sorted := append([]analyze.Finding{}, risks...)
 	analyze.SortFindings(sorted)
 	var picked []analyze.Finding
-	seenRule := map[string]struct{}{}
-	seen := map[string]struct{}{}
+	seenRuleRole := map[string]struct{}{}
+	seenFix := map[string]struct{}{}
 	add := func(f analyze.Finding) bool {
-		key := f.ID + "\x00" + f.Subject()
-		if _, ok := seen[key]; ok {
+		role := f.Role
+		if role == "" {
+			role = f.Subject()
+		}
+		key := f.ID + "\x00" + role
+		if _, ok := seenRuleRole[key]; ok {
 			return false
 		}
-		seen[key] = struct{}{}
+		seenRuleRole[key] = struct{}{}
 		picked = append(picked, f)
+		if f.Fix != "" {
+			seenFix[f.Fix] = struct{}{}
+		}
 		return len(picked) >= n
 	}
+	// Prefer distinct fixes first (one per rule+role).
 	for _, f := range sorted {
 		if f.Severity == analyze.SeverityInfo {
 			continue
 		}
-		if _, ok := seenRule[f.ID]; ok {
-			continue
+		if f.Fix != "" {
+			if _, ok := seenFix[f.Fix]; ok {
+				continue
+			}
 		}
-		seenRule[f.ID] = struct{}{}
 		if add(f) {
 			return toFindingJSON(picked)
 		}

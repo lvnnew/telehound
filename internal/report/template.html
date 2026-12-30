@@ -357,6 +357,7 @@
       const n = counts[s] || 0;
       return '<div class="card sev-' + s + (clickRisks ? ' click' : '') + '" data-sev="' + s + '"><div class="num">' + n + '</div><div class="lbl">' + s + '</div></div>';
     }).join('') +
+      '<div class="card click" data-view="orphans"><div class="num">' + (D.hygiene || D.orphans.length) + '</div><div class="lbl">hygiene</div></div>' +
       '<div class="card"><div class="num">' + D.users + '</div><div class="lbl">users</div></div>' +
       '<div class="card"><div class="num">' + D.roles + '</div><div class="lbl">roles</div></div>' +
       '<div class="card"><div class="num">' + D.resources + '</div><div class="lbl">resources</div></div>' +
@@ -399,6 +400,8 @@
         '<div class="panel"><h2>Broadest roles</h2><div class="table-wrap"><table><colgroup><col style="width:34%"><col></colgroup><thead><tr><th>Role</th><th>Access</th></tr></thead><tbody>' + broad + '</tbody></table></div></div>' +
       '</div>';
     el('ov-cards').onclick = (e) => {
+      const hygiene = e.target.closest('[data-view="orphans"]');
+      if (hygiene) { showView('orphans'); return; }
       const c = e.target.closest('[data-sev]');
       if (!c) return;
       state.sev = new Set([c.dataset.sev]);

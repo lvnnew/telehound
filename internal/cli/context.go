@@ -17,6 +17,7 @@ var (
 	flagSnapshot string
 	flagConfig   string
 	flagFormat   string
+	flagWide     bool
 	flagFailOn   string
 	flagNoColor  bool
 	flagVerbose  bool
@@ -26,6 +27,7 @@ func outputOpts() output.Options {
 	return output.Options{
 		Format:  output.Format(flagFormat),
 		NoColor: flagNoColor,
+		Wide:    flagWide,
 	}
 }
 
@@ -85,15 +87,15 @@ func clusterFindings(snap *snapshot.Snapshot, eval *rbac.Evaluator) ([]analyze.F
 	return all, nil
 }
 
-// printSummary always uses cluster-wide risk+orphan findings so cards match across commands.
+// printSummary prints inventory cards plus risk-only severity counts and a Hygiene card.
+// Severity numbers match `risks`; Hygiene is the orphan/hygiene finding count.
 func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, _ []analyze.Finding) {
 	o := outputOpts()
-	all, err := clusterFindings(snap, eval)
-	if err != nil {
-		all = nil
-	}
-	if all == nil {
-		all = []analyze.Finding{}
+	cfg, err := loadRiskConfig()
+	var risks, orphans []analyze.Finding
+	if err == nil {
+		risks = analyze.FindRisks(snap, cfg.Risks, eval)
+		orphans = analyze.FindOrphans(snap, eval)
 	}
 	edges := len(eval.AccessMatrix())
 	output.SummaryCards(
@@ -102,7 +104,8 @@ func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, _ []analyze.Fin
 		len(snap.Roles),
 		resourceCount(snap),
 		edges,
-		output.CountSeverities(all),
+		output.CountSeverities(risks),
+		len(orphans),
 	)
 }
 
