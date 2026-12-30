@@ -52,8 +52,9 @@ func newDemoCmd() *cobra.Command {
 				if before == "" {
 					return fmt.Errorf("demo-before snapshot not found; expected %s", snapshot.DemoBeforePath())
 				}
+				htmlPath := filepath.Join(os.TempDir(), "telehound-demo-diff.html")
 				_, _ = fmt.Fprintf(os.Stdout, "\n═══ demo: diff ═══\n")
-				c := exec.Command(exe, "diff", before, path)
+				c := exec.Command(exe, "diff", before, path, "--html", htmlPath)
 				c.Stdout = os.Stdout
 				c.Stderr = os.Stderr
 				if err := c.Run(); err != nil {

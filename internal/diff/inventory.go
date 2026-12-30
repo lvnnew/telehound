@@ -12,7 +12,7 @@ func diffInventory(oldSnap, newSnap *snapshot.Snapshot, opts Options, logins, ku
 	out = append(out, diffUsers(oldSnap, newSnap, opts)...)
 	out = append(out, diffRolesInv(oldSnap, newSnap, opts, logins, kube, escRes, escVerbs)...)
 	out = append(out, diffResourcesInv(oldSnap, newSnap, opts)...)
-	out = append(out, diffBotsInv(oldSnap, newSnap, opts)...)
+	out = append(out, diffBotsInv(oldSnap, newSnap, opts, logins, kube, escRes, escVerbs)...)
 	return out
 }
 
@@ -96,7 +96,7 @@ func diffRolesInv(oldSnap, newSnap *snapshot.Snapshot, opts Options, logins, kub
 		nr, nOK := newR[name]
 		switch {
 		case !oOK && nOK:
-			privBits := rolePrivilegedBits(nr, logins, kube, escRes, escVerbs)
+			privBits := rolePrivilegedBits(nr, newR, logins, kube, escRes, escVerbs)
 			c := Change{
 				Kind:  KindRoleAdded,
 				Title: fmt.Sprintf("role %s added", name),
@@ -217,9 +217,10 @@ func diffResourcesInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Chang
 	return out
 }
 
-func diffBotsInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
+func diffBotsInv(oldSnap, newSnap *snapshot.Snapshot, opts Options, logins, kube, escRes, escVerbs map[string]struct{}) []Change {
 	oldB := indexBots(oldSnap)
 	newB := indexBots(newSnap)
+	allRoles := mergeRoleIndex(indexRoles(oldSnap), indexRoles(newSnap))
 	var out []Change
 	names := map[string]struct{}{}
 	for n := range oldB {
@@ -236,12 +237,18 @@ func diffBotsInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
 		nb, nOK := newB[name]
 		switch {
 		case !oOK && nOK:
-			out = append(out, Change{
+			c := Change{
 				Kind:  KindBotAdded,
 				Title: fmt.Sprintf("bot %s added (roles: %s)", name, compactList(nb.Roles)),
 				User:  name,
 				Count: 1,
-			})
+			}
+			if bits := botRolesPrivBits(nb.Roles, allRoles, logins, kube, escRes, escVerbs); len(bits) > 0 {
+				c.Privileged = true
+				c.Severity = "critical"
+				c.Title += " [" + strings.Join(bits, ", ") + "]"
+			}
+			out = append(out, c)
 		case oOK && !nOK:
 			out = append(out, Change{
 				Kind:  KindBotRemoved,
@@ -275,6 +282,11 @@ func diffBotsInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
 				User:  name,
 				Count: 1,
 			}
+			if bits := botRolesPrivBits(added, allRoles, logins, kube, escRes, escVerbs); len(bits) > 0 {
+				c.Privileged = true
+				c.Severity = "critical"
+				c.Title += " [" + strings.Join(bits, ", ") + "]"
+			}
 			c.Fields = diffStringSlice("roles", ob.Roles, nb.Roles)
 			if ob.UserName != nb.UserName {
 				c.Fields = append(c.Fields, FieldChange{Path: "user_name", Old: ob.UserName, New: nb.UserName})
@@ -286,4 +298,16 @@ func diffBotsInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
 		}
 	}
 	return out
+}
+
+func botRolesPrivBits(roles []string, allRoles map[string]snapshot.Role, logins, kube, escRes, escVerbs map[string]struct{}) []string {
+	var hits []string
+	for _, rname := range roles {
+		role, ok := allRoles[rname]
+		if !ok {
+			continue
+		}
+		hits = append(hits, rolePrivilegedBits(role, allRoles, logins, kube, escRes, escVerbs)...)
+	}
+	return uniqueStrings(hits)
 }

@@ -12,10 +12,12 @@ All notable changes to telehound are documented in this file.
 - `scan --snapshot-dir DIR [--keep N] [--diff] [--notify …]`: one distroless-safe command (scan → store → diff previous → notify); first run baseline exit 0; atomic `0600` writes, no same-second overwrite; `TELEHOUND_IDENTITY` / `TELEHOUND_PROXY` honored
 - `diff --latest DIR` compares the two newest managed snapshots
 - Findings matched by stable identity; material severity/holder changes as `finding_changed`; header counts disjoint (privileged ≠ access); fold redundant user/resource lines
+- Assigning rules-only admin roles (priv-esc / impersonate / request+review of privileged roles, e.g. `editor`) is a privileged/access gain, not a bare user change; same for bots
 - Cross-version normalize (bot status/name, created_at, role labels); tool-version warn; ignore volatile labels; deny widen / request / impersonate → privileged
-- `--notify telegram,slack,webhook` with secrets from env only; validate creds before work; redact URLs to scheme+host on errors; one channel fail continues others; gating exit kept if notify also fails
+- Snapshot same-second names sort by `(timestamp, numeric suffix)`; next suffix = max+1
+- `--notify telegram,slack,webhook` with secrets from env only; validate webhook URLs up front (no echo); redact URLs/secrets in errors; one channel fail continues others; gating exit kept if notify also fails
 - `--notify-on` / `--notify-empty` / `--dry-run`; `telehound notify test`; webhook JSON schema v1 + optional HMAC; `NO_COLOR` / non-TTY for diff
-- Demo: `examples/demo-before.json` + `telehound demo --diff`; docs: [docs/diff.md](docs/diff.md), [docs/notifications.md](docs/notifications.md)
+- Demo: `examples/demo-before.json` + `telehound demo --diff` (writes HTML); docs: [docs/diff.md](docs/diff.md), [docs/notifications.md](docs/notifications.md)
 
 ### Dormant access
 

@@ -10,6 +10,9 @@ var (
 	urlInText = regexp.MustCompile(`(?i)https?://[^\s"'<>]+`)
 	bearerRe  = regexp.MustCompile(`(?i)(authorization:\s*bearer\s+)\S+`)
 	botPathRe = regexp.MustCompile(`(?i)/bot[^/\s"']+`)
+	// Secrets commonly echoed in webhook/Slack/Telegram error response bodies.
+	jsonSecretRe = regexp.MustCompile(`(?i)("(?:token|secret|password|api_key|apikey|access_token|webhook)"\s*:\s*")[^"]*(")`)
+	formSecretRe = regexp.MustCompile(`(?i)\b(token|secret|password|api_key|access_token)=([^\s&"'<>]+)`)
 )
 
 // ScrubError returns err text with secrets/tokens redacted for safe logging.
@@ -25,6 +28,8 @@ func ScrubError(err error) string {
 func ScrubString(s string) string {
 	s = bearerRe.ReplaceAllString(s, "${1}[REDACTED]")
 	s = botPathRe.ReplaceAllString(s, "/bot[REDACTED]")
+	s = jsonSecretRe.ReplaceAllString(s, "${1}[REDACTED]${2}")
+	s = formSecretRe.ReplaceAllString(s, "${1}=[REDACTED]")
 	s = urlInText.ReplaceAllStringFunc(s, redactURL)
 	return s
 }

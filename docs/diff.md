@@ -59,7 +59,7 @@ telehound scan --snapshot-dir /var/lib/telehound/snapshots --keep 14 \
 
 ### Kubernetes CronJob
 
-Distroless image — **no shell**. One argv list:
+Distroless image — **no shell**. One argv list. Do **not** pass `--fail-on-privileged` here: exit 2 makes Kubernetes retry the Job.
 
 ```yaml
 apiVersion: batch/v1
@@ -68,11 +68,15 @@ metadata:
   name: telehound-diff
 spec:
   schedule: "15 6 * * *"
+  concurrencyPolicy: Forbid
   jobTemplate:
     spec:
+      backoffLimit: 1
       template:
         spec:
-          restartPolicy: OnFailure
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 65532 # nonroot; allow writes to the PVC
           containers:
             - name: telehound
               image: ghcr.io/lvnnew/telehound:latest
@@ -94,7 +98,6 @@ spec:
                 - --diff
                 - --notify=slack
                 - --notify-on=privileged
-                - --fail-on-privileged
               volumeMounts:
                 - name: data
                   mountPath: /data
@@ -110,7 +113,7 @@ spec:
                 secretName: telehound-identity
 ```
 
-Use a tbot-issued identity in the secret (see [auth.md](auth.md)).
+Use a tbot-issued identity in the secret (see [auth.md](auth.md)). Gate in CI with `--fail-on-privileged` (see [ci-gating.md](ci-gating.md)), not in the CronJob.
 
 ## Demo
 

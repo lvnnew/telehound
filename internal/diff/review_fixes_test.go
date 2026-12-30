@@ -203,12 +203,16 @@ func TestBotRoleDetails(t *testing.T) {
 	newSnap := baseSnap()
 	newSnap.Meta.CapturedAt = old.Meta.CapturedAt.Add(time.Hour)
 	newSnap.Bots = []snapshot.Bot{{Name: "ci", Roles: []string{"developer", "sre"}}}
-	res, err := Compare(old, newSnap, Options{})
+	res, err := Compare(old, newSnap, Options{Risks: config.DefaultConfig().Risks})
 	if err != nil {
 		t.Fatal(err)
 	}
 	found := false
 	for _, c := range res.Changes {
+		// Privileged bot role assign surfaces as access_gained (folded from bot_changed).
+		if c.Privileged && c.Role == "sre" && (c.Kind == KindAccessGained || c.Kind == KindBotChanged) {
+			found = true
+		}
 		if c.Kind == KindBotChanged && strings.Contains(c.Title, "roles +sre") {
 			found = true
 		}
@@ -295,5 +299,223 @@ func TestPreviousSnapshot(t *testing.T) {
 	}
 	if !strings.HasSuffix(prev, "20250101-000000.json") {
 		t.Fatalf("prev=%s", prev)
+	}
+}
+
+func TestRulesOnlyAdminRoleAssignIsPrivilegedGain(t *testing.T) {
+	old := baseSnap()
+	newSnap := baseSnap()
+	newSnap.Meta.CapturedAt = old.Meta.CapturedAt.Add(time.Hour)
+	newSnap.Roles = append(newSnap.Roles, snapshot.Role{
+		Name: "ops-admin",
+		Allow: snapshot.RoleConditions{
+			Rules: []snapshot.Rule{
+				{Resources: []string{"role", "user"}, Verbs: []string{"create", "update", "delete"}},
+			},
+		},
+	})
+	old.Roles = append(old.Roles, newSnap.Roles[len(newSnap.Roles)-1]) // role exists in both
+	for i := range newSnap.Users {
+		if newSnap.Users[i].Name == "alice" {
+			newSnap.Users[i].Roles = append(newSnap.Users[i].Roles, "ops-admin")
+		}
+	}
+	res, err := Compare(old, newSnap, Options{Risks: config.DefaultConfig().Risks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, c := range res.Changes {
+		if c.Kind == KindAccessGained && c.Privileged && c.Role == "ops-admin" &&
+			strings.Contains(c.Title, "privilege-escalation") && strings.Contains(c.Title, "alice") {
+			found = true
+		}
+		if c.Kind == KindUserChanged && strings.Contains(c.Title, "ops-admin") {
+			t.Fatalf("expected rules-only assign as access, not bare user change: %s", c.Title)
+		}
+	}
+	if !found {
+		t.Fatalf("expected privileged access gain for ops-admin: %v summary=%+v", titles(res), res.Summary)
+	}
+	if res.Summary.PrivilegedGained < 1 {
+		t.Fatalf("fail-on-privileged would miss this: %+v", res.Summary)
+	}
+}
+
+func TestEditorPresetAssignIsAccessChange(t *testing.T) {
+	old := baseSnap()
+	newSnap := baseSnap()
+	newSnap.Meta.CapturedAt = old.Meta.CapturedAt.Add(time.Hour)
+	editor := snapshot.Role{
+		Name: "editor",
+		Allow: snapshot.RoleConditions{
+			Rules: []snapshot.Rule{
+				{Resources: []string{"*"}, Verbs: []string{"read", "list"}},
+			},
+		},
+	}
+	old.Roles = append(old.Roles, editor)
+	newSnap.Roles = append(newSnap.Roles, editor)
+	for i := range newSnap.Users {
+		if newSnap.Users[i].Name == "alice" {
+			newSnap.Users[i].Roles = append(newSnap.Users[i].Roles, "editor")
+		}
+	}
+	res, err := Compare(old, newSnap, Options{Risks: config.DefaultConfig().Risks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, c := range res.Changes {
+		if c.Cause == CauseRoleAssigned && c.Role == "editor" && strings.Contains(c.Title, "alice") {
+			found = true
+		}
+		if c.Kind == KindUserChanged && strings.Contains(c.Title, "editor") {
+			t.Fatalf("editor assign should not be bare user change: %s", c.Title)
+		}
+	}
+	if !found {
+		t.Fatalf("expected access change for editor assign: %v", titles(res))
+	}
+}
+
+func TestRoleAcquiresPrivEscWhileAssigned(t *testing.T) {
+	old := baseSnap()
+	newSnap := baseSnap()
+	newSnap.Meta.CapturedAt = old.Meta.CapturedAt.Add(time.Hour)
+	for i := range newSnap.Roles {
+		if newSnap.Roles[i].Name == "developer" {
+			newSnap.Roles[i].Allow.Rules = []snapshot.Rule{
+				{Resources: []string{"role"}, Verbs: []string{"create", "update"}},
+			}
+		}
+	}
+	res, err := Compare(old, newSnap, Options{Risks: config.DefaultConfig().Risks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, c := range res.Changes {
+		if c.Kind == KindRoleChanged && c.Privileged && c.Role == "developer" &&
+			strings.Contains(c.Title, "privilege-escalation") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected privileged role_changed for developer: %v", titles(res))
+	}
+}
+
+func TestBotPrivilegedRoleAndHeaderTotals(t *testing.T) {
+	old := baseSnap()
+	old.Bots = []snapshot.Bot{{Name: "ci", Roles: []string{"developer"}}}
+	newSnap := baseSnap()
+	newSnap.Meta.CapturedAt = old.Meta.CapturedAt.Add(time.Hour)
+	newSnap.Bots = []snapshot.Bot{{Name: "ci", Roles: []string{"developer", "sre"}}}
+	res, err := Compare(old, newSnap, Options{Risks: config.DefaultConfig().Risks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	priv := false
+	for _, c := range res.Changes {
+		if c.Privileged && (c.Kind == KindAccessGained || c.Kind == KindBotChanged) &&
+			(strings.Contains(c.Title, "sre") || c.Role == "sre") {
+			priv = true
+		}
+	}
+	if !priv {
+		t.Fatalf("expected privileged bot role gain: %v summary=%+v", titles(res), res.Summary)
+	}
+	if res.Summary.PrivilegedGained < 1 {
+		t.Fatalf("privileged_gained=0: %+v", res.Summary)
+	}
+	line := summaryLine(res.Summary)
+	if line == "no changes" {
+		t.Fatalf("header said no changes while listing %d changes: %v", res.Summary.Total, titles(res))
+	}
+	if res.Summary.Total != len(res.Changes) {
+		t.Fatalf("total %d != listed %d", res.Summary.Total, len(res.Changes))
+	}
+}
+
+func TestBotAddedWithPrivilegedRole(t *testing.T) {
+	old := baseSnap()
+	newSnap := baseSnap()
+	newSnap.Meta.CapturedAt = old.Meta.CapturedAt.Add(time.Hour)
+	newSnap.Bots = []snapshot.Bot{{Name: "deploy", Roles: []string{"sre"}}}
+	res, err := Compare(old, newSnap, Options{Risks: config.DefaultConfig().Risks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Summary.PrivilegedGained < 1 {
+		t.Fatalf("new bot with sre must be privileged: %v %+v", titles(res), res.Summary)
+	}
+}
+
+func TestSnapshotSortSameSecondSuffix(t *testing.T) {
+	dir := t.TempDir()
+	names := []string{
+		"telehound-20250101-120000.json",
+		"telehound-20250101-120000-2.json",
+		"telehound-20250101-120000-10.json",
+		"telehound-20250101-120001.json",
+	}
+	for _, n := range names {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte(`{}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := ListSnapshotFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]string, len(files))
+	for i, p := range files {
+		got[i] = filepath.Base(p)
+	}
+	want := []string{
+		"telehound-20250101-120001.json",
+		"telehound-20250101-120000-10.json",
+		"telehound-20250101-120000-2.json",
+		"telehound-20250101-120000.json",
+	}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("order=%v want %v", got, want)
+	}
+	oldP, newP, err := LatestPair(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(newP) != "telehound-20250101-120001.json" || filepath.Base(oldP) != "telehound-20250101-120000-10.json" {
+		t.Fatalf("latest pair old=%s new=%s", oldP, newP)
+	}
+}
+
+func TestNextSnapshotSeqMaxPlusOne(t *testing.T) {
+	dir := t.TempDir()
+	stamp := "20250101-120000"
+	_ = os.WriteFile(filepath.Join(dir, "telehound-"+stamp+".json"), []byte(`{}`), 0o600)
+	_ = os.WriteFile(filepath.Join(dir, "telehound-"+stamp+"-2.json"), []byte(`{}`), 0o600)
+	_ = os.WriteFile(filepath.Join(dir, "telehound-"+stamp+"-10.json"), []byte(`{}`), 0o600)
+	if got := nextSnapshotSeq(dir, stamp); got != 11 {
+		t.Fatalf("next seq=%d want 11", got)
+	}
+}
+
+func TestTruncateAtWord(t *testing.T) {
+	s := "login root on 8/10 nodes for 3 users (bob, kevin, sam); resources: bastion prod-db"
+	got := truncateAtWord(s, 40)
+	if strings.Contains(got, "reso…") && !strings.HasSuffix(got, "…") {
+		t.Fatalf("bad truncate: %q", got)
+	}
+	if len([]rune(got)) > 40 {
+		t.Fatalf("too long: %q (%d)", got, len([]rune(got)))
+	}
+	if !strings.HasSuffix(got, "…") {
+		t.Fatalf("expected ellipsis: %q", got)
+	}
+	// Should not cut mid-word when a boundary exists.
+	if strings.Contains(got, "resourc…") {
+		t.Fatalf("cut mid-word: %q", got)
 	}
 }

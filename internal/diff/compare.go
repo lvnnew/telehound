@@ -57,6 +57,7 @@ func Compare(oldSnap, newSnap *snapshot.Snapshot, opts Options) (Result, error) 
 	newEdges := buildEdges(newSnap, logins, kube)
 
 	access := diffAccess(oldSnap, newSnap, oldEdges, newEdges, opts, logins, kube)
+	access = enrichAndSynthesizeAssignments(oldSnap, newSnap, access, opts, logins, kube, escRes, escVerbs)
 	inv := diffInventory(oldSnap, newSnap, opts, logins, kube, escRes, escVerbs)
 	inv = dropCoveredInventory(inv, access)
 	findings := diffFindings(oldSnap, newSnap, cfg, opts, accessHasPrivilegedGain(append(append([]Change{}, inv...), access...)))
@@ -84,7 +85,7 @@ func Compare(oldSnap, newSnap *snapshot.Snapshot, opts Options) (Result, error) 
 // dropCoveredInventory removes inventory lines already explained by access groups.
 func dropCoveredInventory(inv, access []Change) []Change {
 	coveredRes := map[string]struct{}{}
-	coveredUsers := map[string]struct{}{} // users whose role assign/remove is shown
+	coveredUsers := map[string]struct{}{} // users/bots whose role assign/remove is shown
 	for _, c := range access {
 		if (c.Cause == CauseResourceAdded || c.Cause == CauseResourceRemoved) && c.Resource != "" {
 			coveredRes[canonicalKind(c.ResourceKind)+"|"+c.Resource] = struct{}{}
@@ -92,6 +93,9 @@ func dropCoveredInventory(inv, access []Change) []Change {
 		if c.Cause == CauseRoleAssigned || c.Cause == CauseRoleRemoved {
 			for _, u := range c.Examples {
 				coveredUsers[u] = struct{}{}
+			}
+			if c.User != "" {
+				coveredUsers[c.User] = struct{}{}
 			}
 		}
 	}
@@ -104,15 +108,21 @@ func dropCoveredInventory(inv, access []Change) []Change {
 				continue
 			}
 		case KindUserAdded:
-			// Fold into role-assignment lines when present: keep user_added only
-			// when --full would need it; default drop if role_assigned covers them.
 			if _, ok := coveredUsers[c.User]; ok {
-				// Keep a compact note only when user has no role assignment shown —
-				// they are covered; skip the redundant user_added line.
 				continue
 			}
 		case KindUserChanged:
-			// Role ± already shown as access role_assigned/removed.
+			if stringsContainsRolesOnly(c.Title) {
+				if _, ok := coveredUsers[c.User]; ok {
+					continue
+				}
+			}
+		case KindBotAdded:
+			// Fold when role assignment already covers the bot (or its user_name).
+			if _, ok := coveredUsers[c.User]; ok && strings.Contains(c.Title, "roles:") {
+				continue
+			}
+		case KindBotChanged:
 			if stringsContainsRolesOnly(c.Title) {
 				if _, ok := coveredUsers[c.User]; ok {
 					continue
@@ -162,7 +172,9 @@ func filterChanges(changes []Change, opts Options) []Change {
 
 func sortChanges(changes []Change) {
 	rank := func(c Change) int {
-		if c.Privileged && (c.Kind == KindAccessGained || c.Kind == KindRoleAdded || c.Kind == KindRoleChanged || c.Kind == KindFindingNew) {
+		if c.Privileged && (c.Kind == KindAccessGained || c.Kind == KindRoleAdded || c.Kind == KindRoleChanged ||
+			c.Kind == KindFindingNew || c.Kind == KindBotAdded || c.Kind == KindBotChanged ||
+			c.Kind == KindUserAdded || c.Kind == KindUserChanged) {
 			return 0
 		}
 		switch c.Kind {
@@ -214,8 +226,16 @@ func summarize(changes []Change) Summary {
 		switch c.Kind {
 		case KindUserAdded:
 			s.UsersAdded++
+			if c.Privileged {
+				s.PrivilegedGained++
+			}
 		case KindUserRemoved:
 			s.UsersRemoved++
+		case KindUserChanged:
+			s.UsersChanged++
+			if c.Privileged {
+				s.PrivilegedGained++
+			}
 		case KindRoleAdded:
 			s.RolesAdded++
 			if c.Privileged {
@@ -229,26 +249,31 @@ func summarize(changes []Change) Summary {
 				s.PrivilegedGained++
 			}
 		case KindResourceAdded:
-			// Only inventory lines that survived dropCoveredInventory (not already an access gain).
 			s.ResourcesAdded++
 		case KindResourceRemoved:
 			s.ResourcesRemoved++
 		case KindBotAdded:
 			s.BotsAdded++
+			if c.Privileged {
+				s.PrivilegedGained++
+			}
 		case KindBotRemoved:
 			s.BotsRemoved++
+		case KindBotChanged:
+			s.BotsChanged++
+			if c.Privileged {
+				s.PrivilegedGained++
+			}
 		case KindAccessGained:
 			if c.Privileged {
 				s.PrivilegedGained++
 			} else {
-				s.AccessGained++ // non-privileged only — privileged counted separately
+				s.AccessGained++
 			}
 		case KindAccessLost:
 			s.AccessLost++
 		case KindFindingNew:
 			s.FindingsNew++
-			// Privileged findings only count when not already covered by access/role gains
-			// (Privileged flag already cleared in that case).
 			if c.Privileged {
 				s.PrivilegedGained++
 			}
