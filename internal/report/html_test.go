@@ -80,7 +80,7 @@ func TestWriteHTMLScaleSize(t *testing.T) {
 		t.Fatalf("%d nodes still display UUID as the primary name", uuidLike)
 	}
 	for _, f := range data.Risks {
-		if strings.Contains(f.Evidence, "012717ff-") {
+		if strings.Contains(f.Evidence, "00000000-") {
 			t.Fatalf("risk evidence still uses node UUID: %s", f.Evidence)
 		}
 	}
