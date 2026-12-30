@@ -2,6 +2,34 @@
 
 All notable changes to telehound are documented in this file.
 
+## [0.2.2] — 2026-12-30
+
+### Polish
+
+- Terminal: `orphans` and text `report` use the same grouped layout as `risks`; default text `report` is summary + risks + orphans (grant tree only with `--full`)
+- Safer truncation (word/list boundaries, `+N more` / `…`); hide zero kind counts and uninformative `matching:` reasons in what-can/who-can
+- Correct singular/plural (`1 user`, `1 resource`) in CLI/TUI/HTML helpers
+- Trees and `--full` prefer hostnames; UUID is fallback/secondary
+- Invalid `--kind` / `--by` / `--rule` / `--format` / `--fail-on` exit non-zero with valid values (kind aliases accepted); flags validated before load
+- Informational messages (e.g. `scan --verbose`) go to stdout; stderr stays for errors/warnings
+- Presets via label `teleport.internal/resource-type=preset` or extended name list; `[preset]` / `unassigned` tags; unassigned presets are not orphan-role
+- Rule-based checks subtract unconditional deny verbs; conditional `where` denies do not cancel findings
+- `dangerous-login` absorbs overlapping login `broad-privileged-grant`; unused-role evidence names the empty selector
+- Bots: `user_name` field (legacy `status` user-name migrated); bot roles evaluated via impersonation for what-can/who-can
+- HTML report header shows **Scanned by** (snapshot tool version) and **Report by** (current binary); one value when they match
+- Top 5 lists at most one row per rule, ordered by severity, skips INFO; multi-finding rules summarize (`5 roles` / `N findings`) and open the filtered Risks view
+- Hash routing: `report.html#risks` (and other views) open that section; nav and cards update the hash; back/forward works
+- Roles page counts principals the role is assigned to, including assignments with no grants
+- Orphans rows keep long role names readable; heatmap labels use more width when space allows
+- Narrow screens (~480px): nav wraps so items are not clipped; theme button shows the current theme
+- TUI finding detail shows **Fix** and tags (`[preset]`, `[unassigned]`)
+- README install example resolves the latest release; flag list matches the CLI (`--wide`, compact, `--full`, …)
+- `docs/risk-rules.md` aligned with current rule behavior
+- HTML/TUI include bot impersonation grants (risk matrix stays assigned-only); who-can marks only bot principals
+- CLI tables show `[unassigned]`; dangerous-login evidence leads with `N/M` coverage; what-can/who-can examples fit terminal width
+- Bump `charlievieth/strcase` to v0.0.6 for Go 1.27 Unicode 17
+- Demo and scale fixtures use generic names
+
 ## [0.2.1] — 2026-12-30
 
 ### Bug Fixes

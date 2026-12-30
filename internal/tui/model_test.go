@@ -1,10 +1,12 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/lvnnew/telehound/internal/analyze"
 	"github.com/lvnnew/telehound/internal/config"
 	"github.com/lvnnew/telehound/internal/rbac"
 	"github.com/lvnnew/telehound/internal/snapshot"
@@ -47,5 +49,27 @@ func TestUpdateQuit(t *testing.T) {
 	m2 := next.(Model)
 	if !m2.quitting {
 		t.Fatal("expected quitting after q")
+	}
+}
+
+func TestRenderFindingDetailFixAndTags(t *testing.T) {
+	f := analyze.Finding{
+		ID:              "shadowed-roles",
+		Severity:        analyze.SeverityMedium,
+		Title:           "Shadowed role",
+		Role:            "access",
+		EvidenceSummary: "role access is redundant",
+		Fix:             "remove the redundant role from users who already hold the covering role",
+		Tags:            []string{"preset", "unassigned"},
+	}
+	got := renderFindingDetail(&f)
+	for _, want := range []string{
+		"Fix: remove the redundant role from users who already hold the covering role",
+		"[preset]",
+		"[unassigned]",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("detail missing %q:\n%s", want, got)
+		}
 	}
 }

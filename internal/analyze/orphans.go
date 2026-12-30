@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -39,23 +40,29 @@ func FindOrphans(snap *snapshot.Snapshot, eval *rbac.Evaluator) []Finding {
 	}
 
 	assigned := rolesAssigned(snap)
+	requestable := rolesRequestable(snap)
 	bots := indexBots(snap)
 	var out []Finding
 	for _, role := range snap.Roles {
-		if !assigned[role.Name] {
+		inUse := assigned[role.Name] || requestable[role.Name]
+		if !inUse {
+			// Unassigned Teleport presets are cluster defaults, not orphans.
+			if IsPresetRole(role) {
+				continue
+			}
 			out = append(out, Finding{
 				ID:              RuleOrphanRole,
 				Severity:        SeverityLow,
 				Title:           "Orphan role",
 				Description:     "Role is not assigned to any user, bot, or GitHub team mapping.",
 				Role:            role.Name,
-				Tags:            tagsForRole(role.Name),
+				Tags:            tagsForRole(role),
 				EvidenceSummary: "role is not assigned to any principal",
 				Fix:             fixFor(RuleOrphanRole),
 			})
 			continue
 		}
-		if IsTeleportPreset(role.Name) {
+		if IsPresetRole(role) {
 			continue
 		}
 		if _, isBot := botInfoForRole(role, bots); isBot {
@@ -70,17 +77,17 @@ func FindOrphans(snap *snapshot.Snapshot, eval *rbac.Evaluator) []Finding {
 			continue
 		}
 		if !roleMatchesAnyResource(role, snap) {
-			summary := fmt.Sprintf("role %s has label selectors that match zero resources", role.Name)
+			summary := unusedRoleSelectorSummary(role)
 			out = append(out, Finding{
 				ID:              RuleUnusedRole,
 				Severity:        SeverityMedium,
 				Title:           "Unused role",
 				Description:     "Role is assigned but its allow labels do not match any resource in the snapshot.",
 				Role:            role.Name,
-				Tags:            tagsForRole(role.Name),
+				Tags:            tagsForRole(role),
 				EvidenceSummary: summary,
 				Fix:             fixFor(RuleUnusedRole),
-				Evidence:        map[string]string{"summary": summary},
+				Evidence:        map[string]string{"summary": summary, "selector": summary},
 			})
 		}
 	}
@@ -103,6 +110,9 @@ func FindOrphans(snap *snapshot.Snapshot, eval *rbac.Evaluator) []Finding {
 	}
 
 	for _, b := range snap.Bots {
+		// Live Teleport BotStatus has no lifecycle/status field. Stale-bot uses
+		// Expires when the snapshot recorded metadata.expires (or a fixture),
+		// and Status only when a snapshot stored a real lifecycle value.
 		if b.Expires != nil && b.Expires.Before(now) {
 			summary := fmt.Sprintf("bot expired at %s", b.Expires.Format(time.RFC3339))
 			out = append(out, Finding{
@@ -186,6 +196,65 @@ func rolesAssigned(snap *snapshot.Snapshot) map[string]bool {
 		}
 	}
 	return m
+}
+
+func rolesRequestable(snap *snapshot.Snapshot) map[string]bool {
+	m := make(map[string]bool)
+	if snap == nil {
+		return m
+	}
+	for _, role := range snap.Roles {
+		for _, r := range collectRequestRoles(role.Allow.Request) {
+			if r != "" && r != "*" {
+				m[r] = true
+			}
+		}
+	}
+	return m
+}
+
+func unusedRoleSelectorSummary(role snapshot.Role) string {
+	type part struct {
+		kind string
+		sel  map[string][]string
+	}
+	parts := []part{
+		{"nodes", role.Allow.NodeLabels},
+		{"kube clusters", role.Allow.KubernetesLabels},
+		{"databases", role.Allow.DatabaseLabels},
+		{"apps", role.Allow.AppLabels},
+		{"desktops", role.Allow.WindowsDesktopLabels},
+	}
+	var bits []string
+	for _, p := range parts {
+		if len(p.sel) == 0 {
+			continue
+		}
+		bits = append(bits, fmt.Sprintf("no %s match %s", p.kind, formatLabelSelector(p.sel)))
+	}
+	if len(bits) == 0 {
+		return fmt.Sprintf("role %s has label selectors that match zero resources", role.Name)
+	}
+	return strings.Join(bits, "; ")
+}
+
+func formatLabelSelector(sel map[string][]string) string {
+	keys := make([]string, 0, len(sel))
+	for k := range sel {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var parts []string
+	for _, k := range keys {
+		vals := append([]string(nil), sel[k]...)
+		sort.Strings(vals)
+		if len(vals) == 0 {
+			parts = append(parts, k+"=")
+			continue
+		}
+		parts = append(parts, k+"="+strings.Join(vals, "|"))
+	}
+	return strings.Join(parts, ", ")
 }
 
 func roleHasResourceSelectors(role snapshot.Role) bool {

@@ -218,24 +218,48 @@ func FindingRow(f analyze.Finding, color bool, sevCol bool) []string {
 	} else {
 		sev = strings.ToUpper(sev)
 	}
+	return []string{sev, f.ID, f.Title, findingSubjectTags(f), f.DisplayEvidence(), f.Fix}
+}
+
+func findingSubjectTags(f analyze.Finding) string {
 	subj := f.Subject()
+	var tags []string
 	if f.HasTag(analyze.TagPreset) {
-		subj += " [preset]"
-	} else if f.HasTag(analyze.TagBot) {
-		subj += " [bot]"
+		tags = append(tags, "preset")
 	}
-	return []string{sev, f.ID, f.Title, subj, f.DisplayEvidence(), f.Fix}
+	if f.HasTag(analyze.TagUnassigned) {
+		tags = append(tags, "unassigned")
+	}
+	if f.HasTag(analyze.TagBot) {
+		tags = append(tags, "bot")
+	}
+	for _, t := range tags {
+		subj += " [" + t + "]"
+	}
+	return subj
+}
+
+// compactEvidence drops the role name that the Subject column already shows.
+func compactEvidence(f analyze.Finding) string {
+	ev := f.DisplayEvidence()
+	subj := f.Subject()
+	if subj == "" {
+		return ev
+	}
+	for _, prefix := range []string{"role " + subj + ": ", "role " + subj + " "} {
+		if rest, ok := strings.CutPrefix(ev, prefix); ok {
+			return strings.TrimPrefix(rest, "is ")
+		}
+	}
+	if strings.HasPrefix(ev, subj+" gives ") {
+		return strings.TrimPrefix(ev, subj+" ")
+	}
+	return ev
 }
 
 // FindingRowCompact builds Subject | Evidence cells for grouped risk tables.
 func FindingRowCompact(f analyze.Finding) []string {
-	subj := f.Subject()
-	if f.HasTag(analyze.TagPreset) {
-		subj += " [preset]"
-	} else if f.HasTag(analyze.TagBot) {
-		subj += " [bot]"
-	}
-	return []string{subj, f.DisplayEvidence()}
+	return []string{findingSubjectTags(f), compactEvidence(f)}
 }
 
 // GrantRow builds cells for an access grant.

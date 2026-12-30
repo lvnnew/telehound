@@ -8,7 +8,7 @@ Open-source access audit for Teleport Community Edition — who can access what,
 [![Release](https://img.shields.io/github/v/release/lvnnew/telehound)](https://github.com/lvnnew/telehound/releases)
 [![Site](https://img.shields.io/badge/site-lvnnew.github.io-2dd4bf)](https://lvnnew.github.io/telehound/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Go](https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go)](https://go.dev/)
+[![Go](https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go)](https://go.dev/)
 
 ![Demo](assets/demo.gif)
 
@@ -18,8 +18,8 @@ Open-source access audit for Teleport Community Edition — who can access what,
 # Go
 go install github.com/lvnnew/telehound/cmd/telehound@latest
 
-# Binary (Linux amd64 example — set VERSION)
-VERSION=0.1.0
+# Binary (Linux amd64) — VERSION resolves the latest GitHub release
+VERSION=$(curl -sL -o /dev/null -w '%{url_effective}' https://github.com/lvnnew/telehound/releases/latest | sed 's#.*/v##')
 curl -sL "https://github.com/lvnnew/telehound/releases/download/v${VERSION}/telehound_${VERSION}_linux_amd64.tar.gz" | tar xz
 ./telehound version
 
@@ -62,7 +62,9 @@ Auth & role YAML: [docs/auth.md](docs/auth.md) · [deploy/telehound-reader.yaml]
 | `demo` | Showcase; `--ui` opens the explorer |
 | `version` | Print version, commit, and build date |
 
-Flags: `--snapshot/-s`, `--config/-c`, `--format auto\|tree\|table\|json\|csv\|markdown`, `--fail-on`, `--no-color` / `NO_COLOR`.
+Persistent flags: `--snapshot/-s`, `--config/-c`, `--format auto|compact|tree|table|json|csv|markdown`, `--fail-on`, `--wide`, `--no-color` / `NO_COLOR`, `--verbose/-v`.
+
+Command flags: `who-can` / `what-can` — `--full`, `--kind`, `--match`, `--by` (`who-can` also `--login`); `risks` — `--summary`, `--rule`, `--subject`; `report` — `--html` / `-o`; `demo` / `ui` as above. `who-can` and `what-can` default to compact summaries.
 
 ## Docs
 

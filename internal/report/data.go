@@ -10,6 +10,7 @@ import (
 	"github.com/lvnnew/telehound/internal/output"
 	"github.com/lvnnew/telehound/internal/rbac"
 	"github.com/lvnnew/telehound/internal/snapshot"
+	"github.com/lvnnew/telehound/internal/version"
 )
 
 // ReportData is the HTML dashboard payload (embedded once as JSON).
@@ -20,6 +21,7 @@ type ReportData struct {
 	TeleportVersion string         `json:"teleport,omitempty"`
 	CapturedAt      string         `json:"capturedAt"`
 	ToolVersion     string         `json:"tool,omitempty"`
+	ReportVersion   string         `json:"reportBy,omitempty"`
 	Users           int            `json:"users"`
 	Roles           int            `json:"roles"`
 	Resources       int            `json:"resources"`
@@ -33,9 +35,12 @@ type ReportData struct {
 	Broadest        []BroadestJSON `json:"broadest"`
 	Charts          ChartJSON      `json:"charts"`
 	UserNames       []string       `json:"userNames"`
+	UserIsBot       []bool         `json:"userIsBot,omitempty"`
 	UserRoles       [][]int        `json:"userRoles"`
 	RoleNames       []string       `json:"roleNames"`
 	RolePreset      []bool         `json:"rolePreset"`
+	RoleAssigned    []int          `json:"roleAssigned"`
+	RoleMembers     [][]string     `json:"roleMembers"`
 	ResKind         []string       `json:"resKind"`
 	ResName         []string       `json:"resName"`
 	ResID           []string       `json:"resId,omitempty"`
@@ -105,6 +110,7 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 		TeleportVersion: snap.Meta.TeleportVersion,
 		CapturedAt:      formatTime(snap.Meta.CapturedAt),
 		ToolVersion:     snap.Meta.ToolVersion,
+		ReportVersion:   version.String(),
 		Users:           len(snap.Users),
 		Roles:           len(snap.Roles),
 		Resources:       resCount,
@@ -124,9 +130,12 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	}
 
 	data.TopFixes = topFixes(risks, 5)
-	data.Broadest = broadestJSON(snap, grants, risks)
+	// Broadest ranking stays on assigned roles only (no bot-impersonation noise).
+	assigned := (&rbac.Evaluator{Snap: snap}).AccessMatrix()
+	data.Broadest = broadestJSON(snap, assigned, risks)
 	data.Charts = buildCharts(snap, grants, risks)
 	packGraph(&data, snap, grants)
+	packRoleAssignments(&data, snap)
 	rewriteFindings(&data, snap)
 	return data
 }
@@ -163,50 +172,115 @@ func toFindingJSON(in []analyze.Finding) []FindingJSON {
 }
 
 func topFixes(risks []analyze.Finding, n int) []FindingJSON {
-	sorted := append([]analyze.Finding{}, risks...)
-	analyze.SortFindings(sorted)
-	var picked []analyze.Finding
-	seenRuleRole := map[string]struct{}{}
-	seenFix := map[string]struct{}{}
-	add := func(f analyze.Finding) bool {
-		role := f.Role
-		if role == "" {
-			role = f.Subject()
-		}
-		key := f.ID + "\x00" + role
-		if _, ok := seenRuleRole[key]; ok {
-			return false
-		}
-		seenRuleRole[key] = struct{}{}
-		picked = append(picked, f)
-		if f.Fix != "" {
-			seenFix[f.Fix] = struct{}{}
-		}
-		return len(picked) >= n
+	type group struct {
+		id       string
+		sev      analyze.Severity
+		title    string
+		fix      string
+		findings []analyze.Finding
+		roles    map[string]struct{}
+		users    map[string]struct{}
 	}
-	// Prefer distinct fixes first (one per rule+role).
-	for _, f := range sorted {
+	byRule := map[string]*group{}
+	var order []string
+	for _, f := range risks {
 		if f.Severity == analyze.SeverityInfo {
 			continue
 		}
-		if f.Fix != "" {
-			if _, ok := seenFix[f.Fix]; ok {
-				continue
+		g, ok := byRule[f.ID]
+		if !ok {
+			g = &group{
+				id: f.ID, sev: f.Severity, title: f.Title, fix: f.Fix,
+				roles: map[string]struct{}{}, users: map[string]struct{}{},
 			}
+			byRule[f.ID] = g
+			order = append(order, f.ID)
 		}
-		if add(f) {
-			return toFindingJSON(picked)
+		g.findings = append(g.findings, f)
+		if severityLess(f.Severity, g.sev) {
+			g.sev = f.Severity
+		}
+		if g.fix == "" {
+			g.fix = f.Fix
+		}
+		if f.Role != "" {
+			g.roles[f.Role] = struct{}{}
+		}
+		if f.User != "" {
+			g.users[f.User] = struct{}{}
 		}
 	}
-	for _, f := range sorted {
-		if f.Severity == analyze.SeverityInfo {
-			continue
+	sort.SliceStable(order, func(i, j int) bool {
+		a, b := byRule[order[i]], byRule[order[j]]
+		if a.sev != b.sev {
+			return severityLess(a.sev, b.sev)
 		}
-		if add(f) {
-			break
+		if len(a.findings) != len(b.findings) {
+			return len(a.findings) > len(b.findings)
+		}
+		return a.id < b.id
+	})
+	if n > 0 && len(order) > n {
+		order = order[:n]
+	}
+	out := make([]FindingJSON, 0, len(order))
+	for _, id := range order {
+		g := byRule[id]
+		subject := topFixSubject(g.findings, g.roles, g.users)
+		item := FindingJSON{
+			ID:       g.id,
+			Severity: string(g.sev),
+			Title:    g.title,
+			Subject:  subject,
+			Fix:      g.fix,
+			Count:    len(g.findings),
+		}
+		if len(g.findings) == 1 {
+			item.Role = g.findings[0].Role
+			item.User = g.findings[0].User
+			item.Evidence = g.findings[0].EvidenceSummary
+			if item.Evidence == "" {
+				item.Evidence = formatEvidence(g.findings[0].Evidence)
+			}
+			item.Tags = append([]string(nil), g.findings[0].Tags...)
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+func severityLess(a, b analyze.Severity) bool {
+	rank := map[analyze.Severity]int{
+		analyze.SeverityCritical: 0,
+		analyze.SeverityHigh:     1,
+		analyze.SeverityMedium:   2,
+		analyze.SeverityLow:      3,
+		analyze.SeverityInfo:     4,
+	}
+	return rank[a] < rank[b]
+}
+
+func topFixSubject(findings []analyze.Finding, roles, users map[string]struct{}) string {
+	if len(findings) == 1 {
+		return findings[0].Subject()
+	}
+	if len(roles) > 1 && len(users) == 0 {
+		return output.Plural(len(roles), "role", "roles")
+	}
+	if len(users) > 1 && len(roles) == 0 {
+		return output.Plural(len(users), "user", "users")
+	}
+	if len(roles) == 1 && len(users) == 0 {
+		for r := range roles {
+			return r
 		}
 	}
-	return toFindingJSON(picked)
+	if len(users) == 1 && len(roles) == 0 {
+		for u := range users {
+			return u
+		}
+	}
+	return output.Plural(len(findings), "finding", "findings")
 }
 
 func broadestJSON(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.Finding) []BroadestJSON {
@@ -236,7 +310,7 @@ func broadestJSON(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.
 
 func formatBroadestSummary(role string, users, resources int, priv []string) string {
 	if len(priv) == 0 {
-		return fmt.Sprintf("%s: %d resources, %d users", role, resources, users)
+		return fmt.Sprintf("%s: %s, %s", role, output.Plural(resources, "resource", "resources"), output.Plural(users, "user", "users"))
 	}
 	var parts []string
 	for _, s := range priv {
@@ -246,11 +320,7 @@ func formatBroadestSummary(role string, users, resources int, priv []string) str
 		}
 		parts = append(parts, s)
 	}
-	userWord := "users"
-	if users == 1 {
-		userWord = "user"
-	}
-	return fmt.Sprintf("%s: %s, %d %s", role, strings.Join(parts, ", "), users, userWord)
+	return fmt.Sprintf("%s: %s, %s", role, strings.Join(parts, ", "), output.Plural(users, "user", "users"))
 }
 
 func buildCharts(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.Finding) ChartJSON {
@@ -328,9 +398,26 @@ func grantPrivileged(g rbac.Grant) bool {
 
 func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 	userIdx := map[string]int{}
-	for i, u := range snap.Users {
-		userIdx[u.Name] = i
+	for _, u := range snap.Users {
+		userIdx[u.Name] = len(data.UserNames)
 		data.UserNames = append(data.UserNames, u.Name)
+		data.UserIsBot = append(data.UserIsBot, u.Bot)
+	}
+	// Bot principals that are not already listed as users (Machine ID access).
+	for _, b := range snap.Bots {
+		principal := b.PrincipalName()
+		if principal == "" {
+			continue
+		}
+		if _, ok := userIdx[principal]; ok {
+			continue
+		}
+		if _, ok := userIdx[b.Name]; ok {
+			continue
+		}
+		userIdx[principal] = len(data.UserNames)
+		data.UserNames = append(data.UserNames, principal)
+		data.UserIsBot = append(data.UserIsBot, true)
 	}
 	roleIdx := map[string]int{}
 	for _, r := range snap.Roles {
@@ -339,13 +426,28 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 		}
 		roleIdx[r.Name] = len(data.RoleNames)
 		data.RoleNames = append(data.RoleNames, r.Name)
-		data.RolePreset = append(data.RolePreset, analyze.IsTeleportPreset(r.Name))
+		data.RolePreset = append(data.RolePreset, analyze.IsPresetRole(r))
 	}
-	data.UserRoles = make([][]int, len(snap.Users))
+	data.UserRoles = make([][]int, len(data.UserNames))
 	for i, u := range snap.Users {
 		for _, rn := range u.Roles {
 			if id, ok := roleIdx[rn]; ok {
 				data.UserRoles[i] = append(data.UserRoles[i], id)
+			}
+		}
+	}
+	for _, b := range snap.Bots {
+		principal := b.PrincipalName()
+		ui, ok := userIdx[principal]
+		if !ok {
+			ui, ok = userIdx[b.Name]
+		}
+		if !ok {
+			continue
+		}
+		for _, rn := range b.Roles {
+			if id, ok := roleIdx[rn]; ok {
+				data.UserRoles[ui] = appendUniqueInt(data.UserRoles[ui], id)
 			}
 		}
 	}
@@ -396,6 +498,76 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 	}
 }
 
+func packRoleAssignments(data *ReportData, snap *snapshot.Snapshot) {
+	roleIdx := map[string]int{}
+	for i, name := range data.RoleNames {
+		roleIdx[name] = i
+	}
+	members := make([]map[string]struct{}, len(data.RoleNames))
+	for i := range members {
+		members[i] = map[string]struct{}{}
+	}
+	add := func(role, principal string) {
+		id, ok := roleIdx[role]
+		if !ok || principal == "" {
+			return
+		}
+		members[id][principal] = struct{}{}
+	}
+	userNames := map[string]struct{}{}
+	for _, u := range snap.Users {
+		userNames[u.Name] = struct{}{}
+		for _, role := range u.Roles {
+			add(role, u.Name)
+		}
+	}
+	for _, b := range snap.Bots {
+		if _, ok := userNames[b.Name]; ok {
+			continue
+		}
+		for _, role := range b.Roles {
+			add(role, b.Name)
+		}
+	}
+	for _, gh := range snap.GitHubConnectors {
+		for _, tm := range gh.TeamsToRoles {
+			principal := tm.Team
+			if tm.Organization != "" && tm.Team != "" {
+				principal = tm.Organization + "/" + tm.Team
+			}
+			if principal == "" {
+				principal = gh.Name
+			}
+			for _, role := range tm.Roles {
+				add(role, principal)
+			}
+		}
+	}
+	for _, tok := range snap.Tokens {
+		principal := tok.BotName
+		if principal == "" {
+			principal = tok.Name
+		}
+		if _, ok := userNames[principal]; ok {
+			continue
+		}
+		for _, role := range tok.Roles {
+			add(role, principal)
+		}
+	}
+	data.RoleAssigned = make([]int, len(data.RoleNames))
+	data.RoleMembers = make([][]string, len(data.RoleNames))
+	for i := range data.RoleNames {
+		names := make([]string, 0, len(members[i]))
+		for name := range members[i] {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		data.RoleMembers[i] = names
+		data.RoleAssigned[i] = len(names)
+	}
+}
+
 func grantAccessString(g rbac.Grant) string {
 	var parts []string
 	if len(g.Logins) > 0 {
@@ -410,6 +582,9 @@ func grantAccessString(g rbac.Grant) string {
 	if len(g.DatabaseUsers) > 0 {
 		parts = append(parts, "db_users: "+joinComma(g.DatabaseUsers))
 	}
+	if strings.Contains(g.Via, "via bot impersonation") {
+		parts = append(parts, "via bot impersonation")
+	}
 	if len(parts) == 0 {
 		return "allowed"
 	}
@@ -418,6 +593,15 @@ func grantAccessString(g rbac.Grant) string {
 		out += "; " + p
 	}
 	return out
+}
+
+func appendUniqueInt(xs []int, v int) []int {
+	for _, x := range xs {
+		if x == v {
+			return xs
+		}
+	}
+	return append(xs, v)
 }
 
 func rewriteFindings(data *ReportData, snap *snapshot.Snapshot) {

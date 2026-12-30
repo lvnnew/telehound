@@ -341,6 +341,15 @@ func TestNoiseFixtureAggregationAndFP(t *testing.T) {
 	if tf == nil || !tf.HasTag(TagPreset) {
 		t.Fatalf("terraform-provider priv-escalation preset missing: %+v", tf)
 	}
+	if tf.Severity != SeverityInfo || !tf.HasTag(TagUnassigned) {
+		t.Fatalf("unassigned terraform-provider should be info+unassigned: sev=%s tags=%v", tf.Severity, tf.Tags)
+	}
+
+	for _, f := range findings {
+		if f.ID == RuleBroadPrivilegedGrant && (f.ResourceKind == "node" || f.ResourceKind == "windows_desktop") {
+			t.Fatalf("node/desktop BPG should fold into dangerous-login: %+v", f)
+		}
+	}
 }
 
 func TestNoiseFixtureGolden(t *testing.T) {
