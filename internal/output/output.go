@@ -208,6 +208,7 @@ func padRight(s string, width int) string {
 }
 
 // FindingRow builds display cells for a finding (plain text severity for CSV/MD).
+// Columns: severity, id, title, subject, evidence, fix.
 func FindingRow(f analyze.Finding, color bool, sevCol bool) []string {
 	sev := string(f.Severity)
 	if sevCol && color {
@@ -215,14 +216,24 @@ func FindingRow(f analyze.Finding, color bool, sevCol bool) []string {
 	} else {
 		sev = strings.ToUpper(sev)
 	}
-	subj := f.User
-	if subj == "" {
-		subj = f.Role
+	subj := f.Subject()
+	if f.HasTag(analyze.TagPreset) {
+		subj += " [preset]"
+	} else if f.HasTag(analyze.TagBot) {
+		subj += " [bot]"
 	}
-	if subj == "" {
-		subj = f.Resource
+	return []string{sev, f.ID, f.Title, subj, f.DisplayEvidence(), f.Fix}
+}
+
+// FindingRowCompact builds Subject | Evidence cells for grouped risk tables.
+func FindingRowCompact(f analyze.Finding) []string {
+	subj := f.Subject()
+	if f.HasTag(analyze.TagPreset) {
+		subj += " [preset]"
+	} else if f.HasTag(analyze.TagBot) {
+		subj += " [bot]"
 	}
-	return []string{sev, f.ID, f.Title, subj, f.Description}
+	return []string{subj, f.DisplayEvidence()}
 }
 
 // GrantRow builds cells for an access grant.

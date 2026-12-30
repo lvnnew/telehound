@@ -53,6 +53,7 @@ func convertRole(r types.Role) snapshot.Role {
 	return snapshot.Role{
 		Name:    r.GetName(),
 		Version: r.GetVersion(),
+		Labels:  stringifyLabels(r.GetStaticLabels()),
 		Allow:   allow,
 		Deny:    deny,
 		Options: snapshot.RoleOptions{
