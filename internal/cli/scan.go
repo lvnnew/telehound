@@ -9,6 +9,7 @@ import (
 
 	thclient "github.com/lvnnew/telehound/internal/client"
 	"github.com/lvnnew/telehound/internal/collector"
+	"github.com/lvnnew/telehound/internal/output"
 	"github.com/lvnnew/telehound/internal/version"
 )
 
@@ -66,7 +67,8 @@ func newScanCmd() *cobra.Command {
 				return fmt.Errorf("write snapshot: %w", err)
 			}
 			if flagVerbose {
-				_, _ = fmt.Fprintf(os.Stderr, "wrote snapshot to %s (%d users, %d roles)\n", outPath, len(snap.Users), len(snap.Roles))
+				_, _ = fmt.Fprintf(os.Stdout, "wrote snapshot to %s (%s, %s)\n", outPath,
+					output.Plural(len(snap.Users), "user", "users"), output.Plural(len(snap.Roles), "role", "roles"))
 			} else {
 				_, _ = fmt.Fprintf(os.Stdout, "wrote %s\n", outPath)
 			}

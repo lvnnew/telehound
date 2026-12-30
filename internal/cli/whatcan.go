@@ -17,11 +17,25 @@ func newWhatCanCmd() *cobra.Command {
 		Use:   "what-can USER",
 		Short: "List resources a user can access",
 		Args:  cobra.ExactArgs(1),
+		Long: `Prints a compact per-role summary. --full prints the grant tree instead.
+Nodes and desktops are shown by hostname; the UUID is used when there is no hostname
+and, with --full, is also shown in parentheses.`,
 		Example: `  telehound what-can alice --snapshot examples/demo.json
   telehound what-can bob --snapshot examples/demo.json --full
   telehound what-can bob --snapshot examples/demo.json --kind node --match 'prod-*'
   telehound what-can bob --snapshot examples/demo.json --format json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			kind, err := parseKind(flagKind)
+			if err != nil {
+				return err
+			}
+			by, err := parseBy(flagBy, "role", "resource")
+			if err != nil {
+				return err
+			}
+			if err := validateMatch(flagMatch); err != nil {
+				return err
+			}
 			snap, err := loadSnapshot(true)
 			if err != nil {
 				return err
@@ -32,22 +46,19 @@ func newWhatCanCmd() *cobra.Command {
 				return fmt.Errorf("user %q not found in snapshot", user)
 			}
 			grants := eval.WhatCan(user)
-			kind := normalizeKind(flagKind)
-			if flagKind != "" {
-				grants = filterGrantsByKind(grants, kind)
-			}
+			grants = filterGrantsByKind(grants, kind)
 			findings, err := clusterFindings(snap, eval)
 			if err != nil {
 				return err
 			}
 			printSummary(snap, eval, findings)
-			if err := emitWhatCan(snap, grants, fmt.Sprintf("What %s can access", user), flagFull, flagKind, flagMatch, flagBy); err != nil {
+			if err := emitWhatCan(snap, grants, fmt.Sprintf("What %s can access", user), flagFull, string(kind), flagMatch, by); err != nil {
 				return err
 			}
 			return checkFailOn(findings)
 		},
 	}
-	cmd.Flags().BoolVar(&flagFull, "full", false, "show the full grant tree (UUIDs kept)")
+	cmd.Flags().BoolVar(&flagFull, "full", false, "show the full grant tree (hostnames, UUIDs in parentheses)")
 	cmd.Flags().StringVar(&flagKind, "kind", "", "filter by resource kind: node|kube|app|db|desktop")
 	cmd.Flags().StringVar(&flagMatch, "match", "", "filter resources by substring or glob")
 	cmd.Flags().StringVar(&flagBy, "by", "role", "group compact output by role or resource")
