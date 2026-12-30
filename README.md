@@ -27,6 +27,8 @@ curl -sL "https://github.com/lvnnew/telehound/releases/download/v${VERSION}/tele
 docker run --rm ghcr.io/lvnnew/telehound:latest demo
 ```
 
+Windows: prefer a terminal (PowerShell / cmd). Double-clicking `telehound.exe` in Explorer shows a short guide and can open the interactive demo.
+
 ## Quickstart
 
 ```bash
