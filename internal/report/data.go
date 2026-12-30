@@ -10,6 +10,7 @@ import (
 	"github.com/lvnnew/telehound/internal/output"
 	"github.com/lvnnew/telehound/internal/rbac"
 	"github.com/lvnnew/telehound/internal/snapshot"
+	"github.com/lvnnew/telehound/internal/version"
 )
 
 // ReportData is the HTML dashboard payload (embedded once as JSON).
@@ -20,6 +21,7 @@ type ReportData struct {
 	TeleportVersion string         `json:"teleport,omitempty"`
 	CapturedAt      string         `json:"capturedAt"`
 	ToolVersion     string         `json:"tool,omitempty"`
+	ReportVersion   string         `json:"reportBy,omitempty"`
 	Users           int            `json:"users"`
 	Roles           int            `json:"roles"`
 	Resources       int            `json:"resources"`
@@ -36,6 +38,8 @@ type ReportData struct {
 	UserRoles       [][]int        `json:"userRoles"`
 	RoleNames       []string       `json:"roleNames"`
 	RolePreset      []bool         `json:"rolePreset"`
+	RoleAssigned    []int          `json:"roleAssigned"`
+	RoleMembers     [][]string     `json:"roleMembers"`
 	ResKind         []string       `json:"resKind"`
 	ResName         []string       `json:"resName"`
 	ResID           []string       `json:"resId,omitempty"`
@@ -105,6 +109,7 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 		TeleportVersion: snap.Meta.TeleportVersion,
 		CapturedAt:      formatTime(snap.Meta.CapturedAt),
 		ToolVersion:     snap.Meta.ToolVersion,
+		ReportVersion:   version.String(),
 		Users:           len(snap.Users),
 		Roles:           len(snap.Roles),
 		Resources:       resCount,
@@ -127,6 +132,7 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	data.Broadest = broadestJSON(snap, grants, risks)
 	data.Charts = buildCharts(snap, grants, risks)
 	packGraph(&data, snap, grants)
+	packRoleAssignments(&data, snap)
 	rewriteFindings(&data, snap)
 	return data
 }
@@ -163,50 +169,115 @@ func toFindingJSON(in []analyze.Finding) []FindingJSON {
 }
 
 func topFixes(risks []analyze.Finding, n int) []FindingJSON {
-	sorted := append([]analyze.Finding{}, risks...)
-	analyze.SortFindings(sorted)
-	var picked []analyze.Finding
-	seenRuleRole := map[string]struct{}{}
-	seenFix := map[string]struct{}{}
-	add := func(f analyze.Finding) bool {
-		role := f.Role
-		if role == "" {
-			role = f.Subject()
-		}
-		key := f.ID + "\x00" + role
-		if _, ok := seenRuleRole[key]; ok {
-			return false
-		}
-		seenRuleRole[key] = struct{}{}
-		picked = append(picked, f)
-		if f.Fix != "" {
-			seenFix[f.Fix] = struct{}{}
-		}
-		return len(picked) >= n
+	type group struct {
+		id       string
+		sev      analyze.Severity
+		title    string
+		fix      string
+		findings []analyze.Finding
+		roles    map[string]struct{}
+		users    map[string]struct{}
 	}
-	// Prefer distinct fixes first (one per rule+role).
-	for _, f := range sorted {
+	byRule := map[string]*group{}
+	var order []string
+	for _, f := range risks {
 		if f.Severity == analyze.SeverityInfo {
 			continue
 		}
-		if f.Fix != "" {
-			if _, ok := seenFix[f.Fix]; ok {
-				continue
+		g, ok := byRule[f.ID]
+		if !ok {
+			g = &group{
+				id: f.ID, sev: f.Severity, title: f.Title, fix: f.Fix,
+				roles: map[string]struct{}{}, users: map[string]struct{}{},
 			}
+			byRule[f.ID] = g
+			order = append(order, f.ID)
 		}
-		if add(f) {
-			return toFindingJSON(picked)
+		g.findings = append(g.findings, f)
+		if severityLess(f.Severity, g.sev) {
+			g.sev = f.Severity
+		}
+		if g.fix == "" {
+			g.fix = f.Fix
+		}
+		if f.Role != "" {
+			g.roles[f.Role] = struct{}{}
+		}
+		if f.User != "" {
+			g.users[f.User] = struct{}{}
 		}
 	}
-	for _, f := range sorted {
-		if f.Severity == analyze.SeverityInfo {
-			continue
+	sort.SliceStable(order, func(i, j int) bool {
+		a, b := byRule[order[i]], byRule[order[j]]
+		if a.sev != b.sev {
+			return severityLess(a.sev, b.sev)
 		}
-		if add(f) {
-			break
+		if len(a.findings) != len(b.findings) {
+			return len(a.findings) > len(b.findings)
+		}
+		return a.id < b.id
+	})
+	if n > 0 && len(order) > n {
+		order = order[:n]
+	}
+	out := make([]FindingJSON, 0, len(order))
+	for _, id := range order {
+		g := byRule[id]
+		subject := topFixSubject(g.findings, g.roles, g.users)
+		item := FindingJSON{
+			ID:       g.id,
+			Severity: string(g.sev),
+			Title:    g.title,
+			Subject:  subject,
+			Fix:      g.fix,
+			Count:    len(g.findings),
+		}
+		if len(g.findings) == 1 {
+			item.Role = g.findings[0].Role
+			item.User = g.findings[0].User
+			item.Evidence = g.findings[0].EvidenceSummary
+			if item.Evidence == "" {
+				item.Evidence = formatEvidence(g.findings[0].Evidence)
+			}
+			item.Tags = append([]string(nil), g.findings[0].Tags...)
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+func severityLess(a, b analyze.Severity) bool {
+	rank := map[analyze.Severity]int{
+		analyze.SeverityCritical: 0,
+		analyze.SeverityHigh:     1,
+		analyze.SeverityMedium:   2,
+		analyze.SeverityLow:      3,
+		analyze.SeverityInfo:     4,
+	}
+	return rank[a] < rank[b]
+}
+
+func topFixSubject(findings []analyze.Finding, roles, users map[string]struct{}) string {
+	if len(findings) == 1 {
+		return findings[0].Subject()
+	}
+	if len(roles) > 1 && len(users) == 0 {
+		return fmt.Sprintf("%d roles", len(roles))
+	}
+	if len(users) > 1 && len(roles) == 0 {
+		return fmt.Sprintf("%d users", len(users))
+	}
+	if len(roles) == 1 && len(users) == 0 {
+		for r := range roles {
+			return r
 		}
 	}
-	return toFindingJSON(picked)
+	if len(users) == 1 && len(roles) == 0 {
+		for u := range users {
+			return u
+		}
+	}
+	return fmt.Sprintf("%d findings", len(findings))
 }
 
 func broadestJSON(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.Finding) []BroadestJSON {
@@ -393,6 +464,76 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 			continue
 		}
 		data.Grants = append(data.Grants, [4]int{ui, ri, si, intern(grantAccessString(g))})
+	}
+}
+
+func packRoleAssignments(data *ReportData, snap *snapshot.Snapshot) {
+	roleIdx := map[string]int{}
+	for i, name := range data.RoleNames {
+		roleIdx[name] = i
+	}
+	members := make([]map[string]struct{}, len(data.RoleNames))
+	for i := range members {
+		members[i] = map[string]struct{}{}
+	}
+	add := func(role, principal string) {
+		id, ok := roleIdx[role]
+		if !ok || principal == "" {
+			return
+		}
+		members[id][principal] = struct{}{}
+	}
+	userNames := map[string]struct{}{}
+	for _, u := range snap.Users {
+		userNames[u.Name] = struct{}{}
+		for _, role := range u.Roles {
+			add(role, u.Name)
+		}
+	}
+	for _, b := range snap.Bots {
+		if _, ok := userNames[b.Name]; ok {
+			continue
+		}
+		for _, role := range b.Roles {
+			add(role, b.Name)
+		}
+	}
+	for _, gh := range snap.GitHubConnectors {
+		for _, tm := range gh.TeamsToRoles {
+			principal := tm.Team
+			if tm.Organization != "" && tm.Team != "" {
+				principal = tm.Organization + "/" + tm.Team
+			}
+			if principal == "" {
+				principal = gh.Name
+			}
+			for _, role := range tm.Roles {
+				add(role, principal)
+			}
+		}
+	}
+	for _, tok := range snap.Tokens {
+		principal := tok.BotName
+		if principal == "" {
+			principal = tok.Name
+		}
+		if _, ok := userNames[principal]; ok {
+			continue
+		}
+		for _, role := range tok.Roles {
+			add(role, principal)
+		}
+	}
+	data.RoleAssigned = make([]int, len(data.RoleNames))
+	data.RoleMembers = make([][]string, len(data.RoleNames))
+	for i := range data.RoleNames {
+		names := make([]string, 0, len(members[i]))
+		for name := range members[i] {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		data.RoleMembers[i] = names
+		data.RoleAssigned[i] = len(names)
 	}
 }
 

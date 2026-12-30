@@ -2,6 +2,21 @@
 
 All notable changes to telehound are documented in this file.
 
+## [0.2.2] — 2026-12-30
+
+### Polish
+
+- HTML report header shows **Scanned by** (snapshot tool version) and **Report by** (current binary); one value when they match
+- Top 5 lists at most one row per rule, ordered by severity, skips INFO; multi-finding rules summarize (`5 roles` / `N findings`) and open the filtered Risks view
+- Hash routing: `report.html#risks` (and other views) open that section; nav and cards update the hash; back/forward works
+- Roles page counts principals the role is assigned to, including assignments with no grants
+- Orphans rows keep long role names readable; heatmap labels use more width when space allows
+- Narrow screens (~480px): nav wraps so items are not clipped; theme button shows the current theme
+- TUI finding detail shows **Fix** and tags (`[preset]`, `[unassigned]`)
+- README install example resolves the latest release; flag list matches the CLI (`--wide`, compact, `--full`, …)
+- `docs/risk-rules.md` aligned with current rule behavior (presets, deny subtraction, unassigned roles, dangerous-login grouping, unused-role evidence, stale-bot severity)
+- Demo and scale fixtures use generic names
+
 ## [0.2.1] — 2026-12-30
 
 ### Bug Fixes
