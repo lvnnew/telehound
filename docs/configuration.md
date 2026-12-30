@@ -60,4 +60,4 @@ telehound report --snapshot examples/demo.json --html report.html
 telehound report --snapshot examples/demo.json -o report.html
 ```
 
-Self-contained HTML with risk summary, hygiene findings, and access matrix.
+Self-contained HTML dashboard (Overview, Risks, Broadest roles, Users, Resources, Roles, Orphans). Grants are embedded once as JSON and rendered client-side; the page does not dump every access edge as a table row.

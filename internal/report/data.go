@@ -1,6 +1,7 @@
 package report
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 	"time"
@@ -11,81 +12,81 @@ import (
 	"github.com/lvnnew/telehound/internal/snapshot"
 )
 
-// ReportData aggregates everything shown in the HTML report.
+// ReportData is the HTML dashboard payload (embedded once as JSON).
 type ReportData struct {
-	GeneratedAt     time.Time
-	ClusterName     string
-	ProxyAddr       string
-	TeleportVersion string
-	CapturedAt      time.Time
-	ToolVersion     string
-	Users           int
-	Roles           int
-	Resources       int
-	AccessEdges     int
-	SeverityCounts  map[string]int
-	HasRiskEvidence bool
-	Risks           []FindingView
-	Orphans         []FindingView
-	Grants          []GrantView
-	UsersList       []UserView
-	ResourcesList   []ResourceView
-	BroadestRoles   []BroadestRoleView
+	GeneratedAt     string         `json:"generatedAt"`
+	ClusterName     string         `json:"cluster"`
+	ProxyAddr       string         `json:"proxy,omitempty"`
+	TeleportVersion string         `json:"teleport,omitempty"`
+	CapturedAt      string         `json:"capturedAt"`
+	ToolVersion     string         `json:"tool,omitempty"`
+	Users           int            `json:"users"`
+	Roles           int            `json:"roles"`
+	Resources       int            `json:"resources"`
+	AccessEdges     int            `json:"edges"`
+	SeverityCounts  map[string]int `json:"severity"`
+	RiskSeverity    map[string]int `json:"riskSeverity"`
+	Risks           []FindingJSON  `json:"risks"`
+	Orphans         []FindingJSON  `json:"orphans"`
+	TopFixes        []FindingJSON  `json:"topFixes"`
+	Broadest        []BroadestJSON `json:"broadest"`
+	Charts          ChartJSON      `json:"charts"`
+	UserNames       []string       `json:"userNames"`
+	UserRoles       [][]int        `json:"userRoles"`
+	RoleNames       []string       `json:"roleNames"`
+	RolePreset      []bool         `json:"rolePreset"`
+	ResKind         []string       `json:"resKind"`
+	ResName         []string       `json:"resName"`
+	ResID           []string       `json:"resId,omitempty"`
+	AccessDict      []string       `json:"accessDict"`
+	Grants          [][4]int       `json:"grants"`
+	KindTotals      map[string]int `json:"kindTotals"`
 }
 
-// BroadestRoleView is one row in the Broadest roles report section.
-type BroadestRoleView struct {
-	Role      string
-	Users     int
-	Resources int
-	Nodes     int
-	Apps      int
-	Kube      int
-	DBs       int
-	Desktops  int
-	Preset    bool
+// FindingJSON is a compact finding for the dashboard.
+type FindingJSON struct {
+	ID       string   `json:"id"`
+	Severity string   `json:"severity"`
+	Title    string   `json:"title"`
+	Subject  string   `json:"subject"`
+	User     string   `json:"user,omitempty"`
+	Role     string   `json:"role,omitempty"`
+	Evidence string   `json:"evidence,omitempty"`
+	Fix      string   `json:"fix,omitempty"`
+	Tags     []string `json:"tags,omitempty"`
+	Count    int      `json:"count,omitempty"`
+	Detail   string   `json:"detail,omitempty"`
 }
 
-// FindingView is a presentation-friendly finding.
-type FindingView struct {
-	ID          string
-	Severity    string
-	Title       string
-	Description string
-	User        string
-	Role        string
-	Resource    string
-	Kind        string
-	Evidence    string
-	Fix         string
-	Tags        string
-	Count       int
+// BroadestJSON is one broadest-role row.
+type BroadestJSON struct {
+	Role      string `json:"role"`
+	Users     int    `json:"users"`
+	Resources int    `json:"resources"`
+	Nodes     int    `json:"nodes"`
+	Apps      int    `json:"apps"`
+	Kube      int    `json:"kube"`
+	DBs       int    `json:"dbs"`
+	Desktops  int    `json:"desktops"`
+	Preset    bool   `json:"preset,omitempty"`
+	Summary   string `json:"summary"`
+	Access    string `json:"access"`
 }
 
-// GrantView is a matrix row.
-type GrantView struct {
-	User         string
-	Role         string
-	ResourceKind string
-	ResourceName string
-	Access       string
+// ChartJSON holds overview chart series.
+type ChartJSON struct {
+	RisksByRule     []NameCount `json:"risksByRule"`
+	ResourcesByKind []NameCount `json:"resourcesByKind"`
+	UsersByPriv     []NameCount `json:"usersByPriv"`
 }
 
-// UserView groups grants per user.
-type UserView struct {
-	Name   string
-	Roles  []string
-	Grants []GrantView
+// NameCount is a labeled integer series point.
+type NameCount struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
 }
 
-// ResourceView groups grants per resource.
-type ResourceView struct {
-	Kind   string
-	Name   string
-	Grants []GrantView
-}
-
-// BuildReportData constructs report payload from analysis results.
+// BuildReportData constructs the dashboard payload from analysis results.
 func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphans []analyze.Finding) ReportData {
 	all := append(append([]analyze.Finding{}, risks...), orphans...)
 	sev := output.CountSeverities(all)
@@ -93,52 +94,272 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	for k, v := range sev {
 		sevStr[string(k)] = v
 	}
+	riskSev := output.CountSeverities(risks)
+	riskSevStr := map[string]int{}
+	for k, v := range riskSev {
+		riskSevStr[string(k)] = v
+	}
 
 	resCount := len(snap.Nodes) + len(snap.KubeClusters) + len(snap.Databases) +
 		len(snap.Apps) + len(snap.WindowsDesktops)
 
 	data := ReportData{
-		GeneratedAt:     time.Now().UTC(),
+		GeneratedAt:     formatTime(time.Now().UTC()),
 		ClusterName:     snap.Meta.ClusterName,
 		ProxyAddr:       snap.Meta.ProxyAddr,
 		TeleportVersion: snap.Meta.TeleportVersion,
-		CapturedAt:      snap.Meta.CapturedAt,
+		CapturedAt:      formatTime(snap.Meta.CapturedAt),
 		ToolVersion:     snap.Meta.ToolVersion,
 		Users:           len(snap.Users),
 		Roles:           len(snap.Roles),
 		Resources:       resCount,
 		AccessEdges:     len(grants),
 		SeverityCounts:  sevStr,
-		Risks:           toFindingViews(risks),
-		Orphans:         toFindingViews(orphans),
-		Grants:          toGrantViewsNamed(snap, grants),
+		RiskSeverity:    riskSevStr,
+		Risks:           toFindingJSON(risks),
+		Orphans:         toFindingJSON(orphans),
+		KindTotals: map[string]int{
+			"node":            len(snap.Nodes),
+			"kube_cluster":    len(snap.KubeClusters),
+			"db":              len(snap.Databases),
+			"app":             len(snap.Apps),
+			"windows_desktop": len(snap.WindowsDesktops),
+		},
 	}
-	for _, r := range analyze.RankBroadestRoles(snap, grants) {
-		data.BroadestRoles = append(data.BroadestRoles, BroadestRoleView{
+
+	data.TopFixes = topFixes(risks, 5)
+	data.Broadest = broadestJSON(snap, grants, risks)
+	data.Charts = buildCharts(snap, grants, risks)
+	packGraph(&data, snap, grants)
+	rewriteFindings(&data, snap)
+	return data
+}
+
+func formatTime(t time.Time) string {
+	if t.IsZero() {
+		return "—"
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
+func toFindingJSON(in []analyze.Finding) []FindingJSON {
+	out := make([]FindingJSON, len(in))
+	for i, f := range in {
+		ev := f.EvidenceSummary
+		if ev == "" {
+			ev = formatEvidence(f.Evidence)
+		}
+		out[i] = FindingJSON{
+			ID:       f.ID,
+			Severity: string(f.Severity),
+			Title:    f.Title,
+			Subject:  f.Subject(),
+			User:     f.User,
+			Role:     f.Role,
+			Evidence: ev,
+			Fix:      f.Fix,
+			Tags:     append([]string(nil), f.Tags...),
+			Count:    f.Count,
+			Detail:   f.Description,
+		}
+	}
+	return out
+}
+
+func topFixes(risks []analyze.Finding, n int) []FindingJSON {
+	sorted := append([]analyze.Finding{}, risks...)
+	analyze.SortFindings(sorted)
+	var picked []analyze.Finding
+	seenRule := map[string]struct{}{}
+	seen := map[string]struct{}{}
+	add := func(f analyze.Finding) bool {
+		key := f.ID + "\x00" + f.Subject()
+		if _, ok := seen[key]; ok {
+			return false
+		}
+		seen[key] = struct{}{}
+		picked = append(picked, f)
+		return len(picked) >= n
+	}
+	for _, f := range sorted {
+		if f.Severity == analyze.SeverityInfo {
+			continue
+		}
+		if _, ok := seenRule[f.ID]; ok {
+			continue
+		}
+		seenRule[f.ID] = struct{}{}
+		if add(f) {
+			return toFindingJSON(picked)
+		}
+	}
+	for _, f := range sorted {
+		if f.Severity == analyze.SeverityInfo {
+			continue
+		}
+		if add(f) {
+			break
+		}
+	}
+	return toFindingJSON(picked)
+}
+
+func broadestJSON(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.Finding) []BroadestJSON {
+	ranked := analyze.RankBroadestRoles(snap, grants)
+	priv := map[string][]string{}
+	for _, f := range risks {
+		if f.ID == analyze.RuleBroadPrivilegedGrant && f.Role != "" {
+			priv[f.Role] = append(priv[f.Role], f.EvidenceSummary)
+		}
+	}
+	limit := 12
+	if len(ranked) < limit {
+		limit = len(ranked)
+	}
+	out := make([]BroadestJSON, 0, limit)
+	for i := 0; i < limit; i++ {
+		r := ranked[i]
+		sum := formatBroadestSummary(r.Role, r.Users, r.Resources, priv[r.Role])
+		out = append(out, BroadestJSON{
 			Role: r.Role, Users: r.Users, Resources: r.Resources,
-			Nodes: r.Nodes, Apps: r.Apps, Kube: r.Kube, DBs: r.DBs, Desktops: r.Desktops, Preset: r.Preset,
+			Nodes: r.Nodes, Apps: r.Apps, Kube: r.Kube, DBs: r.DBs, Desktops: r.Desktops,
+			Preset: r.Preset, Summary: sum, Access: strings.TrimPrefix(sum, r.Role+": "),
 		})
 	}
+	return out
+}
 
-	for _, u := range snap.Users {
-		uv := UserView{Name: u.Name, Roles: append([]string(nil), u.Roles...)}
-		for _, g := range grants {
-			if g.User == u.Name {
-				uv.Grants = append(uv.Grants, grantViewNamed(snap, g))
-			}
+func formatBroadestSummary(role string, users, resources int, priv []string) string {
+	if len(priv) == 0 {
+		return fmt.Sprintf("%s: %d resources, %d users", role, resources, users)
+	}
+	var parts []string
+	for _, s := range priv {
+		s = strings.TrimPrefix(s, role+" gives ")
+		if i := strings.LastIndex(s, " to "); i > 0 {
+			s = s[:i]
 		}
-		data.UsersList = append(data.UsersList, uv)
+		parts = append(parts, s)
+	}
+	userWord := "users"
+	if users == 1 {
+		userWord = "user"
+	}
+	return fmt.Sprintf("%s: %s, %d %s", role, strings.Join(parts, ", "), users, userWord)
+}
+
+func buildCharts(snap *snapshot.Snapshot, grants []rbac.Grant, risks []analyze.Finding) ChartJSON {
+	byRule := map[string]int{}
+	for _, f := range risks {
+		byRule[f.ID]++
+	}
+	var risksByRule []NameCount
+	for id, n := range byRule {
+		risksByRule = append(risksByRule, NameCount{Name: id, Count: n})
+	}
+	sort.Slice(risksByRule, func(i, j int) bool {
+		if risksByRule[i].Count != risksByRule[j].Count {
+			return risksByRule[i].Count > risksByRule[j].Count
+		}
+		return risksByRule[i].Name < risksByRule[j].Name
+	})
+
+	resByKind := []NameCount{
+		{Name: "nodes", Count: len(snap.Nodes)},
+		{Name: "apps", Count: len(snap.Apps)},
+		{Name: "kube", Count: len(snap.KubeClusters)},
+		{Name: "db", Count: len(snap.Databases)},
+		{Name: "desktops", Count: len(snap.WindowsDesktops)},
 	}
 
+	privCount := map[string]int{}
+	for _, u := range snap.Users {
+		privCount[u.Name] = 0
+	}
+	for _, g := range grants {
+		if grantPrivileged(g) {
+			privCount[g.User]++
+		}
+	}
+	buckets := []struct {
+		name string
+		min  int
+		max  int
+	}{
+		{"0", 0, 0},
+		{"1–5", 1, 5},
+		{"6–20", 6, 20},
+		{"21+", 21, 1 << 30},
+	}
+	usersByPriv := make([]NameCount, len(buckets))
+	for i, b := range buckets {
+		usersByPriv[i].Name = b.name
+	}
+	for _, n := range privCount {
+		for i, b := range buckets {
+			if n >= b.min && n <= b.max {
+				usersByPriv[i].Count++
+				break
+			}
+		}
+	}
+
+	return ChartJSON{RisksByRule: risksByRule, ResourcesByKind: resByKind, UsersByPriv: usersByPriv}
+}
+
+func grantPrivileged(g rbac.Grant) bool {
+	for _, l := range g.Logins {
+		if strings.EqualFold(l, "root") || strings.EqualFold(l, "Administrator") || l == "*" {
+			return true
+		}
+	}
+	for _, grp := range g.KubernetesGroups {
+		if grp == "system:masters" || grp == "admins" || grp == "*" {
+			return true
+		}
+	}
+	return false
+}
+
+func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
+	userIdx := map[string]int{}
+	for i, u := range snap.Users {
+		userIdx[u.Name] = i
+		data.UserNames = append(data.UserNames, u.Name)
+	}
+	roleIdx := map[string]int{}
+	for _, r := range snap.Roles {
+		if _, ok := roleIdx[r.Name]; ok {
+			continue
+		}
+		roleIdx[r.Name] = len(data.RoleNames)
+		data.RoleNames = append(data.RoleNames, r.Name)
+		data.RolePreset = append(data.RolePreset, analyze.IsTeleportPreset(r.Name))
+	}
+	data.UserRoles = make([][]int, len(snap.Users))
+	for i, u := range snap.Users {
+		for _, rn := range u.Roles {
+			if id, ok := roleIdx[rn]; ok {
+				data.UserRoles[i] = append(data.UserRoles[i], id)
+			}
+		}
+	}
+
+	resIdx := map[string]int{}
 	addRes := func(kind string, list []snapshot.Resource) {
 		for _, r := range list {
-			rv := ResourceView{Kind: kind, Name: r.DisplayName()}
-			for _, g := range grants {
-				if g.ResourceName == r.Name && string(g.ResourceKind) == kind {
-					rv.Grants = append(rv.Grants, grantViewNamed(snap, g))
-				}
+			key := kind + "\x00" + r.Name
+			if _, ok := resIdx[key]; ok {
+				continue
 			}
-			data.ResourcesList = append(data.ResourcesList, rv)
+			resIdx[key] = len(data.ResName)
+			data.ResKind = append(data.ResKind, kind)
+			data.ResName = append(data.ResName, r.DisplayName())
+			id := ""
+			if r.DisplayName() != r.Name {
+				id = r.Name
+			}
+			data.ResID = append(data.ResID, id)
 		}
 	}
 	addRes("node", snap.Nodes)
@@ -147,60 +368,26 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	addRes("app", snap.Apps)
 	addRes("windows_desktop", snap.WindowsDesktops)
 
-	for _, f := range data.Risks {
-		if f.Evidence != "" {
-			data.HasRiskEvidence = true
-			break
+	accessIdx := map[string]int{}
+	intern := func(s string) int {
+		if i, ok := accessIdx[s]; ok {
+			return i
 		}
+		i := len(data.AccessDict)
+		accessIdx[s] = i
+		data.AccessDict = append(data.AccessDict, s)
+		return i
 	}
 
-	return data
-}
-
-func toFindingViews(in []analyze.Finding) []FindingView {
-	out := make([]FindingView, len(in))
-	for i, f := range in {
-		ev := f.EvidenceSummary
-		if ev == "" {
-			ev = formatEvidence(f.Evidence)
+	data.Grants = make([][4]int, 0, len(grants))
+	for _, g := range grants {
+		ui, okU := userIdx[g.User]
+		ri, okR := roleIdx[g.Role]
+		si, okS := resIdx[string(g.ResourceKind)+"\x00"+g.ResourceName]
+		if !okU || !okR || !okS {
+			continue
 		}
-		out[i] = FindingView{
-			ID:          f.ID,
-			Severity:    string(f.Severity),
-			Title:       f.Title,
-			Description: f.Description,
-			User:        f.User,
-			Role:        f.Role,
-			Resource:    f.Resource,
-			Kind:        f.ResourceKind,
-			Evidence:    ev,
-			Fix:         f.Fix,
-			Tags:        strings.Join(f.Tags, ", "),
-			Count:       f.Count,
-		}
-	}
-	return out
-}
-
-func toGrantViewsNamed(snap *snapshot.Snapshot, grants []rbac.Grant) []GrantView {
-	out := make([]GrantView, len(grants))
-	for i, g := range grants {
-		out[i] = grantViewNamed(snap, g)
-	}
-	return out
-}
-
-func grantViewNamed(snap *snapshot.Snapshot, g rbac.Grant) GrantView {
-	name := g.ResourceName
-	if snap != nil {
-		name = snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName)
-	}
-	return GrantView{
-		User:         g.User,
-		Role:         g.Role,
-		ResourceKind: string(g.ResourceKind),
-		ResourceName: name,
-		Access:       grantAccessString(g),
+		data.Grants = append(data.Grants, [4]int{ui, ri, si, intern(grantAccessString(g))})
 	}
 }
 
@@ -226,6 +413,41 @@ func grantAccessString(g rbac.Grant) string {
 		out += "; " + p
 	}
 	return out
+}
+
+func rewriteFindings(data *ReportData, snap *snapshot.Snapshot) {
+	repl := hostnameReplacer(snap)
+	if repl == nil {
+		return
+	}
+	apply := func(items []FindingJSON) {
+		for i := range items {
+			items[i].Evidence = repl.Replace(items[i].Evidence)
+			items[i].Detail = repl.Replace(items[i].Detail)
+			items[i].Subject = repl.Replace(items[i].Subject)
+		}
+	}
+	apply(data.Risks)
+	apply(data.Orphans)
+	apply(data.TopFixes)
+}
+
+func hostnameReplacer(snap *snapshot.Snapshot) *strings.Replacer {
+	var pairs []string
+	add := func(list []snapshot.Resource) {
+		for _, r := range list {
+			host := r.DisplayName()
+			if host != "" && host != r.Name {
+				pairs = append(pairs, r.Name, host)
+			}
+		}
+	}
+	add(snap.Nodes)
+	add(snap.WindowsDesktops)
+	if len(pairs) == 0 {
+		return nil
+	}
+	return strings.NewReplacer(pairs...)
 }
 
 func formatEvidence(ev map[string]string) string {
