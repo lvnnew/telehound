@@ -223,52 +223,10 @@ func FindDormantOpts(snap *snapshot.Snapshot, eval *rbac.Evaluator, cfg config.C
 		confNote += ")"
 	}
 
-	// dormant-role: unused holders excluding fully dormant users (already in dormant-user).
-	var roleFindings []Finding
-	for role, rh := range roleAgg {
-		unusedActive := map[string]struct{}{}
-		for u := range rh.unused {
-			if _, full := dormantUsers[u]; full {
-				continue
-			}
-			unusedActive[u] = struct{}{}
-		}
-		if len(unusedActive) == 0 {
-			continue
-		}
-		// Holders for denominator: active holders only (exclude fully dormant).
-		activeHolders := map[string]struct{}{}
-		for u := range rh.holders {
-			if _, full := dormantUsers[u]; full {
-				continue
-			}
-			activeHolders[u] = struct{}{}
-		}
-		holders := sortedKeys(activeHolders)
-		unused := sortedKeys(unusedActive)
-		summary := fmt.Sprintf("unused by %d of %d active holders%s: %s",
-			len(unused), len(holders), confNote, formatHolderList(unused, opt.Full))
-		roleFindings = append(roleFindings, Finding{
-			ID:              RuleDormantRole,
-			Severity:        sev,
-			Title:           "Dormant role assignment",
-			Description:     "Active holders have this role but did not use any resource it grants in the activity window. Fully dormant users are reported separately as dormant-user.",
-			Role:            role,
-			EvidenceSummary: summary,
-			Count:           len(unused),
-			Examples:        unused, // full list for HTML / --full consumers
-			Fix:             fixFor(RuleDormantRole),
-			Evidence: map[string]string{
-				"holders": fmt.Sprintf("%d", len(holders)),
-				"unused":  fmt.Sprintf("%d", len(unused)),
-				"window":  act.Window,
-			},
-		})
-	}
-	SortFindings(roleFindings)
-	out.Findings = append(out.Findings, roleFindings...)
+	// Track (user, role) pairs reported as dormant-role so privilege skips them.
+	dormantRolePairs := map[string]struct{}{}
 
-	// dormant-user
+	// dormant-user first (ordering: user → role → privilege)
 	var userFindings []Finding
 	for name := range dormantUsers {
 		if kindFilter != "" {
@@ -292,14 +250,99 @@ func FindDormantOpts(snap *snapshot.Snapshot, eval *rbac.Evaluator, cfg config.C
 	SortFindings(userFindings)
 	out.Findings = append(out.Findings, userFindings...)
 
+	// dormant-role: unused holders excluding fully dormant users (already in dormant-user).
+	var roleFindings []Finding
+	for role, rh := range roleAgg {
+		unusedActive := map[string]struct{}{}
+		for u := range rh.unused {
+			if _, full := dormantUsers[u]; full {
+				continue
+			}
+			unusedActive[u] = struct{}{}
+		}
+		if len(unusedActive) == 0 {
+			continue
+		}
+		activeHolders := map[string]struct{}{}
+		for u := range rh.holders {
+			if _, full := dormantUsers[u]; full {
+				continue
+			}
+			activeHolders[u] = struct{}{}
+		}
+		holders := sortedKeys(activeHolders)
+		unused := sortedKeys(unusedActive)
+		for _, u := range unused {
+			dormantRolePairs[u+"\x00"+role] = struct{}{}
+		}
+		summary := fmt.Sprintf("unused by %d of %d active %s%s: %s",
+			len(unused), len(holders), pluralWord(len(holders), "holder", "holders"), confNote, formatHolderList(unused, opt.Full))
+		roleFindings = append(roleFindings, Finding{
+			ID:              RuleDormantRole,
+			Severity:        sev,
+			Title:           "Dormant role assignment",
+			Description:     "Active holders have this role but did not use any resource it grants in the activity window. Fully dormant users are reported separately as dormant-user.",
+			Role:            role,
+			EvidenceSummary: summary,
+			Count:           len(unused),
+			Examples:        unused,
+			Fix:             fixFor(RuleDormantRole),
+			Evidence: map[string]string{
+				"holders": fmt.Sprintf("%d", len(holders)),
+				"unused":  fmt.Sprintf("%d", len(unused)),
+				"window":  act.Window,
+			},
+		})
+	}
+	SortFindings(roleFindings)
+	out.Findings = append(out.Findings, roleFindings...)
+
+	kubeSev := sev
+	if act.KubePartial {
+		kubeSev = SeverityInfo
+	}
 	privFindings := findDormantPrivileges(
-		grants, exclUsers, exclRoles, dormantUsers, roleByName, resByKey, idx,
-		dangerLoginSet, dangerGroupSet, sev, act.Window, confNote, kindFilter, opt.Full,
+		grants, exclUsers, exclRoles, dormantUsers, dormantRolePairs, roleByName, resByKey, idx,
+		dangerLoginSet, dangerGroupSet, sev, kubeSev, act.Window, confNote, kindFilter, opt.Full,
 	)
 	out.Findings = append(out.Findings, privFindings...)
 
-	SortFindings(out.Findings)
+	sortDormantFindings(out.Findings)
 	return out
+}
+
+func pluralWord(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
+func sortDormantFindings(findings []Finding) {
+	order := map[string]int{
+		RuleDormantUser:      0,
+		RuleDormantRole:      1,
+		RuleDormantPrivilege: 2,
+	}
+	sort.SliceStable(findings, func(i, j int) bool {
+		oi, oj := order[findings[i].ID], order[findings[j].ID]
+		if oi != oj {
+			return oi < oj
+		}
+		ri, rj := severityRank[findings[i].Severity], severityRank[findings[j].Severity]
+		if ri != rj {
+			return ri < rj
+		}
+		ii, ij := findingImpact(findings[i]), findingImpact(findings[j])
+		if ii != ij {
+			return ii > ij
+		}
+		si, sj := findings[i].Subject(), findings[j].Subject()
+		if si != sj {
+			return si < sj
+		}
+		return findings[i].EvidenceSummary < findings[j].EvidenceSummary
+	})
 }
 
 func formatHolderList(names []string, full bool) string {
@@ -335,46 +378,32 @@ func dormantSeverity(lowConfidence bool) Severity {
 func findDormantPrivileges(
 	grants []rbac.Grant,
 	exclUsers, exclRoles, dormantUsers map[string]struct{},
+	dormantRolePairs map[string]struct{},
 	roleByName map[string]snapshot.Role,
 	resByKey map[string]snapshot.Resource,
 	idx snapshot.ActivityIndex,
 	dangerLogins, dangerGroups map[string]struct{},
-	sev Severity,
+	sev, kubeSev Severity,
 	window, confNote, kindFilter string,
 	full bool,
 ) []Finding {
-	// Aggregate by role+privilege to reduce noise; list unused active holders.
-	type privAggKey struct {
-		role, kind, priv string // kind: login | kube_cluster
-	}
-	type privAgg struct {
-		holders map[string]struct{} // active users with this unused priv via role
-		desc    string
-		summary func(unused, holders int, names string) string
-	}
-	aggs := map[privAggKey]*privAgg{}
-
-	add := func(role, kind, priv, user, desc string, summaryFn func(int, int, string) string) {
-		if _, skip := exclUsers[user]; skip {
-			return
-		}
-		if _, fullDormant := dormantUsers[user]; fullDormant {
-			return
-		}
-		if !idx.UserHasAnyActivity(user) {
-			return
-		}
-		k := privAggKey{role, kind, priv}
-		a := aggs[k]
-		if a == nil {
-			a = &privAgg{holders: map[string]struct{}{}, desc: desc, summary: summaryFn}
-			aggs[k] = a
-		}
-		a.holders[user] = struct{}{}
-	}
-
-	// Per (user, role): resources that role grants — for scoped login usage.
 	type urKey struct{ u, r string }
+	skipPair := func(user, role string) bool {
+		_, ok := dormantRolePairs[user+"\x00"+role]
+		return ok
+	}
+
+	type loginAgg struct {
+		holders map[string]struct{}
+	}
+	loginAggs := map[struct{ role, login string }]*loginAgg{}
+
+	type kubeRoleAgg struct {
+		holders  map[string]struct{}
+		clusters map[string]struct{}
+	}
+	kubeAggs := map[string]*kubeRoleAgg{} // by role
+
 	roleGrants := map[urKey][]rbac.Grant{}
 	for _, g := range grants {
 		if _, skip := exclUsers[g.User]; skip {
@@ -389,8 +418,7 @@ func findDormantPrivileges(
 		roleGrants[urKey{g.User, g.Role}] = append(roleGrants[urKey{g.User, g.Role}], g)
 	}
 
-	// Dangerous login: unused on resources covered by the granting role.
-	seenLoginRole := map[string]struct{}{} // user|role|login
+	seenLoginRole := map[string]struct{}{}
 	checkLogins := kindFilter == "" || kindFilter == "node" || kindFilter == "windows_desktop"
 	checkKube := kindFilter == "" || kindFilter == "kube_cluster"
 	for _, g := range grants {
@@ -401,6 +429,15 @@ func findDormantPrivileges(
 			continue
 		}
 		if role, ok := roleByName[g.Role]; ok && skipDormantRole(role) {
+			continue
+		}
+		if _, fullDormant := dormantUsers[g.User]; fullDormant {
+			continue
+		}
+		if !idx.UserHasAnyActivity(g.User) {
+			continue
+		}
+		if skipPair(g.User, g.Role) {
 			continue
 		}
 		if checkLogins {
@@ -419,19 +456,18 @@ func findDormantPrivileges(
 				if loginUsedOnRoleResources(g.User, g.Role, login, roleGrants[urKey{g.User, g.Role}], resByKey, idx) {
 					continue
 				}
-				loginCopy := login
-				add(g.Role, "login", login, g.User,
-					"Active holders never used this privileged login on resources the role covers.",
-					func(unused, holders int, names string) string {
-						return fmt.Sprintf("login %s unused by %d holder(s) in %s%s: %s", loginCopy, unused, window, confNote, names)
-					})
+				lk := struct{ role, login string }{g.Role, login}
+				a := loginAggs[lk]
+				if a == nil {
+					a = &loginAgg{holders: map[string]struct{}{}}
+					loginAggs[lk] = a
+				}
+				a.holders[g.User] = struct{}{}
 			}
 		}
 		if !checkKube {
 			continue
 		}
-		// Kube groups in events are the identity set — cannot prove group use.
-		// Reframe: privileged kube access to cluster X never used (per cluster).
 		hasDangerGroup := false
 		for _, group := range g.KubernetesGroups {
 			if _, dang := dangerGroups[group]; dang {
@@ -449,40 +485,75 @@ func findDormantPrivileges(
 		if _, ok := idx.LastSeenFor(g.User, "kube_cluster", g.ResourceName, host); ok {
 			continue
 		}
-		cluster := g.ResourceName
-		clusterCopy := cluster
-		add(g.Role, "kube_cluster", cluster, g.User,
-			"Active holders have privileged Kubernetes groups via this role but never accessed the cluster in the activity window. Audit events do not prove which kube group was used.",
-			func(unused, holders int, names string) string {
-				return fmt.Sprintf("privileged kube access to cluster %s never used by %d holder(s) in %s%s: %s",
-					clusterCopy, unused, window, confNote, names)
-			})
+		ka := kubeAggs[g.Role]
+		if ka == nil {
+			ka = &kubeRoleAgg{holders: map[string]struct{}{}, clusters: map[string]struct{}{}}
+			kubeAggs[g.Role] = ka
+		}
+		ka.holders[g.User] = struct{}{}
+		ka.clusters[g.ResourceName] = struct{}{}
 	}
 
+	const title = "Unused privileged access"
 	var out []Finding
-	for k, a := range aggs {
+	for k, a := range loginAggs {
 		unused := sortedKeys(a.holders)
 		names := formatHolderList(unused, full)
-		summary := a.summary(len(unused), len(unused), names)
-		ev := map[string]string{"window": window, "holders": fmt.Sprintf("%d", len(unused))}
-		title := "Unused privileged grant"
-		if k.kind == "login" {
-			ev["login"] = k.priv
-		} else {
-			ev["cluster"] = k.priv
-			title = "Unused privileged kube access"
-		}
+		summary := fmt.Sprintf("login %s unused by %d %s in %s%s: %s",
+			k.login, len(unused), pluralWord(len(unused), "holder", "holders"), window, confNote, names)
 		out = append(out, Finding{
 			ID:              RuleDormantPrivilege,
 			Severity:        sev,
 			Title:           title,
-			Description:     a.desc,
+			Description:     "Active holders never used this privileged login on resources the role covers.",
 			Role:            k.role,
-			ResourceKind:    k.kind,
-			Resource:        k.priv,
+			ResourceKind:    "login",
+			Resource:        k.login,
 			EvidenceSummary: summary,
 			Count:           len(unused),
 			Examples:        unused,
+			Fix:             fixFor(RuleDormantPrivilege),
+			Evidence: map[string]string{
+				"login":   k.login,
+				"window":  window,
+				"holders": fmt.Sprintf("%d", len(unused)),
+			},
+		})
+	}
+	for role, a := range kubeAggs {
+		unused := sortedKeys(a.holders)
+		clusters := sortedKeys(a.clusters)
+		names := formatHolderList(unused, full)
+		nCl := len(clusters)
+		summary := fmt.Sprintf("privileged kube access unused on %d %s by %d %s in %s%s: %s",
+			nCl, pluralWord(nCl, "cluster", "clusters"),
+			len(unused), pluralWord(len(unused), "holder", "holders"),
+			window, confNote, names)
+		if full && len(clusters) > 0 {
+			summary += " [" + strings.Join(clusters, ", ") + "]"
+		}
+		ev := map[string]string{
+			"window":   window,
+			"holders":  fmt.Sprintf("%d", len(unused)),
+			"clusters": fmt.Sprintf("%d", nCl),
+		}
+		if full {
+			ev["cluster_list"] = strings.Join(clusters, ",")
+		}
+		examples := unused
+		if full {
+			examples = append(append([]string(nil), unused...), clusters...)
+		}
+		out = append(out, Finding{
+			ID:              RuleDormantPrivilege,
+			Severity:        kubeSev,
+			Title:           title,
+			Description:     "Active holders have privileged Kubernetes groups via this role but never accessed granted clusters in the activity window. Audit events do not prove which kube group was used.",
+			Role:            role,
+			ResourceKind:    "kube_cluster",
+			EvidenceSummary: summary,
+			Count:           len(unused),
+			Examples:        examples,
 			Fix:             fixFor(RuleDormantPrivilege),
 			Evidence:        ev,
 		})

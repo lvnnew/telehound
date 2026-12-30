@@ -2,6 +2,7 @@ package collector
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -27,6 +28,7 @@ var coreActivityEventTypes = []string{
 	"exec",
 	"scp",
 	"sftp",
+	"port", // port forwarding — user activity; node id often absent in this API
 	"db.session.start",
 	"app.session.start",
 	"windows.desktop.session.start",
@@ -38,7 +40,7 @@ var kubeActivityEventTypes = []string{"kube.request"}
 type ActivityOptions struct {
 	Window        time.Duration
 	WindowStr     string
-	MaxEvents     int           // overall / core event budget
+	MaxEvents     int           // core event budget
 	MaxKubeEvents int           // separate kube.request budget (0 = MaxEvents/2)
 	TimeBudget    time.Duration // 0 = 2m; on exceed mark partial, do not fail
 	Progress      io.Writer     // nil = auto (stderr if TTY)
@@ -48,6 +50,18 @@ type ActivityOptions struct {
 const defaultMaxEvents = 500_000
 const pageSize = 1000
 const defaultTimeBudget = 2 * time.Minute
+const probeTimeout = 10 * time.Second
+const nearFromSlack = 24 * time.Hour
+
+type streamScanResult struct {
+	scanned       int
+	oldest        time.Time
+	hitCap        bool
+	timedOut      bool
+	repeatedKey   bool
+	err           error
+	firstPageFail bool // true when error on first SearchEvents of this stream
+}
 
 // CollectActivity streams SearchEvents (newest-first) and stores aggregates on snap.Activity.
 // Missing event permission fails with an actionable error (opt-in was requested).
@@ -89,59 +103,108 @@ func (c *Collector) CollectActivity(ctx context.Context, snap *snapshot.Snapshot
 		progress = os.Stderr
 	}
 
+	// Collection time budget is independent of the coverage probe.
 	deadline := time.Now().Add(opt.TimeBudget)
-	logStart, logErr := c.probeLogStart(ctx, to)
-	if logErr != nil && isPermissionDenied(logErr) {
-		return mapActivityError(logErr)
+	coreShare, kubeShare := splitTimeBudget(opt.TimeBudget)
+	coreDeadline := time.Now().Add(coreShare)
+	if coreDeadline.After(deadline) {
+		coreDeadline = deadline
 	}
+	kubeDeadline := deadline // kube gets remaining wall time after core (or its share if core finishes early)
 
 	agg := newActivityAggregator()
-	var (
-		eventsScanned int
-		partial       bool
-		partialReason string
-		oldestUsed    time.Time
-	)
 
-	scanStream := func(types []string, budget int, label string) {
-		if budget <= 0 || partial {
-			return
-		}
-		scanned, old, hitCap, timedOut, err := c.scanEventStream(ctx, from, to, types, budget, deadline, agg, progress, label)
-		eventsScanned += scanned
-		if !old.IsZero() && (oldestUsed.IsZero() || old.Before(oldestUsed)) {
-			oldestUsed = old
-		}
-		if err != nil {
-			if isPermissionDenied(err) {
-				partial = true
-				partialReason = "event search permission error mid-scan"
-				return
-			}
-			// Timeouts → partial, not hard fail.
-			partial = true
-			partialReason = "time budget exceeded"
-			return
-		}
-		if hitCap {
-			partial = true
-			if partialReason == "" {
-				partialReason = fmt.Sprintf("hit %s event cap", label)
-			}
-		}
-		if timedOut {
-			partial = true
-			partialReason = "time budget exceeded"
-		}
+	coreRes := c.scanEventStream(ctx, from, to, coreActivityEventTypes, opt.MaxEvents, coreDeadline, agg, progress, "core")
+	if err := firstPageHardFail(coreRes); err != nil {
+		return err
+	}
+	if errors.Is(coreRes.err, context.Canceled) || (coreRes.err != nil && errors.Is(ctx.Err(), context.Canceled)) {
+		return coreRes.err
 	}
 
-	scanStream(coreActivityEventTypes, opt.MaxEvents, "core")
-	scanStream(kubeActivityEventTypes, opt.MaxKubeEvents, "kube.request")
+	// Kube still runs even if core hit its event/time cap.
+	if time.Now().Before(deadline) {
+		remaining := time.Until(deadline)
+		if remaining > kubeShare {
+			remaining = kubeShare
+		}
+		if remaining < time.Second {
+			remaining = time.Second
+		}
+		kubeDeadline = time.Now().Add(remaining)
+		if kubeDeadline.After(deadline) {
+			kubeDeadline = deadline
+		}
+	}
+	kubeRes := c.scanEventStream(ctx, from, to, kubeActivityEventTypes, opt.MaxKubeEvents, kubeDeadline, agg, progress, "kube.request")
+	if err := firstPageHardFail(kubeRes); err != nil {
+		return err
+	}
+	if errors.Is(kubeRes.err, context.Canceled) || (kubeRes.err != nil && errors.Is(ctx.Err(), context.Canceled)) {
+		return kubeRes.err
+	}
+
+	eventsScanned := coreRes.scanned + kubeRes.scanned
+	oldestUsed := earliestNonZero(coreRes.oldest, kubeRes.oldest)
+
+	var partialReasons []string
+	corePartial := coreRes.hitCap || coreRes.timedOut || coreRes.repeatedKey || (coreRes.err != nil)
+	kubePartial := kubeRes.hitCap || kubeRes.timedOut || kubeRes.repeatedKey || (kubeRes.err != nil)
+	if coreRes.hitCap {
+		partialReasons = append(partialReasons, "hit core event cap")
+	}
+	if coreRes.timedOut {
+		partialReasons = append(partialReasons, "core time budget exceeded")
+	}
+	if coreRes.repeatedKey {
+		partialReasons = append(partialReasons, "core pagination repeated next key")
+	}
+	if coreRes.err != nil {
+		partialReasons = append(partialReasons, "core search: "+activityErrShort(coreRes.err))
+	}
+	if kubeRes.hitCap {
+		partialReasons = append(partialReasons, "hit kube.request event cap")
+	}
+	if kubeRes.timedOut {
+		partialReasons = append(partialReasons, "kube.request time budget exceeded")
+	}
+	if kubeRes.repeatedKey {
+		partialReasons = append(partialReasons, "kube.request pagination repeated next key")
+	}
+	if kubeRes.err != nil {
+		partialReasons = append(partialReasons, "kube.request search: "+activityErrShort(kubeRes.err))
+	}
+	partial := corePartial || kubePartial
+	partialReason := strings.Join(partialReasons, "; ")
+
+	// Coverage probe after collection, with its own short timeout — skip when
+	// collected events already reach near the window start.
+	var logStart time.Time
+	if !eventsReachNearFrom(oldestUsed, from) {
+		ls, probeErr := c.probeLogCoverage(ctx, from, to)
+		if probeErr != nil {
+			if isPermissionDenied(probeErr) && eventsScanned == 0 {
+				return mapActivityError(probeErr)
+			}
+			// Probe failure does not fail the scan when we already have aggregates.
+			if progress != nil {
+				_, _ = fmt.Fprintf(progress, "activity: coverage probe skipped (%s)\n", activityErrShort(probeErr))
+			}
+		} else {
+			logStart = ls
+		}
+	} else {
+		logStart = from // covered from window start
+	}
 
 	act := agg.build(windowStr, snapshot.WindowDaysApprox(opt.Window), from, to, oldestUsed, logStart, eventsScanned, opt.MaxEvents, partial, partialReason)
+	act.CorePartial = corePartial
+	act.KubePartial = kubePartial
+	act.CoreScanned = coreRes.scanned
+	act.KubeScanned = kubeRes.scanned
 	snap.Activity = act
 	if progress != nil {
-		note := fmt.Sprintf("activity: %s window, %d events", windowStr, eventsScanned)
+		note := fmt.Sprintf("activity: %s window, %d events (core %d, kube %d)", windowStr, eventsScanned, coreRes.scanned, kubeRes.scanned)
 		if partial {
 			note += " (partial"
 			if partialReason != "" {
@@ -157,12 +220,102 @@ func (c *Collector) CollectActivity(ctx context.Context, snap *snapshot.Snapshot
 	return nil
 }
 
-// probeLogStart finds the oldest audit event of any type (limit 1, ascending)
-// from well before the window to establish true log availability.
-func (c *Collector) probeLogStart(ctx context.Context, to time.Time) (time.Time, error) {
-	probeFrom := to.Add(-10 * 365 * 24 * time.Hour) // ~10y lookback
+func splitTimeBudget(total time.Duration) (core, kube time.Duration) {
+	if total <= 0 {
+		return defaultTimeBudget * 3 / 5, defaultTimeBudget * 2 / 5
+	}
+	core = total * 3 / 5
+	kube = total - core
+	minShare := 15 * time.Second
+	if total >= 2*minShare {
+		if core < minShare {
+			core = minShare
+			kube = total - core
+		}
+		if kube < minShare {
+			kube = minShare
+			core = total - kube
+		}
+	}
+	return core, kube
+}
+
+func firstPageHardFail(r streamScanResult) error {
+	if r.err == nil {
+		return nil
+	}
+	if errors.Is(r.err, context.Canceled) {
+		return r.err
+	}
+	if r.firstPageFail && isPermissionDenied(r.err) {
+		return mapActivityError(r.err)
+	}
+	return nil
+}
+
+func activityErrShort(err error) string {
+	if err == nil {
+		return ""
+	}
+	if st, ok := status.FromError(trace.Unwrap(err)); ok {
+		return st.Message()
+	}
+	return err.Error()
+}
+
+func earliestNonZero(a, b time.Time) time.Time {
+	switch {
+	case a.IsZero():
+		return b
+	case b.IsZero():
+		return a
+	case a.Before(b):
+		return a
+	default:
+		return b
+	}
+}
+
+func eventsReachNearFrom(oldest, from time.Time) bool {
+	if oldest.IsZero() || from.IsZero() {
+		return false
+	}
+	return !oldest.After(from.Add(nearFromSlack))
+}
+
+// probeLogCoverage checks whether the audit log covers the window start.
+// Cheap probe: [from-7d, from+1d] ascending limit 1 (~10s timeout).
+// If empty, finds the oldest event inside the window only.
+func (c *Collector) probeLogCoverage(ctx context.Context, from, to time.Time) (time.Time, error) {
+	probeCtx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+
+	tol := nearFromSlack
+	probeFrom := from.Add(-7 * 24 * time.Hour)
+	probeTo := from.Add(tol)
+	if probeTo.After(to) {
+		probeTo = to
+	}
 	batch, _, err := c.Client.SearchEvents(
-		ctx, probeFrom, to, defaults.Namespace, nil, 1, types.EventOrderAscending, "",
+		probeCtx, probeFrom, probeTo, defaults.Namespace, nil, 1, types.EventOrderAscending, "",
+	)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if len(batch) > 0 {
+		t := batch[0].GetTime().UTC()
+		// Event in [from-7d, from+tol] means log was available at/near window start.
+		if !t.After(from.Add(tol)) {
+			return from.UTC(), nil // treat as covering the window
+		}
+		return t, nil
+	}
+
+	// No event near window start — find oldest inside the window.
+	probeCtx2, cancel2 := context.WithTimeout(ctx, probeTimeout)
+	defer cancel2()
+	batch, _, err = c.Client.SearchEvents(
+		probeCtx2, from, to, defaults.Namespace, nil, 1, types.EventOrderAscending, "",
 	)
 	if err != nil {
 		return time.Time{}, err
@@ -182,69 +335,95 @@ func (c *Collector) scanEventStream(
 	agg *activityAggregator,
 	progress io.Writer,
 	label string,
-) (scanned int, oldest time.Time, hitCap, timedOut bool, err error) {
+) streamScanResult {
+	var res streamScanResult
+	if budget <= 0 {
+		return res
+	}
+	if time.Now().After(deadline) {
+		res.timedOut = true
+		return res
+	}
+
 	startKey := ""
+	firstPage := true
 	for {
 		if err := ctx.Err(); err != nil {
-			return scanned, oldest, hitCap, timedOut, err
+			res.err = err
+			return res
 		}
-		if time.Now().After(deadline) {
-			timedOut = true
-			return scanned, oldest, hitCap, timedOut, nil
+		remainWall := time.Until(deadline)
+		if remainWall <= 0 {
+			res.timedOut = true
+			return res
 		}
-		remaining := budget - scanned
+		remaining := budget - res.scanned
 		if remaining <= 0 {
-			hitCap = true
-			return scanned, oldest, hitCap, timedOut, nil
+			res.hitCap = true
+			return res
 		}
 		limit := pageSize
 		if limit > remaining {
 			limit = remaining
 		}
 
+		pageCtx, cancel := context.WithTimeout(ctx, remainWall)
 		batch, next, searchErr := c.Client.SearchEvents(
-			ctx, from, to, defaults.Namespace, eventTypes, limit,
+			pageCtx, from, to, defaults.Namespace, eventTypes, limit,
 			types.EventOrderDescending, startKey,
 		)
+		cancel()
 		if searchErr != nil {
-			if st, ok := status.FromError(trace.Unwrap(searchErr)); ok && st.Code() == codes.DeadlineExceeded {
-				timedOut = true
-				return scanned, oldest, hitCap, timedOut, nil
+			if errors.Is(searchErr, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
+				res.err = context.Canceled
+				if firstPage {
+					res.firstPageFail = true
+				}
+				return res
 			}
-			return scanned, oldest, hitCap, timedOut, searchErr
+			if errors.Is(searchErr, context.DeadlineExceeded) ||
+				(status.Code(trace.Unwrap(searchErr)) == codes.DeadlineExceeded) ||
+				pageCtx.Err() == context.DeadlineExceeded {
+				res.timedOut = true
+				return res
+			}
+			res.err = searchErr
+			if firstPage {
+				res.firstPageFail = true
+			}
+			return res
 		}
+		firstPage = false
 
 		for _, ev := range batch {
-			if !eventSuccessful(ev) {
-				continue
+			// Cap counts every fetched event, not only successful ones.
+			res.scanned++
+			if eventSuccessful(ev) {
+				t := ev.GetTime().UTC()
+				if !t.IsZero() {
+					if res.oldest.IsZero() || t.Before(res.oldest) {
+						res.oldest = t
+					}
+					agg.ingest(ev)
+				}
 			}
-			t := ev.GetTime().UTC()
-			if t.IsZero() {
-				continue
-			}
-			if oldest.IsZero() || t.Before(oldest) {
-				oldest = t
-			}
-			agg.ingest(ev)
-			scanned++
-			if scanned >= budget {
-				hitCap = true
+			if res.scanned >= budget {
+				res.hitCap = true
 				break
 			}
 		}
-		if progress != nil && scanned > 0 && scanned%5000 < pageSize {
-			_, _ = fmt.Fprintf(progress, "activity[%s]: scanned %d…\n", label, scanned)
+		if progress != nil && res.scanned > 0 && res.scanned%5000 < pageSize {
+			_, _ = fmt.Fprintf(progress, "activity[%s]: scanned %d…\n", label, res.scanned)
 		}
-		if hitCap {
-			return scanned, oldest, hitCap, timedOut, nil
+		if res.hitCap {
+			return res
 		}
-		// Continue while next key is non-empty; short/empty pages still paginate
-		// (DynamoDB/Athena/Firestore). Stop only on empty next or repeated key.
 		if next == "" {
-			return scanned, oldest, hitCap, timedOut, nil
+			return res
 		}
 		if next == startKey {
-			return scanned, oldest, hitCap, timedOut, nil
+			res.repeatedKey = true
+			return res
 		}
 		startKey = next
 	}
@@ -264,7 +443,6 @@ func mapActivityError(err error) error {
 }
 
 func eventSuccessful(ev events.AuditEvent) bool {
-	// Prefer typed Status.Success when present.
 	switch e := ev.(type) {
 	case *events.UserLogin:
 		return e.Success
@@ -272,20 +450,23 @@ func eventSuccessful(ev events.AuditEvent) bool {
 		return e.Success
 	case *events.WindowsDesktopSessionStart:
 		return e.Success
+	case *events.PortForward:
+		return e.Success && !codeFailed(e.GetCode())
 	case *events.KubeRequest:
+		// 404 still proves API access to the cluster; reject auth failures.
+		if e.ResponseCode == 401 || e.ResponseCode == 403 {
+			return false
+		}
+		if e.ResponseCode == 404 {
+			return true
+		}
 		return e.ResponseCode >= 200 && e.ResponseCode < 400
 	case *events.Exec:
-		if e.ExitCode != "" && e.ExitCode != "0" {
-			return false
-		}
+		// Non-zero exit (e.g. grep → 1) is still usage unless the event code failed.
 		return !codeFailed(e.GetCode())
-	case *events.SFTP:
-		if e.Error != "" {
-			return false
-		}
-		return !codeFailed(e.GetCode())
-	case *events.SCP:
-		return !codeFailed(e.GetCode())
+	case *events.SFTP, *events.SCP:
+		// Transport/command errors after a session was established still count as usage.
+		return !codeFailed(ev.GetCode())
 	case *events.SessionStart, *events.AppSessionStart:
 		return !codeFailed(ev.GetCode())
 	default:
@@ -399,13 +580,20 @@ func extractActivity(ev events.AuditEvent) (user, login, kind, name, host string
 	case *events.SFTP:
 		user = principalFromUser(e.UserMetadata)
 		return user, e.Login, "node", firstNonEmpty(e.ServerID, e.ServerHostname), e.ServerHostname
+	case *events.PortForward:
+		user = principalFromUser(e.UserMetadata)
+		login = e.Login
+		if e.KubernetesCluster != "" {
+			return user, login, "kube_cluster", e.KubernetesCluster, ""
+		}
+		// This API's PortForward has no ServerMetadata — still counts as user activity.
+		return user, login, "", "", ""
 	case *events.KubeRequest:
 		user = principalFromUser(e.UserMetadata)
 		cluster := e.KubernetesCluster
 		if cluster == "" {
 			return user, e.Login, "", "", ""
 		}
-		// Do not store kubernetes_groups — they are the identity set, not proof of use.
 		return user, e.Login, "kube_cluster", cluster, ""
 	case *events.DatabaseSessionStart:
 		user = principalFromUser(e.UserMetadata)
@@ -479,7 +667,6 @@ func (a *activityAggregator) build(
 				logStart.Format(time.RFC3339), from.UTC().Format(time.RFC3339))
 		}
 	} else if !oldestUsed.IsZero() {
-		// Fallback when probe returned nothing: do not treat quiet early window as short.
 		act.EffectiveFrom = oldestUsed.UTC()
 	} else if scanned == 0 {
 		act.CoverageNote = "no matching audit events in window"

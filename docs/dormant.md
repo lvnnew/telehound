@@ -23,12 +23,12 @@ Requires `event` **list/read** on the reader role (see [deploy/telehound-reader.
 
 ### How collection works
 
-- Streams `SearchEvents` **newest-first** (descending) so `--max-events` keeps the most recent usage.
-- Paginates until the next key is empty; short/empty pages still continue (DynamoDB/Athena/Firestore). Repeated keys stop the loop.
-- Separate budget for noisy `kube.request` events so they cannot starve SSH/DB/app streams.
-- Overall **time budget** (default 2m): on exceed, marks **partial** and returns aggregates instead of failing the scan.
-- **Coverage probe**: one ascending `limit 1` query from well before the window to find when the audit log actually starts. A quiet start of the window does **not** mark short coverage — only when the log itself begins meaningfully after the window start.
-- Success filters use typed `Status.Success` (login/db/desktop), HTTP codes for kube, exit codes / event-code suffixes (`…E` / `…F`) elsewhere.
+- Streams `SearchEvents` **newest-first** (descending) so `--max-events` keeps the most recent usage. **All fetched events** count toward the cap (not only successful ones).
+- Paginates until the next key is empty; short/empty pages still continue (DynamoDB/Athena/Firestore). A **repeated next key** marks that stream **partial**.
+- Separate event + time budget for noisy `kube.request` so core SSH/DB/app streams cannot starve kube (and vice versa). `--activity-timeout` (default `2m`) is the wall-clock budget; each `SearchEvents` call is deadline-bounded.
+- Permission denied on the **first page** fails with an actionable message. Other search errors record the real reason as partial (not “time budget exceeded”). Context cancel aborts.
+- **Coverage probe** runs **after** collection (skipped when collected events already reach near the window start): cheap ascending `limit 1` in `[from-7d, from+1d]` with a ~10s timeout; if empty, oldest event inside the window only. A quiet start of the window does **not** mark short coverage.
+- Success filters: typed `Status.Success` (login/db/desktop/port); kube counts 2xx/3xx and **404** (not 401/403); `exec`/`sftp`/`scp` count unless the Teleport event code is `…E`/`…F` (nonzero exit alone is still usage). `port` (port forwarding) counts as user activity; this API often lacks server metadata so it may not attribute a node.
 - Databases key off **`db_service` only** (never `db_name`).
 - App usage comes from **`app.session.start`** (certificate issuance for the app). That is not a guarantee the user hit every app URL — only that an app session cert was issued.
 
@@ -49,9 +49,9 @@ telehound dormant -s snapshot.json --format json
 
 | Finding | Meaning |
 |---------|---------|
-| `dormant-role` | Primary unit: role unused by N of M **active** holders (holder names listed; fully dormant users are only in `dormant-user`) |
 | `dormant-user` | Principal with grants and zero activity in the window |
-| `dormant-privilege` | Aggregated by **role + privilege**: unused privileged SSH/desktop login on resources that role covers; or privileged kube access to cluster X never used (not “unused kube group” — events cannot prove group use) |
+| `dormant-role` | Role unused by N of M **active** holders (holder names listed; fully dormant users are only in `dormant-user`) |
+| `dormant-privilege` | Title **Unused privileged access**. Login rows by role+login; kube collapsed **one row per role** (`unused on N clusters by M holders`; cluster list with `--full`). Skips `(user, role)` already in `dormant-role`. Partial kube collection → INFO for kube rows |
 
 Skipped by default:
 
