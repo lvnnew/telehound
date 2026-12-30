@@ -5,7 +5,8 @@
     "proxy_addr": "teleport.demo.telehound.local:443",
     "teleport_version": "17.5.4",
     "captured_at": "2025-12-28T15:30:00Z",
-    "tool_version": "telehound-dev"
+    "tool_version": "telehound-dev",
+    "collector_identity": "scanner-bot"
   },
   "users": [
     {
@@ -1195,5 +1196,341 @@
         }
       ]
     }
-  ]
+  ],
+  "activity": {
+    "window": "90d",
+    "window_days": 90,
+    "from": "2025-09-29T15:30:00Z",
+    "to": "2025-12-28T15:30:00Z",
+    "effective_from": "2025-09-29T15:30:00Z",
+    "log_available_from": "2025-09-29T15:30:00Z",
+    "events_scanned": 1842,
+    "max_events": 500000,
+    "users": [
+      {
+        "user": "alice",
+        "last_login": "2025-12-26T15:30:00Z",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "event_count": 48
+      },
+      {
+        "user": "bob",
+        "last_login": "2025-12-27T15:30:00Z",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "event_count": 120
+      },
+      {
+        "user": "dave",
+        "last_login": "2025-12-23T15:30:00Z",
+        "last_seen": "2025-12-23T15:30:00Z",
+        "event_count": 22
+      },
+      {
+        "user": "eve",
+        "last_login": "2025-12-20T15:30:00Z",
+        "last_seen": "2025-12-20T15:30:00Z",
+        "event_count": 15
+      },
+      {
+        "user": "frank",
+        "last_login": "2025-12-25T15:30:00Z",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "event_count": 40
+      },
+      {
+        "user": "heidi",
+        "last_login": "2025-12-16T15:30:00Z",
+        "last_seen": "2025-12-16T15:30:00Z",
+        "event_count": 9
+      },
+      {
+        "user": "judy",
+        "last_login": "2025-12-24T15:30:00Z",
+        "last_seen": "2025-12-24T15:30:00Z",
+        "event_count": 18
+      },
+      {
+        "user": "kevin",
+        "last_login": "2025-12-22T15:30:00Z",
+        "last_seen": "2025-12-22T15:30:00Z",
+        "event_count": 30
+      },
+      {
+        "user": "mike",
+        "last_login": "2025-12-21T15:30:00Z",
+        "last_seen": "2025-12-21T15:30:00Z",
+        "event_count": 14
+      },
+      {
+        "user": "oscar",
+        "last_login": "2025-12-26T15:30:00Z",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "event_count": 55
+      },
+      {
+        "user": "rachel",
+        "last_login": "2025-12-18T15:30:00Z",
+        "last_seen": "2025-12-18T15:30:00Z",
+        "event_count": 11
+      },
+      {
+        "user": "sam",
+        "last_login": "2025-12-25T15:30:00Z",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "event_count": 44
+      },
+      {
+        "user": "tina",
+        "last_login": "2025-12-14T15:30:00Z",
+        "last_seen": "2025-12-14T15:30:00Z",
+        "event_count": 8
+      },
+      {
+        "user": "wendy",
+        "last_login": "2025-12-19T15:30:00Z",
+        "last_seen": "2025-12-19T15:30:00Z",
+        "event_count": 12
+      },
+      {
+        "user": "yuri",
+        "last_login": "2025-12-24T15:30:00Z",
+        "last_seen": "2025-12-24T15:30:00Z",
+        "event_count": 16
+      },
+      {
+        "user": "ci-bot-user",
+        "last_login": "2025-12-27T15:30:00Z",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "event_count": 200
+      },
+      {
+        "user": "deploy-bot",
+        "last_login": "2025-12-26T15:30:00Z",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "event_count": 90
+      },
+      {
+        "user": "admin-bot",
+        "last_login": "2025-12-23T15:30:00Z",
+        "last_seen": "2025-12-23T15:30:00Z",
+        "event_count": 35
+      }
+    ],
+    "resources": [
+      {
+        "user": "alice",
+        "kind": "node",
+        "name": "staging-web-01",
+        "hostname": "staging-web-01.demo.telehound.local",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "count": 20,
+        "logins": [
+          "alice",
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "alice",
+        "kind": "app",
+        "name": "jenkins",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "count": 8
+      },
+      {
+        "user": "bob",
+        "kind": "node",
+        "name": "prod-db-01",
+        "hostname": "prod-db-01.demo.telehound.local",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "count": 40,
+        "logins": [
+          "bob",
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "bob",
+        "kind": "kube_cluster",
+        "name": "prod-gke",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "count": 35
+      },
+      {
+        "user": "bob",
+        "kind": "db",
+        "name": "prod-postgres",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "count": 12,
+        "logins": [
+          "admin"
+        ]
+      },
+      {
+        "user": "dave",
+        "kind": "node",
+        "name": "dev-sandbox-01",
+        "hostname": "dev-sandbox-01.demo.telehound.local",
+        "last_seen": "2025-12-23T15:30:00Z",
+        "count": 10,
+        "logins": [
+          "dave"
+        ]
+      },
+      {
+        "user": "dave",
+        "kind": "kube_cluster",
+        "name": "dev-local",
+        "last_seen": "2025-12-22T15:30:00Z",
+        "count": 8
+      },
+      {
+        "user": "eve",
+        "kind": "app",
+        "name": "grafana",
+        "last_seen": "2025-12-20T15:30:00Z",
+        "count": 15
+      },
+      {
+        "user": "frank",
+        "kind": "db",
+        "name": "prod-postgres",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "count": 25,
+        "logins": [
+          "admin"
+        ]
+      },
+      {
+        "user": "heidi",
+        "kind": "windows_desktop",
+        "name": "win-prod-rds-01",
+        "hostname": "win-prod-rds-01.acme-corp.example",
+        "last_seen": "2025-12-16T15:30:00Z",
+        "count": 9,
+        "logins": [
+          "Administrator"
+        ]
+      },
+      {
+        "user": "judy",
+        "kind": "node",
+        "name": "staging-api-01",
+        "hostname": "staging-api-01.demo.telehound.local",
+        "last_seen": "2025-12-24T15:30:00Z",
+        "count": 12,
+        "logins": [
+          "judy"
+        ]
+      },
+      {
+        "user": "kevin",
+        "kind": "node",
+        "name": "bastion-01",
+        "hostname": "bastion-01.demo.telehound.local",
+        "last_seen": "2025-12-22T15:30:00Z",
+        "count": 18,
+        "logins": [
+          "kevin"
+        ]
+      },
+      {
+        "user": "mike",
+        "kind": "app",
+        "name": "argocd",
+        "last_seen": "2025-12-21T15:30:00Z",
+        "count": 6
+      },
+      {
+        "user": "oscar",
+        "kind": "node",
+        "name": "prod-app-01",
+        "hostname": "prod-app-01.demo.telehound.local",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "count": 22,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "rachel",
+        "kind": "node",
+        "name": "staging-web-02",
+        "hostname": "staging-web-02.demo.telehound.local",
+        "last_seen": "2025-12-18T15:30:00Z",
+        "count": 7,
+        "logins": [
+          "rachel"
+        ]
+      },
+      {
+        "user": "sam",
+        "kind": "node",
+        "name": "prod-app-02",
+        "hostname": "prod-app-02.demo.telehound.local",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "count": 20,
+        "logins": [
+          "sam"
+        ]
+      },
+      {
+        "user": "tina",
+        "kind": "node",
+        "name": "dev-sandbox-02",
+        "hostname": "dev-sandbox-02.demo.telehound.local",
+        "last_seen": "2025-12-14T15:30:00Z",
+        "count": 5,
+        "logins": [
+          "tina"
+        ]
+      },
+      {
+        "user": "wendy",
+        "kind": "app",
+        "name": "jenkins",
+        "last_seen": "2025-12-19T15:30:00Z",
+        "count": 8
+      },
+      {
+        "user": "yuri",
+        "kind": "node",
+        "name": "staging-worker-01",
+        "hostname": "staging-worker-01.demo.telehound.local",
+        "last_seen": "2025-12-24T15:30:00Z",
+        "count": 9,
+        "logins": [
+          "yuri"
+        ]
+      },
+      {
+        "user": "ci-bot-user",
+        "kind": "node",
+        "name": "staging-web-01",
+        "hostname": "staging-web-01.demo.telehound.local",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "count": 120,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "deploy-bot",
+        "kind": "kube_cluster",
+        "name": "staging-gke",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "count": 80
+      },
+      {
+        "user": "admin-bot",
+        "kind": "node",
+        "name": "prod-app-01",
+        "hostname": "prod-app-01.demo.telehound.local",
+        "last_seen": "2025-12-23T15:30:00Z",
+        "count": 30,
+        "logins": [
+          "ubuntu"
+        ]
+      }
+    ]
+  }
 }

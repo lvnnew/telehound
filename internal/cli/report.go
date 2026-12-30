@@ -35,6 +35,7 @@ func newReportCmd() *cobra.Command {
 			eval := newEvaluator(snap)
 			risks := analyze.FindRisks(snap, cfg.Risks, eval)
 			orphans := analyze.FindOrphans(snap, eval)
+			dormant := analyze.FindDormant(snap, eval, cfg)
 			// Display matrix includes bot impersonation; risks stay on AccessMatrix().
 			grants := eval.AccessMatrixDisplay()
 			allFindings := append(append([]analyze.Finding{}, risks...), orphans...)
@@ -43,7 +44,7 @@ func newReportCmd() *cobra.Command {
 				htmlPath = outPath
 			}
 			if htmlPath != "" {
-				data := report.BuildReportData(snap, grants, risks, orphans)
+				data := report.BuildReportData(snap, grants, risks, orphans, dormant)
 				f, err := os.Create(htmlPath)
 				if err != nil {
 					return fmt.Errorf("create html report: %w", err)
@@ -64,12 +65,22 @@ func newReportCmd() *cobra.Command {
 				return checkFailOn(allFindings)
 			}
 
-			printSummary(snap, eval, allFindings)
+			dormantCount := -1
+			if dormant.HasActivity {
+				dormantCount = len(dormant.Findings)
+			}
+			printSummaryWithDormant(snap, eval, dormantCount)
 			if err := emitFindings(risks, "Security risks"); err != nil {
 				return err
 			}
 			if err := emitFindings(orphans, "Orphans & hygiene"); err != nil {
 				return err
+			}
+			if dormant.HasActivity {
+				printDormantCoverage(dormant)
+				if err := emitFindings(dormant.Findings, "Dormant access"); err != nil {
+					return err
+				}
 			}
 			if output.EffectiveFindingsFormat(outputOpts().Format) == output.FormatTable {
 				if full {

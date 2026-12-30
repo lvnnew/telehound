@@ -5,6 +5,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/lvnnew/telehound/internal/analyze"
 	"github.com/lvnnew/telehound/internal/output"
@@ -41,7 +42,7 @@ var riskRuleIDs = []string{
 func validateGlobalFlags(command string) error {
 	formats := grantFormats
 	switch command {
-	case "risks", "orphans", "report":
+	case "risks", "orphans", "dormant", "report":
 		formats = findingFormats
 	}
 	format, err := parseChoice("--format", flagFormat, formats)
@@ -96,4 +97,16 @@ func validateMatch(pattern string) error {
 		return fmt.Errorf("invalid --match glob %q: %w", pattern, err)
 	}
 	return nil
+}
+
+func parseActivityTimeout(value string) (time.Duration, error) {
+	v := strings.TrimSpace(value)
+	if v == "" {
+		return 0, nil // collector default
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("invalid --activity-timeout %q; use a Go duration like 2m or 90s", value)
+	}
+	return d, nil
 }

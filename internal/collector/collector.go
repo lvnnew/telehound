@@ -55,6 +55,9 @@ func (c *Collector) Collect(ctx context.Context) (*snapshot.Snapshot, error) {
 			if resp.ProxyPublicAddr != "" {
 				snap.Meta.ProxyAddr = resp.ProxyPublicAddr
 			}
+			if cur, err := c.Client.GetCurrentUser(ctx); err == nil && cur != nil {
+				snap.Meta.CollectorIdentity = cur.GetName()
+			}
 			return nil
 		}},
 		{"users", func() error {

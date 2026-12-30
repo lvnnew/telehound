@@ -257,6 +257,7 @@
     <button type="button" data-view="resources">Resources <span class="n" id="nav-resources"></span></button>
     <button type="button" data-view="roles">Roles <span class="n" id="nav-roles"></span></button>
     <button type="button" data-view="orphans">Orphans <span class="n" id="nav-orphans"></span></button>
+    <button type="button" data-view="dormant" id="nav-dormant-btn">Dormant <span class="n" id="nav-dormant"></span></button>
   </nav>
   <main id="main">
     <section class="view on" id="view-overview"></section>
@@ -266,6 +267,7 @@
     <section class="view" id="view-resources"></section>
     <section class="view" id="view-roles"></section>
     <section class="view" id="view-orphans"></section>
+    <section class="view" id="view-dormant"></section>
   </main>
   <script type="application/json" id="payload">{{.Payload}}</script>
   <script>
@@ -280,6 +282,7 @@
     riskQ: '', sev: new Set(), rule: '', preset: '',
     openRisk: '',
     userQ: '', resQ: '', roleQ: '', orphanQ: '',
+    dormantUser: '', dormantRole: '', dormantRule: '',
     userPage: 0, resPage: 0, rolePage: 0,
     selUser: -1, selRes: -1, selRole: -1,
     heat: 'kind'
@@ -354,7 +357,7 @@
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function isBotUser(i) { return !!(D.userIsBot && D.userIsBot[i]); }
   function userLabel(i) { return D.userNames[i] + (isBotUser(i) ? ' [bot]' : ''); }
-  const VIEWS = ['overview','risks','broadest','users','resources','roles','orphans'];
+  const VIEWS = ['overview','risks','broadest','users','resources','roles','orphans','dormant'];
   let applyingHash = false;
   function viewFromHash() {
     const raw = String(location.hash || '').replace(/^#/, '');
@@ -381,7 +384,8 @@
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + name));
     const fn = {
       overview: renderOverview, risks: renderRisks, broadest: renderBroadest,
-      users: renderUsers, resources: renderResources, roles: renderRoles, orphans: renderOrphans
+      users: renderUsers, resources: renderResources, roles: renderRoles, orphans: renderOrphans,
+      dormant: renderDormant
     }[name];
     if (fn) fn();
     if (!opts || !opts.fromHash) writeHash(name, opts && opts.replace);
@@ -423,6 +427,13 @@
   el('nav-resources').textContent = D.resources;
   el('nav-roles').textContent = D.roles;
   el('nav-orphans').textContent = D.orphans.length;
+  const DRM = D.dormant || {};
+  if (DRM.hasActivity) {
+    el('nav-dormant').textContent = (DRM.findings || []).length;
+  } else {
+    const btn = el('nav-dormant-btn');
+    if (btn) btn.style.display = 'none';
+  }
 
   function sevCards(counts, clickRisks) {
     return SEV.map(s => {
@@ -542,7 +553,7 @@
       const row = e.target.closest('.risk');
       if (!row) return;
       state.openRisk = state.openRisk === row.dataset.key ? '' : row.dataset.key;
-      if (prefix === 'r') renderRisks(); else renderOrphans();
+      if (prefix === 'r') renderRisks(); else if (prefix === 'd') renderDormant(); else renderOrphans();
     };
   }
 
@@ -699,7 +710,8 @@
         '<dt>Kinds</dt><dd>' + esc(s.kinds) + '</dd>' +
         '<dt>Logins</dt><dd class="mono">' + esc(s.logins || '—') + '</dd>' +
         '<dt>Groups</dt><dd class="mono">' + esc(s.groups || '—') + '</dd>' +
-        '<dt>Via</dt><dd class="mono">' + esc(s.roles || '—') + '</dd></dl></div>';
+        '<dt>Via</dt><dd class="mono">' + esc(s.roles || '—') + '</dd>' +
+        lastUsedRow(D.userLast, i) + '</dl></div>';
     }
 
     el('view-users').innerHTML =
@@ -759,7 +771,8 @@
       detail = '<div class="panel detail"><h3 class="mono">' + esc(D.resName[i]) + '</h3><dl class="kv">' +
         '<dt>Kind</dt><dd>' + esc(KIND_LABEL[D.resKind[i]] || D.resKind[i]) + '</dd>' + id +
         '<dt>Users</dt><dd>' + s.users + '</dd><dt>Roles</dt><dd>' + s.roles + '</dd>' +
-        '<dt>Who</dt><dd class="mono">' + esc(s.userNames.slice(0, 20).join(', ') + (s.userNames.length > 20 ? ' +' + (s.userNames.length - 20) : '')) + '</dd></dl></div>';
+        '<dt>Who</dt><dd class="mono">' + esc(s.userNames.slice(0, 20).join(', ') + (s.userNames.length > 20 ? ' +' + (s.userNames.length - 20) : '')) + '</dd>' +
+        lastUsedRow(D.resLast, i) + '</dl></div>';
     }
     el('view-resources').innerHTML =
       '<h1>Resources</h1><p class="sub">Nodes and desktops show hostnames. UUID stays in the detail panel when it differs.</p>' +
@@ -822,6 +835,79 @@
       const pages = Math.max(1, Math.ceil(items.length / PAGE));
       state.rolePage = (state.rolePage + (+b.dataset.dir) + pages) % pages;
       renderRoles();
+    };
+  }
+
+  function lastUsedRow(arr, i) {
+    if (!DRM.hasActivity || !arr) return '';
+    const v = arr[i];
+    return '<dt>Last used</dt><dd class="mono">' + esc(v || ('never in ' + (DRM.window || 'window'))) + '</dd>';
+  }
+
+  function coverageLine() {
+    if (!DRM.hasActivity) return 'No activity data. Collect with telehound scan --activity 90d.';
+    let s = 'Activity window ' + (DRM.window || '—');
+    if (DRM.from && DRM.to) s += ' (' + DRM.from + ' → ' + DRM.to + ')';
+    if (DRM.eventsScanned) s += ' · ' + DRM.eventsScanned + ' events';
+    if (DRM.partial) s += ' · partial collection';
+    if (DRM.coverageShort) s += ' · coverage shorter than window';
+    if (DRM.coverageNote) s += ' — ' + DRM.coverageNote;
+    return s;
+  }
+
+  function filteredDormant() {
+    const uq = state.dormantUser.toLowerCase();
+    const rq = state.dormantRole.toLowerCase();
+    return (DRM.findings || []).filter(f => {
+      if (state.dormantRule && f.id !== state.dormantRule) return false;
+      if (rq) {
+        const roleHay = ((f.role || '') + ' ' + (f.subject || '')).toLowerCase();
+        if (roleHay.indexOf(rq) < 0) return false;
+      }
+      if (uq) {
+        const hay = ((f.user || '') + ' ' + (f.subject || '') + ' ' + ((f.examples || []).join(' '))).toLowerCase();
+        if (hay.indexOf(uq) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderDormant() {
+    if (!DRM.hasActivity) {
+      el('view-dormant').innerHTML = '<h1>Dormant</h1><p class="sub">' + esc(coverageLine()) + '</p>';
+      return;
+    }
+    const findings = DRM.findings || [];
+    const cards =
+      '<div class="cards">' +
+        '<div class="card"><div class="num">' + (DRM.users || 0) + '</div><div class="lbl">dormant users</div></div>' +
+        '<div class="card"><div class="num">' + (DRM.roles || 0) + '</div><div class="lbl">dormant roles</div></div>' +
+        '<div class="card"><div class="num">' + (DRM.privileges || 0) + '</div><div class="lbl">unused privileges</div></div>' +
+        '<div class="card"><div class="num">' + esc(DRM.window || '—') + '</div><div class="lbl">coverage window</div></div>' +
+      '</div>';
+    const rules = [];
+    findings.forEach(f => { if (rules.indexOf(f.id) < 0) rules.push(f.id); });
+    const ruleChips = rules.map(id => '<button type="button" class="chip' + (state.dormantRule === id ? ' on' : '') + '" data-rule="' + esc(id) + '">' + esc(id) + '</button>').join('');
+    el('view-dormant').innerHTML =
+      '<h1>Dormant</h1><p class="sub">' + esc(coverageLine()) + '</p>' +
+      cards +
+      '<div class="panel" style="margin-bottom:8px"><h2>Findings by rule</h2>' + barChart(DRM.byRule || []) + '</div>' +
+      '<div class="toolbar">' +
+        '<input type="search" id="dormant-user" placeholder="Filter user" value="' + esc(state.dormantUser) + '">' +
+        '<input type="search" id="dormant-role" placeholder="Filter role" value="' + esc(state.dormantRole) + '">' +
+        ruleChips +
+      '</div>' +
+      '<div id="dormant-list"></div>';
+    const list = el('dormant-list');
+    renderRiskList(list, filteredDormant(), 'd');
+    bindRiskClicks(list, 'd');
+    el('dormant-user').oninput = (e) => { state.dormantUser = e.target.value; renderDormant(); const qel = el('dormant-user'); qel.focus(); qel.setSelectionRange(state.dormantUser.length, state.dormantUser.length); };
+    el('dormant-role').oninput = (e) => { state.dormantRole = e.target.value; renderDormant(); const qel = el('dormant-role'); qel.focus(); qel.setSelectionRange(state.dormantRole.length, state.dormantRole.length); };
+    el('view-dormant').onclick = (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip || !chip.dataset.rule) return;
+      state.dormantRule = state.dormantRule === chip.dataset.rule ? '' : chip.dataset.rule;
+      renderDormant();
     };
   }
 

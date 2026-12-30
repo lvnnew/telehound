@@ -17,6 +17,7 @@ const (
 	paneResources
 	paneRisks
 	paneOrphans
+	paneDormant
 )
 
 type listItem struct {

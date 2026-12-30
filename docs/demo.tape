@@ -45,6 +45,12 @@ Sleep 3s
 Type "clear"
 Enter
 Sleep 300ms
+Type "telehound dormant --snapshot examples/demo.json"
+Enter
+Sleep 3s
+Type "clear"
+Enter
+Sleep 300ms
 Type "# interactive explorer"
 Enter
 Sleep 200ms
