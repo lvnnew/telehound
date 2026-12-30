@@ -2,6 +2,16 @@
 
 All notable changes to telehound are documented in this file.
 
+## [Unreleased]
+
+### Features
+
+- Windows: friendly welcome screen when double-clicking `telehound.exe` in Explorer (Enter launches `demo --ui`)
+
+### Bug Fixes
+
+- Release notes Docker example now uses the published tag (`{{ .Version }}`, e.g. `0.1.0`) instead of a non-existent `:v…` tag
+
 ## [v0.1.0] — 2026-12-29
 
 First public release: offline and live Teleport access audit for Community Edition.
