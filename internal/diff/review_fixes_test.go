@@ -30,9 +30,6 @@ func TestFindingStableIdentityNoDoubleCount(t *testing.T) {
 		switch c.Kind {
 		case KindFindingNew:
 			newF++
-			if c.Privileged && res.Summary.PrivilegedGained > 0 {
-				// findings marked privileged only when access didn't already cover
-			}
 		case KindFindingResolved:
 			resolved++
 		case KindFindingChanged:
@@ -63,6 +60,12 @@ func TestFindingStableIdentityNoDoubleCount(t *testing.T) {
 		if c.Kind == KindFindingNew && c.Privileged {
 			privFindings++
 		}
+	}
+	if newF > 0 && resolved > 0 && changed == 0 {
+		t.Fatalf("holder-count drift should be finding_changed, not new+resolved (new=%d resolved=%d)", newF, resolved)
+	}
+	if changed < 1 && newF == 0 {
+		t.Fatalf("expected holder-count change as finding_changed or at least a new finding: %v", titles(res))
 	}
 	// Privileged access gain for sre assign should exist; findings should not also be privileged.
 	hasPrivAccess := false
