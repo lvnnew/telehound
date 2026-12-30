@@ -24,6 +24,7 @@ risks:
   dangerous_logins: [root, Administrator, "*"]
   dangerous_kube_groups: [system:masters]
   disabled_rules: [wildcard-login]
+  ignore_presets: false
   ignore:
     - id: dangerous-login
       role: break-glass
@@ -31,7 +32,7 @@ risks:
     wildcard-labels: medium
 ```
 
-Full rule reference: [risk-rules.md](risk-rules.md).
+`telehound risks --summary` / `--rule` / `--subject` filter the table. Full rule reference: [risk-rules.md](risk-rules.md).
 
 ## Output format
 

@@ -2,21 +2,27 @@
 
 Rules run against a **snapshot** (see [configuration.md](configuration.md)). Configure via `examples/telehound.yaml`.
 
+CLI: `telehound risks` prints one finding per **(rule, subject)** with an **Evidence** summary and a **Fix** hint. Grouped by severity → rule. Useful flags: `--summary`, `--rule`, `--subject`. Full detail is in `--format json` and the HTML report.
+
 ## Security risks
 
 | Rule ID | Default severity | Meaning |
 |---------|------------------|---------|
-| `dangerous-login` | critical | User may SSH/RDP using a configured dangerous login (default: `root`, `Administrator`, `*`) |
+| `dangerous-login` | critical | User may SSH/RDP using a configured dangerous login (default: `root`, `Administrator`, `*`) — aggregated per user with role/resource counts |
 | `system-masters` | critical | Role grants Kubernetes group `system:masters` |
 | `dangerous-kube-group` | critical | Role grants another configured dangerous k8s group |
-| `priv-escalation` | critical | Role allow rule can create/update/delete Teleport access resources |
-| `impersonate` | critical | Role may impersonate users or roles |
+| `priv-escalation` | critical | Role can create/update/delete/upsert access-granting resources (never list/read-only). One row per role |
+| `impersonate` | critical | Role may impersonate users or roles. Machine ID `bot-*` roles are skipped when impersonation stays within the bot’s configured roles |
 | `self-approval` | high | Role can both request and approve the same target roles |
-| `wildcard-labels` | high* | `*:*` label selector on nodes, kube, db, or apps |
+| `wildcard-labels` | high* / info | `*:*` label selector. HIGH only when the role also grants logins, k8s groups/users, or db users. List/read-only and Teleport **presets** are INFO. `telehound-reader` is ignored by default |
 | `wildcard-db-users` | high | Role allows database user `*` |
 | `wildcard-login` | high | Role allows SSH or Windows login `*` |
 
-\*Default `wildcard_labels_severity` is `high`; override in config.
+\*Default `wildcard_labels_severity` is `high` for interactive grants; override in config.
+
+### Presets and tags
+
+Teleport preset roles (`access`, `editor`, `auditor`, `requester`, `reviewer`, `list-access-request-resources`, `terraform-provider`, …) are tagged `preset`. They are still reported (e.g. `editor` priv-escalation stays CRITICAL, one row) but wildcards are INFO. Set `ignore_presets: true` to drop all preset-tagged findings. Bot-generated roles may carry a `bot` tag.
 
 ## Hygiene (orphans)
 
@@ -45,6 +51,13 @@ risks:
   ignore:
     - id: priv-escalation
       role: terraform-automation
+```
+
+**Drop Teleport presets:**
+
+```yaml
+risks:
+  ignore_presets: true
 ```
 
 **Change severity:**

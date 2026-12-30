@@ -16,17 +16,28 @@ const (
 	SeverityInfo     Severity = "info"
 )
 
+// Finding tags.
+const (
+	TagPreset = "preset"
+	TagBot    = "bot"
+)
+
 // Finding is a single audit result.
 type Finding struct {
-	ID           string
-	Severity     Severity
-	Title        string
-	Description  string
-	User         string            `json:",omitempty"`
-	Role         string            `json:",omitempty"`
-	Resource     string            `json:",omitempty"`
-	ResourceKind string            `json:",omitempty"`
-	Evidence     map[string]string `json:",omitempty"`
+	ID              string
+	Severity        Severity
+	Title           string
+	Description     string
+	User            string            `json:",omitempty"`
+	Role            string            `json:",omitempty"`
+	Resource        string            `json:",omitempty"`
+	ResourceKind    string            `json:",omitempty"`
+	Evidence        map[string]string `json:",omitempty"`
+	EvidenceSummary string            `json:",omitempty"`
+	Fix             string            `json:",omitempty"`
+	Tags            []string          `json:",omitempty"`
+	Count           int               `json:",omitempty"`
+	Examples        []string          `json:",omitempty"`
 }
 
 var severityRank = map[Severity]int{
@@ -37,7 +48,36 @@ var severityRank = map[Severity]int{
 	SeverityInfo:     4,
 }
 
-// SortFindings orders findings by severity (critical first) then ID.
+// HasTag reports whether f carries tag.
+func (f Finding) HasTag(tag string) bool {
+	for _, t := range f.Tags {
+		if t == tag {
+			return true
+		}
+	}
+	return false
+}
+
+// Subject returns the primary subject for display (user, else role, else resource).
+func (f Finding) Subject() string {
+	if f.User != "" {
+		return f.User
+	}
+	if f.Role != "" {
+		return f.Role
+	}
+	return f.Resource
+}
+
+// DisplayEvidence returns the concrete why for tables (summary, else description).
+func (f Finding) DisplayEvidence() string {
+	if f.EvidenceSummary != "" {
+		return f.EvidenceSummary
+	}
+	return f.Description
+}
+
+// SortFindings orders by severity, rule id, non-preset before preset, then subject.
 func SortFindings(findings []Finding) {
 	sort.Slice(findings, func(i, j int) bool {
 		ri, rj := severityRank[findings[i].Severity], severityRank[findings[j].Severity]
@@ -47,11 +87,13 @@ func SortFindings(findings []Finding) {
 		if findings[i].ID != findings[j].ID {
 			return findings[i].ID < findings[j].ID
 		}
-		if findings[i].User != findings[j].User {
-			return findings[i].User < findings[j].User
+		pi, pj := findings[i].HasTag(TagPreset), findings[j].HasTag(TagPreset)
+		if pi != pj {
+			return !pi && pj
 		}
-		if findings[i].Role != findings[j].Role {
-			return findings[i].Role < findings[j].Role
+		si, sj := findings[i].Subject(), findings[j].Subject()
+		if si != sj {
+			return si < sj
 		}
 		return findings[i].Title < findings[j].Title
 	})

@@ -215,30 +215,40 @@ func filterGrantsByKind(grants []rbac.Grant, kind rbac.ResourceKind) []rbac.Gran
 }
 
 type findingJSON struct {
-	ID           string            `json:"id"`
-	Severity     string            `json:"severity"`
-	Title        string            `json:"title"`
-	Description  string            `json:"description"`
-	User         string            `json:"user,omitempty"`
-	Role         string            `json:"role,omitempty"`
-	Resource     string            `json:"resource,omitempty"`
-	ResourceKind string            `json:"resource_kind,omitempty"`
-	Evidence     map[string]string `json:"evidence,omitempty"`
+	ID              string            `json:"id"`
+	Severity        string            `json:"severity"`
+	Title           string            `json:"title"`
+	Description     string            `json:"description"`
+	User            string            `json:"user,omitempty"`
+	Role            string            `json:"role,omitempty"`
+	Resource        string            `json:"resource,omitempty"`
+	ResourceKind    string            `json:"resource_kind,omitempty"`
+	Evidence        map[string]string `json:"evidence,omitempty"`
+	EvidenceSummary string            `json:"evidence_summary,omitempty"`
+	Fix             string            `json:"fix,omitempty"`
+	Tags            []string          `json:"tags,omitempty"`
+	Count           int               `json:"count,omitempty"`
+	Examples        []string          `json:"examples,omitempty"`
 }
 
 func findingsToJSON(findings []analyze.Finding) []findingJSON {
 	out := make([]findingJSON, len(findings))
 	for i, f := range findings {
 		out[i] = findingJSON{
-			ID:           f.ID,
-			Severity:     string(f.Severity),
-			Title:        f.Title,
-			Description:  f.Description,
-			User:         f.User,
-			Role:         f.Role,
-			Resource:     f.Resource,
-			ResourceKind: f.ResourceKind,
-			Evidence:     f.Evidence,
+			ID:              f.ID,
+			Severity:        string(f.Severity),
+			Title:           f.Title,
+			Description:     f.Description,
+			User:            f.User,
+			Role:            f.Role,
+			Resource:        f.Resource,
+			ResourceKind:    f.ResourceKind,
+			Evidence:        f.Evidence,
+			EvidenceSummary: f.EvidenceSummary,
+			Fix:             f.Fix,
+			Tags:            f.Tags,
+			Count:           f.Count,
+			Examples:        f.Examples,
 		}
 	}
 	return out
@@ -279,14 +289,14 @@ func emitFindings(findings []analyze.Finding, title string) error {
 		for i, f := range findings {
 			rows[i] = output.FindingRow(f, false, false)
 		}
-		return output.WriteCSV(w, []string{"severity", "id", "title", "subject", "description"}, rows)
+		return output.WriteCSV(w, []string{"severity", "id", "title", "subject", "evidence", "fix"}, rows)
 	case output.FormatMarkdown:
 		rows := make([][]string, len(findings))
 		for i, f := range findings {
 			rows[i] = output.FindingRow(f, false, false)
 		}
 		_, _ = fmt.Fprintf(w, "### %s\n\n", title)
-		return output.WriteMarkdownTable(w, []string{"Severity", "ID", "Title", "Subject", "Description"}, rows)
+		return output.WriteMarkdownTable(w, []string{"Severity", "ID", "Title", "Subject", "Evidence", "Fix"}, rows)
 	default:
 		eff := output.EffectiveFindingsFormat(o.Format)
 		if eff != output.FormatTable {
@@ -297,7 +307,7 @@ func emitFindings(findings []analyze.Finding, title string) error {
 		for i, f := range findings {
 			rows[i] = output.FindingRow(f, o.ColorEnabled(), true)
 		}
-		output.PrintBorderedTable(o, []string{"Severity", "ID", "Title", "Subject", "Description"}, rows)
+		output.PrintBorderedTable(o, []string{"Severity", "ID", "Title", "Subject", "Evidence", "Fix"}, rows)
 		return nil
 	}
 }

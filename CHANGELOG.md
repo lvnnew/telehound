@@ -7,10 +7,15 @@ All notable changes to telehound are documented in this file.
 ### Features
 
 - Windows: friendly welcome screen when double-clicking `telehound.exe` in Explorer (Enter launches `demo --ui`)
+- `risks`: aggregate one finding per (rule, subject) with concrete **Evidence** summaries, **Fix** hints, JSON `count`/`examples`/`tags`
+- `risks --summary`, `--rule`, `--subject`; table grouped by severity → rule; terminal-width truncation
+- Teleport preset tagging (`preset`), Machine ID bot impersonation scope, `ignore_presets` config
+- Built-in ignore: `wildcard-labels` on `telehound-reader`; escalation defaults include `bot`, `access_list`, `upsert`
 
 ### Bug Fixes
 
 - Release notes Docker example now uses the published tag (`{{ .Version }}`, e.g. `0.1.0`) instead of a non-existent `:v…` tag
+- `risks` noise: duplicate rows without evidence; HIGH `wildcard-labels` on list/read and presets; false `impersonate` on in-scope `bot-*` roles; `priv-escalation` never fires on list/read-only rules
 
 ## [v0.1.0] — 2026-12-29
 
