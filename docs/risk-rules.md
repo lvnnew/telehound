@@ -8,7 +8,7 @@ CLI: `telehound risks` prints one finding per **(rule, subject)** with an **Evid
 
 | Rule ID | Default severity | Meaning |
 |---------|------------------|---------|
-| `dangerous-login` | critical | Dangerous login (default: `root`, `Administrator`, `*`) — one row per **(role, login)** with user count and hostnames |
+| `dangerous-login` | critical | Dangerous login (default: `root`, `Administrator`, `*`) — one row per **(role, login, resource kind)** with user count and hostnames |
 | `system-masters` | critical | Role grants Kubernetes group `system:masters` |
 | `dangerous-kube-group` | critical | Role grants another configured dangerous k8s group |
 | `priv-escalation` | critical | Role can create/update/delete/upsert access-granting resources (never list/read-only). One row per role |
@@ -24,17 +24,25 @@ CLI: `telehound risks` prints one finding per **(rule, subject)** with an **Evid
 
 ### Presets and tags
 
-Teleport preset roles (`access`, `editor`, `auditor`, `requester`, `reviewer`, `list-access-request-resources`, `terraform-provider`, …) are tagged `preset`. They are still reported (e.g. `editor` priv-escalation stays CRITICAL, one row) but wildcards are INFO. Set `ignore_presets: true` to drop all preset-tagged findings. Bot-generated roles may carry a `bot` tag.
+Teleport preset roles (`access`, `editor`, `auditor`, `requester`, `reviewer`, `list-access-request-resources`, `terraform-provider`, `group-access`) are tagged `preset`. They are still reported (e.g. `editor` priv-escalation stays CRITICAL, one row) but `wildcard-labels` on presets is INFO. Set `ignore_presets: true` to drop all preset-tagged findings. Bot-generated roles may carry a `bot` tag. HTML Top 5 and the TUI render tags as `[preset]`.
+
+### Deny subtraction
+
+The access evaluator applies role **deny** before grants: a deny label selector that matches a resource blocks that resource (unless the deny is login-only); deny logins and Windows logins are subtracted from the allow set. Rules that walk the access matrix (`dangerous-login`, `shadowed-roles`, `broad-privileged-grant`) therefore see post-deny grants. Rules that inspect allow fields only (`wildcard-login`, `system-masters`, …) still flag the allow value even if a deny later removes it.
+
+### Unassigned roles
+
+A role that is not assigned to any user, bot, GitHub team mapping, or token is `orphan-role` (hygiene), not a security risk by itself. Assigned roles with selectors that match nothing are `unused-role`.
 
 ## Hygiene (orphans)
 
 | Rule ID | Default severity | Meaning |
 |---------|------------------|---------|
 | `orphan-role` | low | Role not assigned to any principal |
-| `unused-role` | medium | Role has resource label selectors that match zero resources. Skips presets, `bot-*`, and roles with no selectors (list/read, request-only) |
+| `unused-role` | medium | Assigned role has resource label selectors that match zero resources. Evidence: `role <name> has label selectors that match zero resources`. Skips presets, `bot-*`, and roles with no selectors (list/read, request-only) |
 | `roleless-user` | medium | Interactive user has no roles |
-| `stale-bot` | medium | Bot user marked inactive/disabled |
-| `expired-token` | low | Bot or token past expiry in snapshot metadata |
+| `stale-bot` | medium / low | Expired bot identity is **medium**. Status `inactive`, `disabled`, `stopped`, or `suspended` is **low**. Snapshot bot records use `name`, `roles`, `status`, and `expires` |
+| `expired-token` | low | Join or provisioning token past expiry in snapshot metadata |
 
 ## Ignore, disable, override
 

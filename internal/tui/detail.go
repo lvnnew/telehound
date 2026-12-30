@@ -104,6 +104,12 @@ func renderFindingDetail(f *analyze.Finding) string {
 	if subj != "" {
 		_, _ = fmt.Fprintf(&b, "\nSubject: %s\n", subj)
 	}
+	if tags := formatFindingTags(f.Tags); tags != "" {
+		_, _ = fmt.Fprintf(&b, "Tags: %s\n", tags)
+	}
+	if f.Fix != "" {
+		_, _ = fmt.Fprintf(&b, "\nFix: %s\n", f.Fix)
+	}
 	if len(f.Evidence) > 0 {
 		b.WriteString("\nEvidence:\n")
 		for _, k := range sortedStrings(mapKeys(f.Evidence)) {
@@ -111,6 +117,25 @@ func renderFindingDetail(f *analyze.Finding) string {
 		}
 	}
 	return b.String()
+}
+
+func formatFindingTags(tags []string) string {
+	if len(tags) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(tags))
+	for _, t := range tags {
+		t = strings.TrimSpace(t)
+		if t == "" {
+			continue
+		}
+		if strings.HasPrefix(t, "[") && strings.HasSuffix(t, "]") {
+			parts = append(parts, t)
+			continue
+		}
+		parts = append(parts, "["+t+"]")
+	}
+	return strings.Join(parts, " ")
 }
 
 func grantAccessSummary(g rbac.Grant) string {
