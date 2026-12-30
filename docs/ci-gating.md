@@ -24,6 +24,14 @@ Use `--format json|csv` in CI so output stays machine-readable (no summary cards
 
 ## Diff gating
 
+One-shot (preferred for cron / distroless CronJob — first run stores a baseline and exits 0):
+
+```bash
+telehound scan --snapshot-dir ./snapshots --keep 14 --diff --fail-on-privileged
+```
+
+Or scan then diff separately:
+
 ```bash
 telehound scan --snapshot-dir ./snapshots --keep 14
 telehound diff --latest ./snapshots --exit-code              # exit 1 on any change
