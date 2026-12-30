@@ -18,7 +18,11 @@ type Activity struct {
 	EffectiveFrom    time.Time          `json:"effective_from,omitempty"`
 	LogAvailableFrom time.Time          `json:"log_available_from,omitempty"`
 	Partial          bool               `json:"partial,omitempty"`
+	CorePartial      bool               `json:"core_partial,omitempty"`
+	KubePartial      bool               `json:"kube_partial,omitempty"`
 	EventsScanned    int                `json:"events_scanned,omitempty"`
+	CoreScanned      int                `json:"core_scanned,omitempty"`
+	KubeScanned      int                `json:"kube_scanned,omitempty"`
 	MaxEvents        int                `json:"max_events,omitempty"`
 	CoverageNote     string             `json:"coverage_note,omitempty"`
 	Users            []UserActivity     `json:"users,omitempty"`
