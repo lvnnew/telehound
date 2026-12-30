@@ -1,0 +1,207 @@
+{
+  "version": "1",
+  "meta": {
+    "cluster_name": "prod-noise.example",
+    "proxy_addr": "teleport.example:443",
+    "teleport_version": "16.4.0",
+    "captured_at": "2026-12-29T12:00:00Z",
+    "tool_version": "telehound-dev"
+  },
+  "users": [
+    {
+      "name": "alice",
+      "roles": ["sre", "break-glass"],
+      "traits": {"logins": ["alice", "root"]}
+    },
+    {
+      "name": "bob",
+      "roles": ["app-reader"],
+      "traits": {"logins": ["bob"]}
+    },
+    {
+      "name": "bot-deploy",
+      "roles": ["bot-deploy"],
+      "bot": true,
+      "created_by": "tbot"
+    },
+    {
+      "name": "carol",
+      "roles": ["telehound-reader"],
+      "traits": {"logins": ["carol"]}
+    }
+  ],
+  "roles": [
+    {
+      "name": "sre",
+      "version": "v7",
+      "allow": {
+        "logins": ["root", "ubuntu"],
+        "node_labels": {"env": ["prod"]},
+        "kubernetes_labels": {"*": ["*"]},
+        "kubernetes_groups": ["system:masters"]
+      }
+    },
+    {
+      "name": "break-glass",
+      "version": "v7",
+      "allow": {
+        "logins": ["root"],
+        "node_labels": {"env": ["prod"]}
+      }
+    },
+    {
+      "name": "app-reader",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {"resources": ["role", "user", "token", "node"], "verbs": ["list", "read"]}
+        ],
+        "node_labels": {"*": ["*"]},
+        "app_labels": {"*": ["*"]}
+      }
+    },
+    {
+      "name": "telehound-reader",
+      "version": "v7",
+      "allow": {
+        "node_labels": {"*": ["*"]},
+        "kubernetes_labels": {"*": ["*"]},
+        "db_labels": {"*": ["*"]},
+        "app_labels": {"*": ["*"]},
+        "windows_desktop_labels": {"*": ["*"]},
+        "rules": [
+          {
+            "resources": ["user", "role", "node", "kube_cluster", "db", "app", "windows_desktop", "bot", "token"],
+            "verbs": ["list", "read"]
+          }
+        ]
+      },
+      "deny": {
+        "rules": [
+          {"resources": ["*"], "verbs": ["create", "update", "delete"]}
+        ]
+      }
+    },
+    {
+      "name": "access",
+      "version": "v7",
+      "allow": {
+        "logins": ["{{internal.logins}}"],
+        "node_labels": {"*": ["*"]},
+        "app_labels": {"*": ["*"]},
+        "db_labels": {"*": ["*"]},
+        "kubernetes_labels": {"*": ["*"]},
+        "windows_desktop_labels": {"*": ["*"]}
+      }
+    },
+    {
+      "name": "editor",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {"resources": ["role"], "verbs": ["create", "read", "update", "delete", "list"]},
+          {"resources": ["user"], "verbs": ["create", "read", "update", "delete", "list"]},
+          {"resources": ["token"], "verbs": ["create", "read", "update", "delete", "list"]},
+          {"resources": ["oidc"], "verbs": ["create", "read", "update", "delete", "list"]},
+          {"resources": ["saml"], "verbs": ["create", "read", "update", "delete", "list"]},
+          {"resources": ["github"], "verbs": ["create", "read", "update", "delete", "list"]},
+          {"resources": ["cluster_auth_preference"], "verbs": ["create", "read", "update", "delete", "list"]},
+          {"resources": ["trusted_cluster"], "verbs": ["create", "read", "update", "delete", "list"]}
+        ]
+      }
+    },
+    {
+      "name": "auditor",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {"resources": ["*"], "verbs": ["list", "read"]}
+        ]
+      }
+    },
+    {
+      "name": "list-access-request-resources",
+      "version": "v7",
+      "allow": {
+        "node_labels": {"*": ["*"]},
+        "app_labels": {"*": ["*"]},
+        "db_labels": {"*": ["*"]},
+        "kubernetes_labels": {"*": ["*"]},
+        "rules": [
+          {"resources": ["node", "app", "db", "kube_cluster"], "verbs": ["list", "read"]}
+        ]
+      }
+    },
+    {
+      "name": "terraform-provider",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {"resources": ["role", "user", "token"], "verbs": ["create", "update", "delete", "read", "list"]}
+        ]
+      }
+    },
+    {
+      "name": "bot-deploy",
+      "version": "v7",
+      "labels": {"teleport.internal/bot": "deploy"},
+      "allow": {
+        "impersonate": {
+          "users": ["bot-deploy"],
+          "roles": ["access", "editor"]
+        }
+      }
+    },
+    {
+      "name": "bot-wild",
+      "version": "v7",
+      "labels": {"teleport.internal/bot": "wild"},
+      "allow": {
+        "impersonate": {
+          "users": ["*"],
+          "roles": ["*"]
+        }
+      }
+    },
+    {
+      "name": "requester",
+      "version": "v7",
+      "allow": {
+        "request": {"roles": ["access", "editor"]}
+      }
+    },
+    {
+      "name": "reviewer",
+      "version": "v7",
+      "allow": {
+        "review_requests": {"roles": ["access", "editor"]}
+      }
+    }
+  ],
+  "nodes": [
+    {"kind": "node", "name": "prod-db-01", "labels": {"env": "prod", "tier": "db"}},
+    {"kind": "node", "name": "prod-db-02", "labels": {"env": "prod", "tier": "db"}},
+    {"kind": "node", "name": "prod-web-01", "labels": {"env": "prod", "tier": "web"}},
+    {"kind": "node", "name": "prod-web-02", "labels": {"env": "prod", "tier": "web"}},
+    {"kind": "node", "name": "prod-api-01", "labels": {"env": "prod", "tier": "api"}},
+    {"kind": "node", "name": "prod-api-02", "labels": {"env": "prod", "tier": "api"}},
+    {"kind": "node", "name": "prod-worker-01", "labels": {"env": "prod", "tier": "worker"}},
+    {"kind": "node", "name": "prod-bastion-01", "labels": {"env": "prod", "tier": "bastion"}}
+  ],
+  "kube_clusters": [
+    {"kind": "kube_cluster", "name": "prod-gke", "labels": {"env": "prod"}}
+  ],
+  "databases": [
+    {"kind": "db", "name": "prod-postgres", "labels": {"env": "prod"}, "protocol": "postgres"}
+  ],
+  "apps": [
+    {"kind": "app", "name": "grafana", "labels": {"env": "prod"}}
+  ],
+  "windows_desktops": [],
+  "bots": [
+    {"name": "deploy", "roles": ["access", "editor"], "status": "active"},
+    {"name": "wild", "roles": ["access"], "status": "active"}
+  ],
+  "tokens": [],
+  "github_connectors": []
+}
