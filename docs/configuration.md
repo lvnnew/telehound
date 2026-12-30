@@ -34,6 +34,17 @@ risks:
 
 `telehound risks --summary` / `--rule` / `--subject` filter the table. Full rule reference: [risk-rules.md](risk-rules.md).
 
+Optional dormant section:
+
+```yaml
+dormant:
+  window: 90d
+  exclude_users: []
+  exclude_roles: []
+```
+
+See [dormant.md](dormant.md).
+
 ## Output format
 
 ```bash
@@ -60,8 +71,8 @@ telehound report --snapshot examples/demo.json --html report.html
 telehound report --snapshot examples/demo.json -o report.html
 ```
 
-Self-contained HTML dashboard (Overview, Risks, Broadest roles, Users, Resources, Roles, Orphans). Grants are embedded once as JSON and rendered client-side; the page does not dump every access edge as a table row. Open a section with a hash (`report.html#risks`). The header shows **Scanned by** (snapshot tool version) and **Report by** (the binary that wrote the HTML).
+Self-contained HTML dashboard (Overview, Risks, Broadest roles, Users, Resources, Roles, Orphans, Dormant). Grants are embedded once as JSON and rendered client-side; the page does not dump every access edge as a table row. Open a section with a hash (`report.html#risks`). The header shows **Scanned by** (snapshot tool version) and **Report by** (the binary that wrote the HTML).
 
 When `--html` / `-o` is set, stdout is a single line (`✓ HTML report written to … (size)`). Without `-o`, `report` still prints the terminal summary.
 
-Summary cards show **risk** severity counts plus a separate **HYGIENE** count (orphans). Table Evidence truncates to the terminal width (fallback 120); pass `--wide` for full text.
+Summary cards show **risk** severity counts plus separate **HYGIENE** (orphans) and **DORMANT** counts. Table Evidence truncates to the terminal width (fallback 120); pass `--wide` for full text.
