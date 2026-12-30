@@ -28,11 +28,11 @@ var borderedHeaderStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Col
 var borderedAltRowStyle = lipgloss.NewStyle().Background(lipgloss.Color("236"))
 
 // PrintBorderedTable renders a Unicode box-drawing table.
-// When stdout is a terminal, columns are truncated to fit the width.
+// Columns are truncated to the terminal width (fallback 120) unless Options.Wide is set.
 func PrintBorderedTable(o Options, header []string, rows [][]string) {
 	w := o.writer()
 	color := o.ColorEnabled()
-	fittedRows := truncateRowsToTerminal(header, rows)
+	fittedRows := truncateRowsToTerminal(header, rows, o.Wide)
 	widths := columnWidthsDisplay(header, fittedRows)
 
 	top := boxTL + strings.Join(repeatEach(boxH, widths), boxT) + boxTR
@@ -49,22 +49,27 @@ func PrintBorderedTable(o Options, header []string, rows [][]string) {
 	_, _ = fmt.Fprintln(w, bottom)
 }
 
+const fallbackTerminalWidth = 120
+
 func terminalWidth() int {
 	fd := int(os.Stdout.Fd())
 	if !term.IsTerminal(fd) {
-		return 0
+		return fallbackTerminalWidth
 	}
 	width, _, err := term.GetSize(fd)
 	if err != nil || width < 40 {
-		return 0
+		return fallbackTerminalWidth
 	}
 	return width
 }
 
-func truncateRowsToTerminal(header []string, rows [][]string) [][]string {
+func truncateRowsToTerminal(header []string, rows [][]string, wide bool) [][]string {
+	if wide {
+		return rows
+	}
 	maxW := terminalWidth()
 	if maxW <= 0 {
-		return rows
+		maxW = fallbackTerminalWidth
 	}
 	widths := columnWidthsDisplay(header, rows)
 	// box overhead: left+right borders + 3 spaces padding per column + separators
@@ -121,10 +126,24 @@ func truncateDisplay(s string, max int) string {
 	if displayWidth(s) <= max {
 		return s
 	}
-	if max <= 1 {
-		return "…"
+	suffix := " +more"
+	if max <= len(suffix) {
+		if max <= 1 {
+			return "…"
+		}
+		return truncateRunes(s, max-1) + "…"
 	}
-	// Walk runes until width fits with ellipsis.
+	keep := max - len(suffix)
+	if keep < 8 {
+		return truncateRunes(s, max-1) + "…"
+	}
+	return truncateRunes(s, keep) + suffix
+}
+
+func truncateRunes(s string, max int) string {
+	if max <= 0 {
+		return ""
+	}
 	var b strings.Builder
 	width := 0
 	for _, r := range s {
@@ -132,13 +151,12 @@ func truncateDisplay(s string, max int) string {
 		if r == '\t' {
 			rw = 4
 		}
-		if width+rw > max-1 {
+		if width+rw > max {
 			break
 		}
 		b.WriteRune(r)
 		width += rw
 	}
-	b.WriteRune('…')
 	return b.String()
 }
 

@@ -40,6 +40,7 @@ Examples:
 	root.PersistentFlags().StringVar(&flagFormat, "format", "auto", "output format: auto|compact|tree|table|json|csv|markdown (auto: compact for who-can/what-can, table for risks/orphans/report)")
 	root.PersistentFlags().StringVar(&flagFailOn, "fail-on", "", "exit 2 if any finding is at or above severity (critical|high|medium|low); severity order: critical > high > medium > low > info")
 	root.PersistentFlags().BoolVar(&flagNoColor, "no-color", false, "disable ANSI colors")
+	root.PersistentFlags().BoolVar(&flagWide, "wide", false, "do not truncate table columns (full Evidence text)")
 	root.PersistentFlags().BoolVarP(&flagVerbose, "verbose", "v", false, "verbose logging")
 
 	root.AddCommand(

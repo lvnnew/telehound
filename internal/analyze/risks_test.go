@@ -75,13 +75,13 @@ func TestFindRisksDangerousLogin(t *testing.T) {
 	findings := FindRisks(snap, cfg, ev)
 	var found bool
 	for _, f := range findings {
-		if f.ID == RuleDangerousLogin && f.User == "alice" {
+		if f.ID == RuleDangerousLogin && f.Role == "ssh-root" {
 			found = true
 			if !strings.Contains(f.EvidenceSummary, "root") {
 				t.Fatalf("evidence %q", f.EvidenceSummary)
 			}
-			if !strings.Contains(f.EvidenceSummary, "ssh-root") {
-				t.Fatalf("expected role in evidence %q", f.EvidenceSummary)
+			if !strings.Contains(f.EvidenceSummary, "alice") {
+				t.Fatalf("expected user in evidence %q", f.EvidenceSummary)
 			}
 		}
 	}
@@ -212,27 +212,25 @@ func TestNoiseFixtureAggregationAndFP(t *testing.T) {
 	ev := &rbac.Evaluator{Snap: snap}
 	findings := FindRisks(snap, config.DefaultConfig().Risks, ev)
 
-	// dangerous-login: one row per user (alice has root via 2 roles × many nodes)
-	var aliceDL int
+	// dangerous-login: one row per (role, login); alice appears via sre + break-glass
+	var dlRoles []string
 	for _, f := range findings {
-		if f.ID == RuleDangerousLogin && f.User == "alice" {
-			aliceDL++
-			if f.Count < 8 {
-				t.Fatalf("alice expected many node hits, count=%d evidence=%q", f.Count, f.EvidenceSummary)
-			}
-			if !strings.Contains(f.EvidenceSummary, "root") || !strings.Contains(f.EvidenceSummary, "sre") {
-				t.Fatalf("evidence missing detail: %q", f.EvidenceSummary)
-			}
-			if f.Count > 3 && !strings.Contains(f.EvidenceSummary, "+") {
-				t.Fatalf("expected top-N truncation marker in evidence: %q", f.EvidenceSummary)
-			}
-			if f.Fix == "" {
-				t.Fatal("expected fix hint")
-			}
+		if f.ID != RuleDangerousLogin {
+			continue
+		}
+		dlRoles = append(dlRoles, f.Role)
+		if f.Count < 1 {
+			t.Fatalf("expected users in count: %q", f.EvidenceSummary)
+		}
+		if !strings.Contains(f.EvidenceSummary, "root") || !strings.Contains(f.EvidenceSummary, "alice") {
+			t.Fatalf("evidence missing detail: %q", f.EvidenceSummary)
+		}
+		if f.Fix == "" {
+			t.Fatal("expected fix hint")
 		}
 	}
-	if aliceDL != 1 {
-		t.Fatalf("want 1 dangerous-login for alice, got %d", aliceDL)
+	if len(dlRoles) != 2 {
+		t.Fatalf("want 2 dangerous-login rows (sre, break-glass), got %v", dlRoles)
 	}
 
 	// editor: one priv-escalation row, preset tagged
@@ -380,8 +378,8 @@ func TestFilterAndSummarize(t *testing.T) {
 	snap := loadNoiseFixture(t)
 	findings := FindRisks(snap, config.DefaultConfig().Risks, &rbac.Evaluator{Snap: snap})
 	filtered := FilterFindings(findings, RuleDangerousLogin, "alice")
-	if len(filtered) != 1 {
-		t.Fatalf("filter got %d", len(filtered))
+	if len(filtered) != 2 {
+		t.Fatalf("filter got %d, want 2 role rows mentioning alice", len(filtered))
 	}
 	sum := SummarizeByRule(findings)
 	if len(sum) == 0 {

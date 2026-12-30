@@ -1,4 +1,5 @@
-critical	dangerous-login	alice	login root via role sre on 8 nodes (prod-api-01, prod-api-02, prod-bastion-01 +5); login root via role break-glass on 8 nodes (prod-api-01, prod-api-02, prod-bastion-01 +5)
+critical	dangerous-login	break-glass	role break-glass: login root on 8 nodes for 1 user (alice); resources: prod-api-01, prod-api-02, prod-bastion-01 +5
+critical	dangerous-login	sre	role sre: login root on 8 nodes for 1 user (alice); resources: prod-api-01, prod-api-02, prod-bastion-01 +5
 critical	impersonate	bot-wild	impersonate users *; roles *
 critical	priv-escalation	editor	can create/delete/update: cluster_auth_preference, github, oidc, role, saml, token, trusted_cluster, user
 critical	priv-escalation	terraform-provider	can create/delete/update: role, token, user

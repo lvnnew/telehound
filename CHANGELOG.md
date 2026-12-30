@@ -2,7 +2,20 @@
 
 All notable changes to telehound are documented in this file.
 
-## [Unreleased]
+## [0.2.1] — 2026-12-30
+
+### Bug Fixes
+
+- `risks` evidence uses node/desktop **hostnames** (fallback to name); no more raw UUIDs in dangerous-login examples
+- `shadowed-roles`: `[preset]` only when the shadowed role itself is a Teleport preset (not when the covering role is)
+- `unused-role`: only roles with label selectors that match zero resources; skip presets, `bot-*`, and rules/request-only roles; Fix column filled for hygiene findings
+- `report -o` / `--html` prints one stdout line with size (no terminal matrix dump; avoids PowerShell NativeCommandError on stderr)
+- Terminal tables truncate Evidence to terminal width (fallback 120); `--wide` keeps full text
+- **Broadest roles** omit list/read-only inventory roles (e.g. `telehound-reader`)
+- Summary cards: severity counts are **risks only**; separate **HYGIENE** card for orphans (terminal + HTML)
+- `dangerous-login` collapsed by **(role, login)** with user counts; HTML Top 5 picks at most one entry per rule+role and prefers distinct fixes
+
+## [0.2.0] — 2026-12-30
 
 ### Features
 
@@ -21,7 +34,7 @@ All notable changes to telehound are documented in this file.
 
 - Release notes Docker example now uses the published tag (`{{ .Version }}`, e.g. `0.1.0`) instead of a non-existent `:v…` tag
 - `risks` noise: duplicate rows without evidence; HIGH `wildcard-labels` on list/read and presets; false `impersonate` on in-scope `bot-*` roles; `priv-escalation` never fires on list/read-only rules
-- Summary cards now use the same cluster-wide risk+orphan evaluation on every command
+- Summary cards matched across commands (superseded in 0.2.1 by risks + HYGIENE split)
 - Docs: `report` writes HTML with `--html` (or `-o`); `what-can` default is compact, not a 1000-line tree
 
 ## [v0.1.0] — 2026-12-29

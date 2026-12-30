@@ -24,6 +24,7 @@ const (
 )
 
 type riskContext struct {
+	snap          *snapshot.Snapshot
 	cfg           effectiveRiskConfig
 	disabled      map[string]struct{}
 	ignore        []config.IgnoreRule
@@ -85,6 +86,7 @@ func FindRisks(snap *snapshot.Snapshot, cfg config.RiskConfig, eval *rbac.Evalua
 func newRiskContext(cfg config.RiskConfig, snap *snapshot.Snapshot) riskContext {
 	def := config.DefaultConfig().Risks
 	ctx := riskContext{
+		snap: snap,
 		cfg: effectiveRiskConfig{
 			dangerousLogins:        coalesceSlice(cfg.DangerousLogins, def.DangerousLogins),
 			dangerousKubeGroups:    coalesceSlice(cfg.DangerousKubeGroups, def.DangerousKubeGroups),
@@ -165,106 +167,86 @@ func (ctx riskContext) applySeverity(id string, def Severity) Severity {
 	return def
 }
 
-type dangerousLoginHit struct {
-	login, role, resource, kind string
-}
-
 func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
-	byUser := map[string][]dangerousLoginHit{}
+	type groupKey struct{ role, login, kind string }
+	type agg struct {
+		users map[string]struct{}
+		res   map[string]struct{}
+	}
+	groups := map[groupKey]*agg{}
+	var order []groupKey
 	seen := make(map[string]struct{})
 	for _, g := range eval.AccessMatrix() {
 		for _, login := range g.Logins {
 			if !matchesAnyPattern(login, ctx.cfg.dangerousLogins) {
 				continue
 			}
-			key := g.User + "\x00" + g.Role + "\x00" + login + "\x00" + string(g.ResourceKind) + "\x00" + g.ResourceName
-			if _, ok := seen[key]; ok {
+			dedupe := g.User + "\x00" + g.Role + "\x00" + login + "\x00" + string(g.ResourceKind) + "\x00" + g.ResourceName
+			if _, ok := seen[dedupe]; ok {
 				continue
 			}
-			seen[key] = struct{}{}
-			byUser[g.User] = append(byUser[g.User], dangerousLoginHit{
-				login:    login,
-				role:     g.Role,
-				resource: g.ResourceName,
-				kind:     string(g.ResourceKind),
-			})
+			seen[dedupe] = struct{}{}
+			k := groupKey{role: g.Role, login: login, kind: string(g.ResourceKind)}
+			a, ok := groups[k]
+			if !ok {
+				a = &agg{users: map[string]struct{}{}, res: map[string]struct{}{}}
+				groups[k] = a
+				order = append(order, k)
+			}
+			a.users[g.User] = struct{}{}
+			a.res[g.ResourceName] = struct{}{}
 		}
 	}
 
-	users := make([]string, 0, len(byUser))
-	for u := range byUser {
-		users = append(users, u)
-	}
-	sort.Strings(users)
-
 	var out []Finding
-	for _, user := range users {
-		hits := byUser[user]
-		summary, examples, count, roles, primaryRole, primaryRes, primaryKind := summarizeDangerousLoginHits(hits)
+	for _, k := range order {
+		a := groups[k]
+		users := uniqueSorted(keys(a.users))
+		resNames := uniqueSorted(keys(a.res))
+		display := make([]string, len(resNames))
+		for i, name := range resNames {
+			if ctx.snap != nil {
+				display[i] = ctx.snap.DisplayNameFor(k.kind, name)
+			} else {
+				display[i] = name
+			}
+		}
+		userWord := "users"
+		if len(users) == 1 {
+			userWord = "user"
+		}
+		summary := fmt.Sprintf("role %s: login %s on %d %s for %d %s (%s)",
+			k.role, k.login, len(resNames), kindPlural(k.kind, len(resNames)),
+			len(users), userWord, summarizeNames(users, exampleTopN))
+		if len(display) > 0 {
+			summary += "; resources: " + summarizeNames(display, resourceExampleN)
+		}
+		examples := append([]string(nil), users...)
+		if len(examples) > exampleTopN {
+			examples = examples[:exampleTopN]
+		}
 		out = append(out, Finding{
 			ID:              RuleDangerousLogin,
 			Severity:        SeverityCritical,
 			Title:           "Dangerous login granted",
-			Description:     "User may access resources using a login considered high risk.",
-			User:            user,
-			Role:            primaryRole,
-			Resource:        primaryRes,
-			ResourceKind:    primaryKind,
+			Description:     "Users may access resources using a login considered high risk via the same role.",
+			Role:            k.role,
+			ResourceKind:    k.kind,
+			Tags:            tagsForRole(k.role),
 			EvidenceSummary: summary,
 			Fix:             fixFor(RuleDangerousLogin),
-			Count:           count,
+			Count:           len(users),
 			Examples:        examples,
 			Evidence: map[string]string{
 				"summary": summary,
-				"count":   strconv.Itoa(count),
-				"roles":   strings.Join(roles, ","),
+				"login":   k.login,
+				"role":    k.role,
+				"users":   strings.Join(users, ","),
+				"count":   strconv.Itoa(len(users)),
 			},
 		})
 	}
 	return out
-}
-
-func summarizeDangerousLoginHits(hits []dangerousLoginHit) (summary string, examples []string, count int, roles []string, primaryRole, primaryRes, primaryKind string) {
-	type groupKey struct{ login, role, kind string }
-	type group struct {
-		key   groupKey
-		names []string
-	}
-	groups := map[groupKey]*group{}
-	var order []groupKey
-	roleSet := map[string]struct{}{}
-
-	for i, h := range hits {
-		if i == 0 {
-			primaryRole, primaryRes, primaryKind = h.role, h.resource, h.kind
-		}
-		roleSet[h.role] = struct{}{}
-		k := groupKey{login: h.login, role: h.role, kind: h.kind}
-		g, ok := groups[k]
-		if !ok {
-			g = &group{key: k}
-			groups[k] = g
-			order = append(order, k)
-		}
-		g.names = append(g.names, h.resource)
-	}
-	count = len(hits)
-	roles = uniqueSorted(keys(roleSet))
-
-	var parts []string
-	for _, k := range order {
-		g := groups[k]
-		names := uniqueSorted(g.names)
-		n := len(names)
-		part := fmt.Sprintf("login %s via role %s on %d %s (%s)",
-			k.login, k.role, n, kindPlural(k.kind, n), summarizeNames(names, resourceExampleN))
-		parts = append(parts, part)
-		if len(examples) < exampleTopN {
-			examples = append(examples, part)
-		}
-	}
-	summary = strings.Join(parts, "; ")
-	return summary, examples, count, roles, primaryRole, primaryRes, primaryKind
 }
 
 func keys(m map[string]struct{}) []string {
@@ -687,9 +669,11 @@ func FilterFindings(findings []Finding, rule, subject string) []Finding {
 		}
 		if subjLower != "" {
 			s := strings.ToLower(f.Subject())
-			if !strings.Contains(s, subjLower) &&
-				!strings.Contains(strings.ToLower(f.User), subjLower) &&
-				!strings.Contains(strings.ToLower(f.Role), subjLower) {
+			hay := s + "\n" + strings.ToLower(f.User) + "\n" + strings.ToLower(f.Role) + "\n" + strings.ToLower(f.EvidenceSummary)
+			for _, ex := range f.Examples {
+				hay += "\n" + strings.ToLower(ex)
+			}
+			if !strings.Contains(hay, subjLower) {
 				continue
 			}
 		}
