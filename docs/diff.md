@@ -13,14 +13,14 @@ telehound diff --latest ./snapshots --exit-code
 
 - **Effective access** (core): per-user gains/losses of resources, logins, kube groups, and DB users, with the role and cause when known (`role_assigned`, `role_changed`, `resource_added`, `labels_changed`, `traits_changed`, …).
 - Inventory: users / roles / resources / bots added, removed, or changed (roles include readable field-level deltas for allow/deny/rules/request/review).
-- Risk findings new or resolved.
-- Privileged gains (root, `system:masters`, privilege-escalation rules) sorted first and highlighted.
+- Risk findings new, changed (severity↑ / new holders), or resolved — matched by stable identity (rule + subject + login/kind), not evidence text.
+- Privileged gains (root, `system:masters`, privilege-escalation rules, requestable privileged roles, impersonate, deny removals that widen privilege) sorted first.
 
-At scale, changes are **grouped by cause**. A new app reachable by 30 users is one line, not 30. A role assignment is one line with counts and examples.
+At scale, changes are **grouped by cause**. A new app reachable via several roles is one line. A role assignment is one line with counts and examples. Header counts are disjoint: **privileged gains** are not double-counted under **access gains**.
 
-Nodes recreated with a new UUID but the same hostname are treated as the same node. Ordering, `captured_at`, tool version, and activity data are ignored. Output is deterministic.
+Nodes recreated with a new UUID but the same hostname are treated as the same node. Ordering, `captured_at`, tool version, activity data, and volatile labels are ignored. Output is deterministic. Older snapshot fields are normalized; differing tool versions warn.
 
-Snapshots from different clusters are refused unless `--force`. A warning is printed if OLD is newer than NEW. Schema version `1` snapshots load as usual.
+Snapshots from different clusters are refused unless `--force`. A warning is printed if OLD is newer than NEW.
 
 ## Flags
 
@@ -29,37 +29,37 @@ Snapshots from different clusters are refused unless `--force`. A warning is pri
 | `--user` / `--role` / `--kind` | Filter |
 | `--summary` | Headline counts only |
 | `--full` | Field-level / per-user details |
-| `--privileged-only` | Privileged gains (and related findings) only |
-| `--format text\|json\|markdown\|csv` | Output (`auto` → text) |
+| `--privileged-only` | Privileged gains only |
+| `--format text\|json\|markdown\|csv` | Output (`auto` → text); respects `NO_COLOR` / non-TTY |
 | `-o` / `--html` | Standalone HTML diff report |
-| `--latest DIR` | Diff the two newest `telehound-YYYYMMDD-HHMMSS.json` files |
+| `--latest DIR` | Diff the two newest managed snapshots |
 | `--exit-code` | Exit **1** when any changes exist |
 | `--fail-on <severity>` | Exit **2** when a change meets the severity |
 | `--fail-on-privileged` | Exit **2** on privileged gains |
 | `--notify …` | See [notifications.md](notifications.md) |
 
-Flags are validated before snapshots load.
+Flags and notifier env are validated before work starts. If gating and a notification both fail, exit keeps the gating code (2/1) and reports both.
 
-## Cron-friendly snapshot dirs
+## Cron-friendly one-shot
+
+`scan --snapshot-dir` writes `telehound-YYYYMMDD-HHMMSS.json` (atomic, `0600`, no same-second overwrite). With `--diff`, it compares against the previous managed snapshot. **First run stores a baseline and exits 0** (nothing notified). If scan fails, nothing is sent.
+
+`TELEHOUND_IDENTITY` and `TELEHOUND_PROXY` are honored when `--identity` / `--proxy` are omitted.
 
 ```bash
-# Collect a timestamped snapshot; keep 14 newest managed files
-telehound scan --identity "$TELEHOUND_IDENTITY" --proxy "$TELEHOUND_PROXY" \
-  --snapshot-dir /var/lib/telehound/snapshots --keep 14
-
-# Diff the two newest and fail CI on privileged gains
-telehound diff --latest /var/lib/telehound/snapshots --fail-on-privileged
+telehound scan --snapshot-dir /var/lib/telehound/snapshots --keep 14 \
+  --diff --notify slack --notify-on privileged --fail-on-privileged
 ```
-
-Only files matching `telehound-YYYYMMDD-HHMMSS.json` are listed or pruned; other files in the directory are left alone.
 
 ### cron
 
 ```cron
-15 6 * * * telehound scan --identity /etc/telehound/identity.pem --proxy teleport.example.com:443 --snapshot-dir /var/lib/telehound/snapshots --keep 30 && telehound diff --latest /var/lib/telehound/snapshots --notify slack --notify-on privileged
+15 6 * * * telehound scan --snapshot-dir /var/lib/telehound/snapshots --keep 30 --diff --notify slack --notify-on privileged
 ```
 
 ### Kubernetes CronJob
+
+Distroless image — **no shell**. One argv list:
 
 ```yaml
 apiVersion: batch/v1
@@ -87,11 +87,14 @@ spec:
                       name: telehound-notify
                       key: slack_webhook
               command:
-                - /bin/sh
-                - -c
-                - |
-                  telehound scan --snapshot-dir /data/snapshots --keep 14
-                  telehound diff --latest /data/snapshots --notify slack --notify-on privileged --fail-on-privileged
+                - /telehound
+                - scan
+                - --snapshot-dir=/data/snapshots
+                - --keep=14
+                - --diff
+                - --notify=slack
+                - --notify-on=privileged
+                - --fail-on-privileged
               volumeMounts:
                 - name: data
                   mountPath: /data
@@ -107,10 +110,10 @@ spec:
                 secretName: telehound-identity
 ```
 
+Use a tbot-issued identity in the secret (see [auth.md](auth.md)).
+
 ## Demo
 
 ```bash
 telehound demo --diff
 ```
-
-Compares `examples/demo-before.json` → `examples/demo.json` and prints a dry-run webhook notification.

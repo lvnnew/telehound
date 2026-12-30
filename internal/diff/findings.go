@@ -2,6 +2,7 @@ package diff
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/lvnnew/telehound/internal/analyze"
@@ -10,14 +11,23 @@ import (
 	"github.com/lvnnew/telehound/internal/snapshot"
 )
 
+var roleEvidencePrefix = regexp.MustCompile(`(?i)^role\s+[^:]+:\s*`)
+
+// findingKey is a stable identity: rule + subject + login/kind (not evidence text).
 func findingKey(f analyze.Finding) string {
+	login := f.Evidence["login"]
+	if login == "" {
+		login = f.Evidence["group"]
+	}
+	if login == "" {
+		login = f.Evidence["kubernetes_group"]
+	}
 	return strings.Join([]string{
 		f.ID,
 		f.User,
 		f.Role,
 		f.ResourceKind,
-		f.Resource,
-		f.EvidenceSummary,
+		login,
 	}, "|")
 }
 
@@ -33,7 +43,7 @@ func collectFindings(snap *snapshot.Snapshot, cfg config.Config) []analyze.Findi
 	return out
 }
 
-func diffFindings(oldSnap, newSnap *snapshot.Snapshot, cfg config.Config, opts Options) []Change {
+func diffFindings(oldSnap, newSnap *snapshot.Snapshot, cfg config.Config, opts Options, accessPrivileged bool) []Change {
 	oldF := collectFindings(oldSnap, cfg)
 	newF := collectFindings(newSnap, cfg)
 	oldMap := map[string]analyze.Finding{}
@@ -58,10 +68,7 @@ func diffFindings(oldSnap, newSnap *snapshot.Snapshot, cfg config.Config, opts O
 		nf, nOK := newMap[k]
 		switch {
 		case !oOK && nOK:
-			if opts.User != "" && nf.User != "" && nf.User != opts.User {
-				continue
-			}
-			if opts.Role != "" && nf.Role != "" && nf.Role != opts.Role {
+			if skipFindingFilter(nf, opts) {
 				continue
 			}
 			if opts.PrivilegedOnly && !findingPrivileged(nf) {
@@ -76,7 +83,9 @@ func diffFindings(oldSnap, newSnap *snapshot.Snapshot, cfg config.Config, opts O
 				Resource:     nf.Resource,
 				ResourceKind: nf.ResourceKind,
 				Count:        maxInt(nf.Count, 1),
-				Privileged:   findingPrivileged(nf),
+				// Don't mark privileged when access already listed the gain —
+				// avoids double-counting privileged gains in the header.
+				Privileged: findingPrivileged(nf) && !accessPrivileged,
 			}
 			if opts.Full {
 				c.Detail = nf.DisplayEvidence()
@@ -86,14 +95,11 @@ func diffFindings(oldSnap, newSnap *snapshot.Snapshot, cfg config.Config, opts O
 			}
 			out = append(out, c)
 		case oOK && !nOK:
-			if opts.User != "" && of.User != "" && of.User != opts.User {
-				continue
-			}
-			if opts.Role != "" && of.Role != "" && of.Role != opts.Role {
+			if skipFindingFilter(of, opts) {
 				continue
 			}
 			if opts.PrivilegedOnly {
-				continue // resolved findings are not privileged gains
+				continue
 			}
 			c := Change{
 				Kind:         KindFindingResolved,
@@ -106,13 +112,95 @@ func diffFindings(oldSnap, newSnap *snapshot.Snapshot, cfg config.Config, opts O
 				Count:        maxInt(of.Count, 1),
 			}
 			out = append(out, c)
+		case oOK && nOK:
+			if skipFindingFilter(nf, opts) {
+				continue
+			}
+			material := findingMaterialChange(of, nf)
+			if material == "" {
+				continue
+			}
+			if opts.PrivilegedOnly && !findingPrivileged(nf) {
+				continue
+			}
+			c := Change{
+				Kind:         KindFindingChanged,
+				Title:        fmt.Sprintf("changed %s: %s — %s", nf.ID, nf.Subject(), material),
+				Severity:     string(nf.Severity),
+				User:         nf.User,
+				Role:         nf.Role,
+				Resource:     nf.Resource,
+				ResourceKind: nf.ResourceKind,
+				Count:        maxInt(nf.Count, 1),
+				// Material changes are not privileged "gains" for counting.
+				Privileged: false,
+			}
+			if opts.Full {
+				c.Detail = fmt.Sprintf("was: %s\nnow: %s", shortEvidence(of), shortEvidence(nf))
+			}
+			out = append(out, c)
 		}
 	}
 	return out
 }
 
+func skipFindingFilter(f analyze.Finding, opts Options) bool {
+	if opts.User != "" && f.User != "" && f.User != opts.User {
+		return true
+	}
+	if opts.Role != "" && f.Role != "" && f.Role != opts.Role {
+		return true
+	}
+	return false
+}
+
+func findingMaterialChange(old, new analyze.Finding) string {
+	var parts []string
+	if old.Severity != new.Severity {
+		if severityRank(new.Severity) < severityRank(old.Severity) {
+			parts = append(parts, fmt.Sprintf("severity %s → %s", old.Severity, new.Severity))
+		}
+	}
+	if new.Count > old.Count {
+		parts = append(parts, fmt.Sprintf("holders %d → %d", old.Count, new.Count))
+	}
+	oldHolders := holdersFromEvidence(old)
+	newHolders := holdersFromEvidence(new)
+	added, _ := sliceDiff(oldHolders, newHolders)
+	if len(added) > 0 {
+		parts = append(parts, "new holders: "+formatExamples(added, 3))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return strings.Join(parts, "; ")
+}
+
+func holdersFromEvidence(f analyze.Finding) []string {
+	if len(f.Examples) > 0 {
+		return append([]string(nil), f.Examples...)
+	}
+	return nil
+}
+
+func severityRank(s analyze.Severity) int {
+	switch s {
+	case analyze.SeverityCritical:
+		return 0
+	case analyze.SeverityHigh:
+		return 1
+	case analyze.SeverityMedium:
+		return 2
+	case analyze.SeverityLow:
+		return 3
+	default:
+		return 4
+	}
+}
+
 func shortEvidence(f analyze.Finding) string {
 	s := f.DisplayEvidence()
+	s = roleEvidencePrefix.ReplaceAllString(s, "")
 	if len(s) > 80 {
 		return s[:77] + "…"
 	}
@@ -135,4 +223,13 @@ func maxInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+func accessHasPrivilegedGain(changes []Change) bool {
+	for _, c := range changes {
+		if c.Privileged && (c.Kind == KindAccessGained || c.Kind == KindRoleAdded || c.Kind == KindRoleChanged) {
+			return true
+		}
+	}
+	return false
 }

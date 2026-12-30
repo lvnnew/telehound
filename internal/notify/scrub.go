@@ -7,8 +7,9 @@ import (
 )
 
 var (
-	tokenInURL = regexp.MustCompile(`(?i)(bot\d+:[A-Za-z0-9_-]{20,}|token=[^&\s]+|api_key=[^&\s]+)`)
-	bearerRe   = regexp.MustCompile(`(?i)(authorization:\s*bearer\s+)\S+`)
+	urlInText = regexp.MustCompile(`(?i)https?://[^\s"'<>]+`)
+	bearerRe  = regexp.MustCompile(`(?i)(authorization:\s*bearer\s+)\S+`)
+	botPathRe = regexp.MustCompile(`(?i)/bot[^/\s"']+`)
 )
 
 // ScrubError returns err text with secrets/tokens redacted for safe logging.
@@ -19,28 +20,32 @@ func ScrubError(err error) string {
 	return ScrubString(err.Error())
 }
 
-// ScrubString redacts tokens and credentials from s.
+// ScrubString redacts credentials from s. Any http(s) URL is reduced to
+// scheme://host (path and query stripped) so Slack/webhook secrets never leak.
 func ScrubString(s string) string {
-	s = tokenInURL.ReplaceAllString(s, "[REDACTED]")
 	s = bearerRe.ReplaceAllString(s, "${1}[REDACTED]")
-	// Scrub URL userinfo and sensitive query params
-	if u, err := url.Parse(s); err == nil && u.Scheme != "" {
-		if u.User != nil {
-			u.User = url.UserPassword("[REDACTED]", "")
-		}
-		q := u.Query()
-		for _, k := range []string{"token", "api_key", "access_token", "key"} {
-			if q.Has(k) {
-				q.Set(k, "[REDACTED]")
-			}
-		}
-		u.RawQuery = q.Encode()
-		// Only replace if the whole string was a URL; otherwise do path-level scrub below
-		if strings.HasPrefix(s, u.Scheme+"://") || strings.Contains(s, "://") {
-			s = tokenInURL.ReplaceAllString(s, "[REDACTED]")
-		}
-	}
-	// Generic: hide telegram bot path segments
-	s = regexp.MustCompile(`(?i)/bot[^/\s]+`).ReplaceAllString(s, "/bot[REDACTED]")
+	s = botPathRe.ReplaceAllString(s, "/bot[REDACTED]")
+	s = urlInText.ReplaceAllStringFunc(s, redactURL)
 	return s
+}
+
+// redactURL keeps scheme+host only.
+func redactURL(raw string) string {
+	// Trim trailing punctuation commonly glued onto URLs in error text.
+	trim := strings.TrimRight(raw, ".,;:)")
+	suffix := raw[len(trim):]
+	u, err := url.Parse(trim)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return "[REDACTED_URL]" + suffix
+	}
+	return u.Scheme + "://" + u.Host + suffix
+}
+
+// SafeURL returns scheme://host for logging (empty if unparseable).
+func SafeURL(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return "[REDACTED_URL]"
+	}
+	return u.Scheme + "://" + u.Host
 }

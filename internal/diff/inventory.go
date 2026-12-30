@@ -121,7 +121,8 @@ func diffRolesInv(oldSnap, newSnap *snapshot.Snapshot, opts Options, logins, kub
 			})
 		case oOK && nOK:
 			fields := diffRoleFields(or, nr)
-			if len(fields) == 0 {
+			gains := rolePrivilegeGains(or, nr, newR, logins, kube, escRes, escVerbs)
+			if len(fields) == 0 && len(gains) == 0 {
 				continue
 			}
 			c := Change{
@@ -131,21 +132,13 @@ func diffRolesInv(oldSnap, newSnap *snapshot.Snapshot, opts Options, logins, kub
 				Count:  1,
 				Fields: fields,
 			}
-			newPriv := rolePrivilegedBits(nr, logins, kube, escRes, escVerbs)
-			oldPriv := rolePrivilegedBits(or, logins, kube, escRes, escVerbs)
-			if len(newPriv) > len(oldPriv) || (len(newPriv) > 0 && !equalStringSlices(newPriv, oldPriv)) {
-				gained := false
-				for _, p := range newPriv {
-					if !containsStr(oldPriv, p) {
-						gained = true
-						break
-					}
-				}
-				if gained {
-					c.Privileged = true
-					c.Severity = "high"
-					c.Title += " [" + strings.Join(newPriv, ", ") + "]"
-				}
+			if len(fields) == 0 {
+				c.Title = fmt.Sprintf("role %s changed", name)
+			}
+			if len(gains) > 0 {
+				c.Privileged = true
+				c.Severity = "high"
+				c.Title += " [" + strings.Join(gains, ", ") + "]"
 			}
 			if opts.Full {
 				c.Detail = formatFields(fields)
@@ -257,17 +250,36 @@ func diffBotsInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
 				Count: 1,
 			})
 		case oOK && nOK && !botsEqual(ob, nb):
+			added, removed := sliceDiff(ob.Roles, nb.Roles)
+			var parts []string
+			if len(added) > 0 {
+				parts = append(parts, "roles +"+strings.Join(added, ","))
+			}
+			if len(removed) > 0 {
+				parts = append(parts, "roles -"+strings.Join(removed, ","))
+			}
+			if ob.UserName != nb.UserName {
+				parts = append(parts, "user_name changed")
+			}
+			if ob.Status != nb.Status && ob.Status != "" && nb.Status != "" &&
+				ob.Status != "unknown" && nb.Status != "unknown" {
+				parts = append(parts, "status changed")
+			}
+			title := fmt.Sprintf("bot %s changed", name)
+			if len(parts) > 0 {
+				title = fmt.Sprintf("bot %s changed (%s)", name, strings.Join(parts, "; "))
+			}
 			c := Change{
 				Kind:  KindBotChanged,
-				Title: fmt.Sprintf("bot %s changed", name),
+				Title: title,
 				User:  name,
 				Count: 1,
 			}
+			c.Fields = diffStringSlice("roles", ob.Roles, nb.Roles)
+			if ob.UserName != nb.UserName {
+				c.Fields = append(c.Fields, FieldChange{Path: "user_name", Old: ob.UserName, New: nb.UserName})
+			}
 			if opts.Full {
-				c.Fields = diffStringSlice("roles", ob.Roles, nb.Roles)
-				if ob.UserName != nb.UserName {
-					c.Fields = append(c.Fields, FieldChange{Path: "user_name", Old: ob.UserName, New: nb.UserName})
-				}
 				c.Detail = formatFields(c.Fields)
 			}
 			out = append(out, c)

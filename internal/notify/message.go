@@ -123,6 +123,12 @@ func summaryBits(s diff.Summary) string {
 	if s.FindingsNew > 0 {
 		parts = append(parts, output.Plural(s.FindingsNew, "new finding", "new findings"))
 	}
+	if s.FindingsChanged > 0 {
+		parts = append(parts, output.Plural(s.FindingsChanged, "finding changed", "findings changed"))
+	}
+	if s.FindingsResolved > 0 {
+		parts = append(parts, output.Plural(s.FindingsResolved, "finding resolved", "findings resolved"))
+	}
 	if len(parts) == 0 {
 		return output.Plural(s.Total, "change", "changes")
 	}

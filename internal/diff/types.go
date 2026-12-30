@@ -22,6 +22,7 @@ const (
 	KindAccessGained    = "access_gained"
 	KindAccessLost      = "access_lost"
 	KindFindingNew      = "finding_new"
+	KindFindingChanged  = "finding_changed"
 	KindFindingResolved = "finding_resolved"
 )
 
@@ -81,6 +82,7 @@ type Summary struct {
 	AccessLost       int `json:"access_lost"`
 	PrivilegedGained int `json:"privileged_gained"`
 	FindingsNew      int `json:"findings_new"`
+	FindingsChanged  int `json:"findings_changed"`
 	FindingsResolved int `json:"findings_resolved"`
 	Total            int `json:"total"`
 }
