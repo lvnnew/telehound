@@ -3,6 +3,7 @@ package collector
 import (
 	"time"
 
+	machineidv1 "github.com/gravitational/teleport/api/gen/proto/go/teleport/machineid/v1"
 	"github.com/gravitational/teleport/api/types"
 
 	"github.com/lvnnew/telehound/internal/snapshot"
@@ -210,6 +211,30 @@ func convertGitHubConnector(c types.GithubConnector) snapshot.GitHubConnector {
 		Name:         c.GetName(),
 		TeamsToRoles: out,
 	}
+}
+
+// convertBot maps a Machine ID Bot into the snapshot.
+// BotStatus only exposes user_name and role_name — there is no lifecycle
+// status on the live API — so Status is left empty. Expires is taken from
+// resource metadata when the cluster sets it. stale-bot therefore cannot
+// detect inactive/disabled bots from a live scan; it can still flag expiry
+// when metadata.expires is present.
+func convertBot(b *machineidv1.Bot) snapshot.Bot {
+	if b == nil {
+		return snapshot.Bot{}
+	}
+	bot := snapshot.Bot{
+		Name:     b.GetMetadata().GetName(),
+		Roles:    append([]string(nil), b.GetSpec().GetRoles()...),
+		UserName: b.GetStatus().GetUserName(),
+	}
+	if exp := b.GetMetadata().GetExpires(); exp != nil {
+		t := exp.AsTime().UTC()
+		if !t.IsZero() {
+			bot.Expires = &t
+		}
+	}
+	return bot
 }
 
 func convertToken(t types.ProvisionToken) snapshot.Token {

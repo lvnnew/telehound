@@ -28,14 +28,7 @@ func newWhatCanCmd() *cobra.Command {
 			}
 			eval := newEvaluator(snap)
 			user := args[0]
-			var found bool
-			for _, u := range snap.Users {
-				if u.Name == user {
-					found = true
-					break
-				}
-			}
-			if !found {
+			if !snap.HasPrincipal(user) {
 				return fmt.Errorf("user %q not found in snapshot", user)
 			}
 			grants := eval.WhatCan(user)

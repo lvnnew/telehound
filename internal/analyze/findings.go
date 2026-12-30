@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -18,8 +19,9 @@ const (
 
 // Finding tags.
 const (
-	TagPreset = "preset"
-	TagBot    = "bot"
+	TagPreset     = "preset"
+	TagBot        = "bot"
+	TagUnassigned = "unassigned"
 )
 
 // Finding is a single audit result.
@@ -77,9 +79,10 @@ func (f Finding) DisplayEvidence() string {
 	return f.Description
 }
 
-// SortFindings orders by severity, rule id, non-preset before preset, then subject.
+// SortFindings orders by severity, rule id, most impactful first (affected
+// resources/users), then subject name. Remaining fields keep the order stable.
 func SortFindings(findings []Finding) {
-	sort.Slice(findings, func(i, j int) bool {
+	sort.SliceStable(findings, func(i, j int) bool {
 		ri, rj := severityRank[findings[i].Severity], severityRank[findings[j].Severity]
 		if ri != rj {
 			return ri < rj
@@ -87,9 +90,9 @@ func SortFindings(findings []Finding) {
 		if findings[i].ID != findings[j].ID {
 			return findings[i].ID < findings[j].ID
 		}
-		pi, pj := findings[i].HasTag(TagPreset), findings[j].HasTag(TagPreset)
-		if pi != pj {
-			return !pi && pj
+		ii, ij := findingImpact(findings[i]), findingImpact(findings[j])
+		if ii != ij {
+			return ii > ij
 		}
 		si, sj := findings[i].Subject(), findings[j].Subject()
 		if si != sj {
@@ -101,8 +104,30 @@ func SortFindings(findings []Finding) {
 		if findings[i].EvidenceSummary != findings[j].EvidenceSummary {
 			return findings[i].EvidenceSummary < findings[j].EvidenceSummary
 		}
-		return findings[i].Title < findings[j].Title
+		if findings[i].Title != findings[j].Title {
+			return findings[i].Title < findings[j].Title
+		}
+		if findings[i].Role != findings[j].Role {
+			return findings[i].Role < findings[j].Role
+		}
+		return findings[i].User < findings[j].User
 	})
+}
+
+func findingImpact(f Finding) int {
+	n := f.Count
+	if n == 0 {
+		n = len(f.Examples)
+	}
+	if f.Evidence != nil {
+		if c, err := strconv.Atoi(f.Evidence["covered"]); err == nil && c > n {
+			n = c
+		}
+		if c, err := strconv.Atoi(f.Evidence["count"]); err == nil && c > n {
+			n = c
+		}
+	}
+	return n
 }
 
 func parseSeverity(s string) (Severity, bool) {

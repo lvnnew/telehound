@@ -138,8 +138,12 @@ func TestUnusedRoleSkipsRulesOnlyPresetsAndBots(t *testing.T) {
 			t.Fatalf("%s must not be unused-role", role)
 		}
 	}
-	if _, ok := unused["bad-labels"]; !ok {
+	got, ok := unused["bad-labels"]
+	if !ok {
 		t.Fatal("bad-labels with non-matching selectors should be unused-role")
+	}
+	if !strings.Contains(got.EvidenceSummary, "no nodes match") || !strings.Contains(got.EvidenceSummary, "nomatch=yes") {
+		t.Fatalf("unused-role evidence should show selector, got %q", got.EvidenceSummary)
 	}
 }
 

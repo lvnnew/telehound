@@ -221,12 +221,7 @@ func (c *Collector) collectBots(ctx context.Context, out *[]snapshot.Bot) error 
 			if b == nil {
 				continue
 			}
-			bot := snapshot.Bot{
-				Name:   b.GetMetadata().GetName(),
-				Roles:  append([]string(nil), b.GetSpec().GetRoles()...),
-				Status: b.GetStatus().GetUserName(),
-			}
-			*out = append(*out, bot)
+			*out = append(*out, convertBot(b))
 		}
 		pageToken = resp.GetNextPageToken()
 		if pageToken == "" {

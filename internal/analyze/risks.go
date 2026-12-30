@@ -79,6 +79,8 @@ func FindRisks(snap *snapshot.Snapshot, cfg config.RiskConfig, eval *rbac.Evalua
 		}
 		filtered = append(filtered, f)
 	}
+	filtered = collapseDangerousLoginDuplicates(filtered)
+	filtered = applyUnassignedRoleTags(ctx, snap, filtered)
 	SortFindings(filtered)
 	return filtered
 }
@@ -167,6 +169,44 @@ func (ctx riskContext) applySeverity(id string, def Severity) Severity {
 	return def
 }
 
+func applyUnassignedRoleTags(ctx riskContext, snap *snapshot.Snapshot, findings []Finding) []Finding {
+	if snap == nil {
+		return findings
+	}
+	assigned := rolesAssigned(snap)
+	requestable := rolesRequestable(snap)
+	roleByName := map[string]snapshot.Role{}
+	for _, r := range snap.Roles {
+		roleByName[r.Name] = r
+	}
+	for i, f := range findings {
+		if f.Role == "" {
+			continue
+		}
+		if assigned[f.Role] || requestable[f.Role] {
+			continue
+		}
+		role, ok := roleByName[f.Role]
+		preset := f.HasTag(TagPreset) || (ok && IsPresetRole(role)) || IsTeleportPreset(f.Role)
+		findings[i].Tags = withTag(findings[i].Tags, TagUnassigned)
+		if preset && isRuleBasedRisk(f.ID) {
+			// Rule-based risks on unused cluster presets are informational.
+			findings[i].Severity = SeverityInfo
+		}
+	}
+	_ = ctx
+	return findings
+}
+
+func isRuleBasedRisk(id string) bool {
+	switch id {
+	case RulePrivEscalation:
+		return true
+	default:
+		return false
+	}
+}
+
 func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
 	type groupKey struct{ role, login, kind string }
 	type agg struct {
@@ -232,7 +272,7 @@ func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
 			Description:     "Users may access resources using a login considered high risk via the same role.",
 			Role:            k.role,
 			ResourceKind:    k.kind,
-			Tags:            tagsForRole(k.role),
+			Tags:            tagsForRoleName(ctx.snap, k.role),
 			EvidenceSummary: summary,
 			Fix:             fixFor(RuleDangerousLogin),
 			Count:           len(users),
@@ -281,7 +321,7 @@ func findDangerousKubeGroups(ctx riskContext, snap *snapshot.Snapshot) []Finding
 				Title:           "Dangerous Kubernetes group in role",
 				Description:     "Role grants membership in a Kubernetes group considered cluster-admin equivalent.",
 				Role:            role.Name,
-				Tags:            tagsForRole(role.Name),
+				Tags:            tagsForRole(role),
 				EvidenceSummary: summary,
 				Fix:             fixFor(id),
 				Count:           1,
@@ -306,6 +346,10 @@ func findPrivEscalation(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 		verbSet := map[string]struct{}{}
 		for _, rule := range role.Allow.Rules {
 			matchedRes, matchedVerbs := ruleEscalationMatches(rule, ctx.cfg.escalationResources, ctx.cfg.escalationVerbs)
+			if len(matchedRes) == 0 || len(matchedVerbs) == 0 {
+				continue
+			}
+			matchedRes, matchedVerbs = subtractUnconditionalDeny(matchedRes, matchedVerbs, role.Deny.Rules)
 			if len(matchedRes) == 0 || len(matchedVerbs) == 0 {
 				continue
 			}
@@ -337,7 +381,7 @@ func findPrivEscalation(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 			Title:           "Privilege escalation rule",
 			Description:     "Role allow rule can modify Teleport resources that grant or change access.",
 			Role:            role.Name,
-			Tags:            tagsForRole(role.Name),
+			Tags:            tagsForRole(role),
 			EvidenceSummary: summary,
 			Fix:             fixFor(RulePrivEscalation),
 			Count:           len(hits),
@@ -397,6 +441,52 @@ func ruleEscalationMatches(rule snapshot.Rule, resources, verbs map[string]struc
 	return matchedRes, matchedVerbs
 }
 
+// subtractUnconditionalDeny drops resource/verb pairs cancelled by the same
+// role's deny rules that have no `where` condition. Conditional denies are ignored.
+func subtractUnconditionalDeny(resources, verbs []string, denies []snapshot.Rule) ([]string, []string) {
+	if len(denies) == 0 || len(resources) == 0 || len(verbs) == 0 {
+		return resources, verbs
+	}
+	resLeft := map[string]struct{}{}
+	verbLeft := map[string]struct{}{}
+	for _, res := range resources {
+		for _, verb := range verbs {
+			if deniedUnconditionally(res, verb, denies) {
+				continue
+			}
+			resLeft[res] = struct{}{}
+			verbLeft[verb] = struct{}{}
+		}
+	}
+	return uniqueSorted(keys(resLeft)), uniqueSorted(keys(verbLeft))
+}
+
+func deniedUnconditionally(resource, verb string, denies []snapshot.Rule) bool {
+	for _, deny := range denies {
+		if strings.TrimSpace(deny.Where) != "" {
+			continue
+		}
+		if !ruleCoversToken(deny.Resources, resource) {
+			continue
+		}
+		if !ruleCoversToken(deny.Verbs, verb) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+func ruleCoversToken(list []string, want string) bool {
+	want = strings.ToLower(want)
+	for _, item := range list {
+		if item == "*" || strings.EqualFold(item, want) {
+			return true
+		}
+	}
+	return false
+}
+
 func findImpersonate(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 	var out []Finding
 	for _, role := range snap.Roles {
@@ -407,7 +497,7 @@ func findImpersonate(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 		if len(imp.Users) == 0 && len(imp.Roles) == 0 {
 			continue
 		}
-		tags := tagsForRole(role.Name)
+		tags := tagsForRole(role)
 		if bot, ok := botInfoForRole(role, ctx.bots); ok {
 			tags = withTag(tags, TagBot)
 			if impersonateWithinBotScope(role, imp, bot) {
@@ -468,7 +558,7 @@ func findSelfApproval(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 			Title:           "Self-approval of access requests",
 			Description:     "Role can both request and approve the same target roles.",
 			Role:            role.Name,
-			Tags:            tagsForRole(role.Name),
+			Tags:            tagsForRole(role),
 			EvidenceSummary: summary,
 			Fix:             fixFor(RuleSelfApproval),
 			Count:           len(overlap),
@@ -532,7 +622,7 @@ func findWildcardLabels(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 			Description:     "Role allow block matches all resources of a kind via *:* label selector.",
 			Role:            role.Name,
 			ResourceKind:    strings.Join(kinds, ","),
-			Tags:            tagsForRole(role.Name),
+			Tags:            tagsForRole(role),
 			EvidenceSummary: summary,
 			Fix:             fixFor(RuleWildcardLabels),
 			Count:           len(kinds),
@@ -548,7 +638,7 @@ func findWildcardLabels(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 }
 
 func wildcardLabelSeverity(role snapshot.Role, dangerous bool, configured Severity) Severity {
-	if IsTeleportPreset(role.Name) {
+	if IsPresetRole(role) {
 		return SeverityInfo
 	}
 	if dangerous {
@@ -581,7 +671,7 @@ func findWildcardDBUsers(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 					Title:           "Wildcard database user",
 					Description:     "Role allows any database user name.",
 					Role:            role.Name,
-					Tags:            tagsForRole(role.Name),
+					Tags:            tagsForRole(role),
 					EvidenceSummary: summary,
 					Fix:             fixFor(RuleWildcardDBUsers),
 					Count:           1,
@@ -615,7 +705,7 @@ func findWildcardLogins(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 			Title:           "Wildcard login",
 			Description:     "Role allows any SSH or Windows desktop login.",
 			Role:            role.Name,
-			Tags:            tagsForRole(role.Name),
+			Tags:            tagsForRole(role),
 			EvidenceSummary: summary,
 			Fix:             fixFor(RuleWildcardLogin),
 			Count:           1,
