@@ -26,4 +26,17 @@ Against Teleport Community `17.5.4` (docker):
 
 **Note:** the audit role must include inventory label selectors (`node_labels: {"*":["*"]}`, …). Rules alone are not enough — Teleport filters list results by the caller's labels. See `deploy/telehound-reader.yaml`.
 
+## Dormant activity (2026-12-30)
+
+Reader role needs `event` list/read (`fixtures/telehound-reader.yaml` or `deploy/telehound-reader.yaml`). Identities live under `test/e2e/data/` (gitignored); regenerate with `tctl auth sign` after applying roles.
+
+```bash
+# after a bob session/exec (session.start counts even if the remote shell fails):
+telehound scan --identity test/e2e/data/telehound-id --auth-server 127.0.0.1:3025 --insecure \
+  --activity 7d -o /tmp/e2e-activity.json
+telehound dormant --snapshot /tmp/e2e-activity.json
+```
+
+Verified live: `scan --activity 7d` collected events; **bob** appeared in activity users and on node resources with logins `root`/`ubuntu`; `dormant` ran and noted short coverage on a freshly started cluster (0 dormant findings while the fixture user was active).
+
 CI: optional workflow `.github/workflows/e2e-teleport.yml` (`workflow_dispatch`).
