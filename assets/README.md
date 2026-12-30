@@ -6,6 +6,8 @@
 | `demo.png` | Static terminal polish (cards, tree, bordered risks) |
 | `ui.png` / `ui.gif` | Interactive TUI (`telehound ui`) |
 | `report-dark.png` / `report-light.png` | HTML report themes |
+| `report-dormant-dark.png` / `report-dormant-light.png` | HTML Dormant page |
+| `dormant-cli.png` | `telehound dormant` on demo data |
 | `report-matrix.png` | Access matrix section |
 | `social-preview.png` | GitHub social preview (1280×640) |
 
