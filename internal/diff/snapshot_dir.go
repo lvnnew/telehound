@@ -6,12 +6,19 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
 
-// Snapshot file naming: telehound-YYYYMMDD-HHMMSS.json (UTC), optional -N suffix.
-var snapshotNameRe = regexp.MustCompile(`^telehound-\d{8}-\d{6}(-\d+)?\.json$`)
+// Snapshot file naming: telehound-YYYYMMDD-HHMMSS.json (UTC), optional -N suffix (N>=2).
+var snapshotNameRe = regexp.MustCompile(`^telehound-(\d{8}-\d{6})(?:-(\d+))?\.json$`)
+
+type snapshotFileMeta struct {
+	name string
+	ts   string // YYYYMMDD-HHMMSS
+	seq  int    // 1 = unsuffixed base; 2+ = -N suffix
+}
 
 // SnapshotFileName returns a timestamped snapshot filename for t (UTC).
 func SnapshotFileName(t time.Time) string {
@@ -23,6 +30,23 @@ func IsSnapshotFile(name string) bool {
 	return snapshotNameRe.MatchString(filepath.Base(name))
 }
 
+func parseSnapshotName(name string) (snapshotFileMeta, bool) {
+	base := filepath.Base(name)
+	m := snapshotNameRe.FindStringSubmatch(base)
+	if m == nil {
+		return snapshotFileMeta{}, false
+	}
+	seq := 1
+	if m[2] != "" {
+		n, err := strconv.Atoi(m[2])
+		if err != nil || n < 2 {
+			return snapshotFileMeta{}, false
+		}
+		seq = n
+	}
+	return snapshotFileMeta{name: base, ts: m[1], seq: seq}, true
+}
+
 // WriteTimestamped saves snap into dir with a managed name (atomic temp+rename,
 // 0600), never overwrites an existing same-second file, and optionally prunes.
 func WriteTimestamped(dir string, data []byte, keep int) (path string, pruned int, err error) {
@@ -30,12 +54,15 @@ func WriteTimestamped(dir string, data []byte, keep int) (path string, pruned in
 		return "", 0, err
 	}
 	now := time.Now().UTC()
-	base := SnapshotFileName(now)
-	path = filepath.Join(dir, base)
-	for n := 2; fileExists(path); n++ {
-		name := fmt.Sprintf("telehound-%s-%d.json", now.Format("20060102-150405"), n)
-		path = filepath.Join(dir, name)
+	stamp := now.Format("20060102-150405")
+	next := nextSnapshotSeq(dir, stamp)
+	var name string
+	if next <= 1 {
+		name = fmt.Sprintf("telehound-%s.json", stamp)
+	} else {
+		name = fmt.Sprintf("telehound-%s-%d.json", stamp, next)
 	}
+	path = filepath.Join(dir, name)
 	tmp, err := os.CreateTemp(dir, ".telehound-*.tmp")
 	if err != nil {
 		return "", 0, err
@@ -71,30 +98,63 @@ func WriteTimestamped(dir string, data []byte, keep int) (path string, pruned in
 	return path, pruned, nil
 }
 
-func fileExists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
+// nextSnapshotSeq returns 1 when no file for stamp exists; otherwise max(seq)+1.
+func nextSnapshotSeq(dir, stamp string) int {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 1
+	}
+	maxSeq := 0
+	prefix := "telehound-" + stamp
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		meta, ok := parseSnapshotName(e.Name())
+		if !ok || !strings.HasPrefix(e.Name(), prefix) {
+			continue
+		}
+		if meta.ts != stamp {
+			continue
+		}
+		if meta.seq > maxSeq {
+			maxSeq = meta.seq
+		}
+	}
+	if maxSeq == 0 {
+		return 1
+	}
+	return maxSeq + 1
 }
 
 // ListSnapshotFiles returns managed snapshot paths in dir, newest first.
+// Order is (timestamp desc, numeric suffix desc); unsuffixed counts as seq 1.
 func ListSnapshotFiles(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
-	var names []string
+	var metas []snapshotFileMeta
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
 		}
-		if IsSnapshotFile(e.Name()) {
-			names = append(names, e.Name())
+		meta, ok := parseSnapshotName(e.Name())
+		if !ok {
+			continue
 		}
+		metas = append(metas, meta)
 	}
-	sort.Sort(sort.Reverse(sort.StringSlice(names)))
-	out := make([]string, len(names))
-	for i, n := range names {
-		out[i] = filepath.Join(dir, n)
+	sort.SliceStable(metas, func(i, j int) bool {
+		a, b := metas[i], metas[j]
+		if a.ts != b.ts {
+			return a.ts > b.ts
+		}
+		return a.seq > b.seq
+	})
+	out := make([]string, len(metas))
+	for i, m := range metas {
+		out[i] = filepath.Join(dir, m.name)
 	}
 	return out, nil
 }

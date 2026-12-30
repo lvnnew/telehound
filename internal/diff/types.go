@@ -71,6 +71,7 @@ type Result struct {
 type Summary struct {
 	UsersAdded       int `json:"users_added"`
 	UsersRemoved     int `json:"users_removed"`
+	UsersChanged     int `json:"users_changed"`
 	RolesAdded       int `json:"roles_added"`
 	RolesRemoved     int `json:"roles_removed"`
 	RolesChanged     int `json:"roles_changed"`
@@ -78,6 +79,7 @@ type Summary struct {
 	ResourcesRemoved int `json:"resources_removed"`
 	BotsAdded        int `json:"bots_added"`
 	BotsRemoved      int `json:"bots_removed"`
+	BotsChanged      int `json:"bots_changed"`
 	AccessGained     int `json:"access_gained"`
 	AccessLost       int `json:"access_lost"`
 	PrivilegedGained int `json:"privileged_gained"`

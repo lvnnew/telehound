@@ -99,7 +99,8 @@ func roleHasPrivEsc(role snapshot.Role, escRes, escVerbs map[string]struct{}) bo
 	return false
 }
 
-func rolePrivilegedBits(role snapshot.Role, logins, kube, escRes, escVerbs map[string]struct{}) []string {
+// roleBasePrivilegedBits is privilege carried by the role itself (no request/review indirection).
+func roleBasePrivilegedBits(role snapshot.Role, logins, kube, escRes, escVerbs map[string]struct{}) []string {
 	var hits []string
 	for _, l := range role.Allow.Logins {
 		if _, ok := logins[l]; ok {
@@ -127,28 +128,60 @@ func rolePrivilegedBits(role snapshot.Role, logins, kube, escRes, escVerbs map[s
 	return hits
 }
 
-// rolePrivilegeGains returns newly introduced privileged capabilities when a role changes.
-func rolePrivilegeGains(old, new snapshot.Role, allRoles map[string]snapshot.Role, logins, kube, escRes, escVerbs map[string]struct{}) []string {
-	var hits []string
-	oldBits := toSet(rolePrivilegedBits(old, logins, kube, escRes, escVerbs))
-	for _, b := range rolePrivilegedBits(new, logins, kube, escRes, escVerbs) {
-		if _, ok := oldBits[b]; !ok {
-			hits = append(hits, b)
-		}
-	}
-	// Newly requestable privileged roles
-	oldReq := toSet(old.Allow.Request.Roles)
-	for _, rname := range new.Allow.Request.Roles {
-		if _, ok := oldReq[rname]; ok {
-			continue
-		}
+// rolePrivilegedBits includes base privilege plus request/review over privileged roles.
+func rolePrivilegedBits(role snapshot.Role, allRoles map[string]snapshot.Role, logins, kube, escRes, escVerbs map[string]struct{}) []string {
+	hits := roleBasePrivilegedBits(role, logins, kube, escRes, escVerbs)
+	for _, rname := range role.Allow.Request.Roles {
 		if rr, ok := allRoles[rname]; ok {
-			if bits := rolePrivilegedBits(rr, logins, kube, escRes, escVerbs); len(bits) > 0 {
+			if len(roleBasePrivilegedBits(rr, logins, kube, escRes, escVerbs)) > 0 {
 				hits = append(hits, "requestable role "+rname)
 			}
 		}
 	}
-	// Impersonate widened
+	for _, rname := range role.Allow.ReviewRequests.Roles {
+		if rr, ok := allRoles[rname]; ok {
+			if len(roleBasePrivilegedBits(rr, logins, kube, escRes, escVerbs)) > 0 {
+				hits = append(hits, "review role "+rname)
+			}
+		}
+	}
+	sortStrings(hits)
+	return hits
+}
+
+// roleHasResourceSelectors reports whether the role can grant resource access via labels.
+func roleHasResourceSelectors(role snapshot.Role) bool {
+	c := role.Allow
+	return len(c.NodeLabels) > 0 ||
+		len(c.AppLabels) > 0 ||
+		len(c.KubernetesLabels) > 0 ||
+		len(c.DatabaseLabels) > 0 ||
+		len(c.WindowsDesktopLabels) > 0 ||
+		len(c.ClusterLabels) > 0
+}
+
+// roleIsRulesOnly is an admin-style role: rules/impersonate/request/review, no resource selectors.
+func roleIsRulesOnly(role snapshot.Role) bool {
+	if roleHasResourceSelectors(role) {
+		return false
+	}
+	c := role.Allow
+	return len(c.Rules) > 0 ||
+		c.Impersonate != nil ||
+		len(c.Request.Roles) > 0 ||
+		len(c.ReviewRequests.Roles) > 0
+}
+
+// rolePrivilegeGains returns newly introduced privileged capabilities when a role changes.
+func rolePrivilegeGains(old, new snapshot.Role, allRoles map[string]snapshot.Role, logins, kube, escRes, escVerbs map[string]struct{}) []string {
+	var hits []string
+	oldBits := toSet(rolePrivilegedBits(old, allRoles, logins, kube, escRes, escVerbs))
+	for _, b := range rolePrivilegedBits(new, allRoles, logins, kube, escRes, escVerbs) {
+		if _, ok := oldBits[b]; !ok {
+			hits = append(hits, b)
+		}
+	}
+	// Impersonate widened (more specific than the generic "impersonate" bit)
 	oldImpUsers, oldImpRoles := impersonateSets(old.Allow.Impersonate)
 	newImpUsers, newImpRoles := impersonateSets(new.Allow.Impersonate)
 	for u := range newImpUsers {
@@ -161,11 +194,9 @@ func rolePrivilegeGains(old, new snapshot.Role, allRoles map[string]snapshot.Rol
 			hits = append(hits, "impersonate role "+r)
 		}
 	}
-	// Deny rule removed that covered escalation verbs → privilege widened
 	if denyEscRemoved(old, new, escRes, escVerbs) {
 		hits = append(hits, "deny privilege-escalation rules removed")
 	}
-	// Dangerous deny logins removed (widens access to privileged logins when allow has them)
 	oldDenyLogins := toSet(append(append([]string{}, old.Deny.Logins...), old.Deny.WindowsDesktopLogins...))
 	newDenyLogins := toSet(append(append([]string{}, new.Deny.Logins...), new.Deny.WindowsDesktopLogins...))
 	for l := range oldDenyLogins {
@@ -177,7 +208,20 @@ func rolePrivilegeGains(old, new snapshot.Role, allRoles map[string]snapshot.Rol
 		}
 	}
 	sortStrings(hits)
-	return hits
+	return uniqueStrings(hits)
+}
+
+func uniqueStrings(ss []string) []string {
+	seen := map[string]struct{}{}
+	var out []string
+	for _, s := range ss {
+		if _, ok := seen[s]; ok || s == "" {
+			continue
+		}
+		seen[s] = struct{}{}
+		out = append(out, s)
+	}
+	return out
 }
 
 func impersonateSets(imp *snapshot.ImpersonateConditions) (users, roles map[string]struct{}) {

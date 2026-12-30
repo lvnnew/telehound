@@ -129,8 +129,12 @@ func summaryLine(s Summary) string {
 	if s.AccessLost > 0 {
 		parts = append(parts, output.Plural(s.AccessLost, "access loss", "access losses"))
 	}
-	if s.UsersAdded > 0 || s.UsersRemoved > 0 {
-		parts = append(parts, fmt.Sprintf("users +%d/−%d", s.UsersAdded, s.UsersRemoved))
+	if s.UsersAdded > 0 || s.UsersRemoved > 0 || s.UsersChanged > 0 {
+		if s.UsersChanged > 0 {
+			parts = append(parts, fmt.Sprintf("users +%d/−%d/~%d", s.UsersAdded, s.UsersRemoved, s.UsersChanged))
+		} else {
+			parts = append(parts, fmt.Sprintf("users +%d/−%d", s.UsersAdded, s.UsersRemoved))
+		}
 	}
 	if s.RolesAdded > 0 || s.RolesRemoved > 0 || s.RolesChanged > 0 {
 		parts = append(parts, fmt.Sprintf("roles +%d/−%d/~%d", s.RolesAdded, s.RolesRemoved, s.RolesChanged))
@@ -138,8 +142,12 @@ func summaryLine(s Summary) string {
 	if s.ResourcesAdded > 0 || s.ResourcesRemoved > 0 {
 		parts = append(parts, fmt.Sprintf("resources +%d/−%d", s.ResourcesAdded, s.ResourcesRemoved))
 	}
-	if s.BotsAdded > 0 || s.BotsRemoved > 0 {
-		parts = append(parts, fmt.Sprintf("bots +%d/−%d", s.BotsAdded, s.BotsRemoved))
+	if s.BotsAdded > 0 || s.BotsRemoved > 0 || s.BotsChanged > 0 {
+		if s.BotsChanged > 0 {
+			parts = append(parts, fmt.Sprintf("bots +%d/−%d/~%d", s.BotsAdded, s.BotsRemoved, s.BotsChanged))
+		} else {
+			parts = append(parts, fmt.Sprintf("bots +%d/−%d", s.BotsAdded, s.BotsRemoved))
+		}
 	}
 	if s.FindingsNew > 0 || s.FindingsChanged > 0 || s.FindingsResolved > 0 {
 		if s.FindingsChanged > 0 && s.FindingsNew == 0 && s.FindingsResolved == 0 {
@@ -151,7 +159,10 @@ func summaryLine(s Summary) string {
 		}
 	}
 	if len(parts) == 0 {
-		return "no changes"
+		if s.Total == 0 {
+			return "no changes"
+		}
+		return output.Plural(s.Total, "change", "changes")
 	}
 	return strings.Join(parts, " · ") + fmt.Sprintf("  (%d total)", s.Total)
 }
@@ -167,12 +178,14 @@ func groupForDisplay(changes []Change) []displayGroup {
 		match func(Change) bool
 	}{
 		{"Privileged gains", func(c Change) bool {
-			return c.Privileged && (c.Kind == KindAccessGained || c.Kind == KindRoleAdded || c.Kind == KindRoleChanged || c.Kind == KindFindingNew)
+			return c.Privileged && (c.Kind == KindAccessGained || c.Kind == KindRoleAdded || c.Kind == KindRoleChanged ||
+				c.Kind == KindFindingNew || c.Kind == KindBotAdded || c.Kind == KindBotChanged ||
+				c.Kind == KindUserAdded || c.Kind == KindUserChanged)
 		}},
 		{"Access gained", func(c Change) bool { return c.Kind == KindAccessGained && !c.Privileged }},
 		{"Access lost", func(c Change) bool { return c.Kind == KindAccessLost }},
 		{"Users", func(c Change) bool {
-			return c.Kind == KindUserAdded || c.Kind == KindUserRemoved || c.Kind == KindUserChanged
+			return !c.Privileged && (c.Kind == KindUserAdded || c.Kind == KindUserRemoved || c.Kind == KindUserChanged)
 		}},
 		{"Roles", func(c Change) bool {
 			return (c.Kind == KindRoleAdded || c.Kind == KindRoleRemoved || c.Kind == KindRoleChanged) && !c.Privileged
@@ -181,7 +194,7 @@ func groupForDisplay(changes []Change) []displayGroup {
 			return c.Kind == KindResourceAdded || c.Kind == KindResourceRemoved
 		}},
 		{"Bots", func(c Change) bool {
-			return c.Kind == KindBotAdded || c.Kind == KindBotRemoved || c.Kind == KindBotChanged
+			return !c.Privileged && (c.Kind == KindBotAdded || c.Kind == KindBotRemoved || c.Kind == KindBotChanged)
 		}},
 		{"Findings", func(c Change) bool {
 			return (c.Kind == KindFindingNew || c.Kind == KindFindingChanged || c.Kind == KindFindingResolved) && !c.Privileged

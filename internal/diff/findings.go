@@ -201,10 +201,27 @@ func severityRank(s analyze.Severity) int {
 func shortEvidence(f analyze.Finding) string {
 	s := f.DisplayEvidence()
 	s = roleEvidencePrefix.ReplaceAllString(s, "")
-	if len(s) > 80 {
-		return s[:77] + "…"
+	return truncateAtWord(s, 80)
+}
+
+// truncateAtWord cuts s to at most max runes, preferring a word/list boundary.
+func truncateAtWord(s string, max int) string {
+	if max <= 0 || len([]rune(s)) <= max {
+		return s
 	}
-	return s
+	runes := []rune(s)
+	if max < 4 {
+		return string(runes[:max])
+	}
+	cut := runes[:max-1] // room for …
+	// Prefer break after space, comma, or semicolon.
+	for i := len(cut) - 1; i >= max/2; i-- {
+		switch cut[i] {
+		case ' ', ',', ';':
+			return strings.TrimRight(string(cut[:i+1]), " ,;") + "…"
+		}
+	}
+	return string(cut) + "…"
 }
 
 func findingPrivileged(f analyze.Finding) bool {

@@ -172,6 +172,29 @@ func TestResolveCreds(t *testing.T) {
 	}
 }
 
+func TestResolveCredsValidatesWebhookURL(t *testing.T) {
+	t.Setenv(EnvWebhookURL, "not-a-url")
+	err := ResolveCreds([]string{ChannelWebhook})
+	if err == nil {
+		t.Fatal("expected invalid URL error")
+	}
+	if strings.Contains(err.Error(), "not-a-url") {
+		t.Fatalf("must not echo URL: %v", err)
+	}
+	t.Setenv(EnvWebhookURL, "https://hooks.example.com/path?token=secret")
+	if err := ResolveCreds([]string{ChannelWebhook}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestScrubResponseBodySecrets(t *testing.T) {
+	in := `HTTP 500: {"token":"supersecret","ok":false} token=also-secret`
+	got := ScrubString(in)
+	if strings.Contains(got, "supersecret") || strings.Contains(got, "also-secret") {
+		t.Fatalf("leaked: %q", got)
+	}
+}
+
 func TestMessageLimits(t *testing.T) {
 	long := strings.Repeat("x", 5000)
 	m := Message{Cluster: "c", Lines: []string{long}}

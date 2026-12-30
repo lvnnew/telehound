@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -175,10 +176,14 @@ func ResolveCreds(channels []string) error {
 		case ChannelSlack:
 			if os.Getenv(EnvSlackWebhook) == "" {
 				missing = append(missing, EnvSlackWebhook)
+			} else if err := validateNotifyURL(os.Getenv(EnvSlackWebhook), EnvSlackWebhook); err != nil {
+				return err
 			}
 		case ChannelWebhook:
 			if os.Getenv(EnvWebhookURL) == "" {
 				missing = append(missing, EnvWebhookURL)
+			} else if err := validateNotifyURL(os.Getenv(EnvWebhookURL), EnvWebhookURL); err != nil {
+				return err
 			}
 		}
 	}
@@ -186,6 +191,20 @@ func ResolveCreds(channels []string) error {
 		return fmt.Errorf("missing env for notify: %s", strings.Join(missing, ", "))
 	}
 	return nil
+}
+
+// validateNotifyURL checks scheme+host without echoing the URL (secrets stay out of errors).
+func validateNotifyURL(raw, envName string) error {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return fmt.Errorf("%s is not a valid http(s) URL", envName)
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "http", "https":
+		return nil
+	default:
+		return fmt.Errorf("%s must use http or https", envName)
+	}
 }
 
 // TestMessage returns a fixed probe message for `notify test`.
