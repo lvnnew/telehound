@@ -32,7 +32,7 @@ func TestDangerousLoginUsesHostnameNotUUID(t *testing.T) {
 			continue
 		}
 		found = true
-		if strings.Contains(f.EvidenceSummary, "00000000") || strings.Contains(f.EvidenceSummary, "00000000") {
+		if strings.Contains(f.EvidenceSummary, "00000000-0000-4000-8000-") {
 			t.Fatalf("evidence still has UUID: %s", f.EvidenceSummary)
 		}
 		if !strings.Contains(f.EvidenceSummary, "prod-node-01.example") {

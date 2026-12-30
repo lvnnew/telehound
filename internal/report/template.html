@@ -351,6 +351,7 @@
     if (state.view === 'overview') renderOverview();
   };
 
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   const VIEWS = ['overview','risks','broadest','users','resources','roles','orphans'];
   let applyingHash = false;
   function viewFromHash() {
@@ -427,9 +428,9 @@
       return '<div class="card sev-' + s + (clickRisks ? ' click' : '') + '" data-sev="' + s + '"><div class="num">' + n + '</div><div class="lbl">' + s + '</div></div>';
     }).join('') +
       '<div class="card click" data-view="orphans"><div class="num">' + (D.hygiene || D.orphans.length) + '</div><div class="lbl">hygiene</div></div>' +
-      '<div class="card"><div class="num">' + D.users + '</div><div class="lbl">users</div></div>' +
-      '<div class="card"><div class="num">' + D.roles + '</div><div class="lbl">roles</div></div>' +
-      '<div class="card"><div class="num">' + D.resources + '</div><div class="lbl">resources</div></div>' +
+      '<div class="card"><div class="num">' + D.users + '</div><div class="lbl">' + plural(D.users,'user','users').replace(/^\d+ /,'') + '</div></div>' +
+      '<div class="card"><div class="num">' + D.roles + '</div><div class="lbl">' + plural(D.roles,'role','roles').replace(/^\d+ /,'') + '</div></div>' +
+      '<div class="card"><div class="num">' + D.resources + '</div><div class="lbl">' + plural(D.resources,'resource','resources').replace(/^\d+ /,'') + '</div></div>' +
       '<div class="card"><div class="num">' + D.edges + '</div><div class="lbl">edges</div></div>';
   }
 
@@ -781,7 +782,7 @@
       const assigned = (D.roleAssigned && D.roleAssigned[i] != null) ? D.roleAssigned[i] : roleUsers[i].size;
       return '<div class="list-row' + (state.selRole === i ? ' sel' : '') + '" data-i="' + i + '">' +
         '<span class="mono" title="' + esc(D.roleNames[i]) + '">' + esc(D.roleNames[i]) + (D.rolePreset[i] ? ' <span class="tag">preset</span>' : '') + '</span>' +
-        '<span>' + assigned + ' principals · ' + roleRes[i].size + ' resources</span>' +
+        '<span>' + plural(assigned, 'principal', 'principals') + ' · ' + plural(roleRes[i].size, 'resource', 'resources') + '</span>' +
         '<span class="numc">' + assigned + '</span></div>';
     }).join('') || '<div class="empty">No roles</div>';
     let detail = '<div class="panel detail"><h3>Select a role</h3></div>';
