@@ -35,7 +35,8 @@ func newReportCmd() *cobra.Command {
 			eval := newEvaluator(snap)
 			risks := analyze.FindRisks(snap, cfg.Risks, eval)
 			orphans := analyze.FindOrphans(snap, eval)
-			grants := eval.AccessMatrix()
+			// Display matrix includes bot impersonation; risks stay on AccessMatrix().
+			grants := eval.AccessMatrixDisplay()
 			allFindings := append(append([]analyze.Finding{}, risks...), orphans...)
 
 			if htmlPath == "" {

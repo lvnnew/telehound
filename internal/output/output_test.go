@@ -104,12 +104,58 @@ func TestGrantTreeHostnames(t *testing.T) {
 func TestViaReason(t *testing.T) {
 	for in, want := range map[string]string{
 		`role "shop": all selector keys matched`:                                       "",
-		`role "shop": all selector keys matched; via bot impersonation`:                "via bot impersonation",
+		`role "shop": all selector keys matched; via bot impersonation`:                "",
 		`role "shop": wildcard selector *:* matches all labels`:                        "*:* wildcard",
-		`role "shop": wildcard selector *:* matches all labels; via bot impersonation`: "*:* wildcard; via bot impersonation",
+		`role "shop": wildcard selector *:* matches all labels; via bot impersonation`: "*:* wildcard",
 	} {
 		if got := viaReason(in); got != want {
 			t.Errorf("viaReason(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestFindingRowShowsUnassignedTag(t *testing.T) {
+	f := analyze.Finding{
+		Severity: analyze.SeverityInfo,
+		ID:       analyze.RulePrivEscalation,
+		Title:    "Privilege escalation rule",
+		Role:     "terraform-provider",
+		Tags:     []string{analyze.TagPreset, analyze.TagUnassigned},
+	}
+	row := FindingRowCompact(f)
+	if !strings.Contains(row[0], "[preset]") || !strings.Contains(row[0], "[unassigned]") {
+		t.Fatalf("subject tags = %q", row[0])
+	}
+}
+
+func TestWhoCanMarksOnlyBotPrincipals(t *testing.T) {
+	grants := []rbac.Grant{
+		{User: "alice", Role: "ssh", ResourceKind: rbac.ResourceNode, ResourceName: "n1",
+			Via: `role "ssh": all selector keys matched`},
+		{User: "bot-ci", Role: "ssh", ResourceKind: rbac.ResourceNode, ResourceName: "n1",
+			Via: `role "ssh": all selector keys matched; via bot impersonation`},
+	}
+	var buf bytes.Buffer
+	PrintWhoCanCompact(Options{Writer: &buf, NoColor: true}, GrantQuery{}, grants, "")
+	out := buf.String()
+	if strings.Contains(out, "matching: via bot impersonation") {
+		t.Fatalf("role matching should not carry bot mark:\n%s", out)
+	}
+	if !strings.Contains(out, "bot-ci (bot)") {
+		t.Fatalf("bot principal should be marked:\n%s", out)
+	}
+	if strings.Contains(out, "alice (bot)") {
+		t.Fatalf("ordinary user must not be marked bot:\n%s", out)
+	}
+}
+
+func TestFitExamplesLineRespectsWidth(t *testing.T) {
+	names := []string{"prod-node-01.example", "prod-node-02.example", "prod-node-03.example", "prod-node-04.example", "prod-node-05.example", "prod-node-06.example"}
+	got := fitExamplesLine(Options{NoColor: true}, "  nodes: ", names, 5)
+	if displayWidth(got) > fallbackTerminalWidth {
+		t.Fatalf("line too wide (%d): %q", displayWidth(got), got)
+	}
+	if !strings.Contains(got, "more") {
+		t.Fatalf("expected +N more, got %q", got)
 	}
 }

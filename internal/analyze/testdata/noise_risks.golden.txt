@@ -1,5 +1,5 @@
-critical	dangerous-login	break-glass	role break-glass: login root on 8 nodes for 1 user (alice); resources: prod-api-01, prod-api-02, prod-bastion-01 +5; coverage 8/8 nodes
-critical	dangerous-login	sre	role sre: login root on 8 nodes for 1 user (alice); resources: prod-api-01, prod-api-02, prod-bastion-01 +5; coverage 8/8 nodes
+critical	dangerous-login	break-glass	role break-glass: login root on 8/8 nodes for 1 user (alice); resources: prod-api-01, prod-api-02, prod-bastion-01 +5
+critical	dangerous-login	sre	role sre: login root on 8/8 nodes for 1 user (alice); resources: prod-api-01, prod-api-02, prod-bastion-01 +5
 critical	impersonate	bot-wild	impersonate users *; roles *
 critical	priv-escalation	editor	can create/delete/update: cluster_auth_preference, github, oidc, role, saml, token, trusted_cluster, user
 critical	system-masters	sre	kubernetes_groups includes system:masters

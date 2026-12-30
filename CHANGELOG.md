@@ -25,6 +25,9 @@ All notable changes to telehound are documented in this file.
 - TUI finding detail shows **Fix** and tags (`[preset]`, `[unassigned]`)
 - README install example resolves the latest release; flag list matches the CLI (`--wide`, compact, `--full`, …)
 - `docs/risk-rules.md` aligned with current rule behavior
+- HTML/TUI include bot impersonation grants (risk matrix stays assigned-only); who-can marks only bot principals
+- CLI tables show `[unassigned]`; dangerous-login evidence leads with `N/M` coverage; what-can/who-can examples fit terminal width
+- Bump `charlievieth/strcase` to v0.0.6 for Go 1.27 Unicode 17
 - Demo and scale fixtures use generic names
 
 ## [0.2.1] — 2026-12-30

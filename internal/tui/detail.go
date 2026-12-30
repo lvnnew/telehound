@@ -53,7 +53,11 @@ func renderUserDetail(snap *snapshot.Snapshot, eval *rbac.Evaluator, user string
 	for _, kind := range kinds {
 		_, _ = fmt.Fprintf(&b, "%s\n", titleStyle.Render(kind))
 		for _, g := range byKind[kind] {
-			_, _ = fmt.Fprintf(&b, "  • %s  role=%s  %s\n", snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName), g.Role, grantAccessSummary(g))
+			via := ""
+			if strings.Contains(g.Via, "via bot impersonation") {
+				via = "  via bot impersonation"
+			}
+			_, _ = fmt.Fprintf(&b, "  • %s  role=%s  %s%s\n", snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName), g.Role, grantAccessSummary(g), via)
 		}
 		b.WriteString("\n")
 	}
@@ -83,7 +87,11 @@ func renderResourceDetail(eval *rbac.Evaluator, kind rbac.ResourceKind, name str
 	})
 
 	for _, g := range grants {
-		_, _ = fmt.Fprintf(&b, "• %s  role=%s  %s\n", g.User, g.Role, grantAccessSummary(g))
+		user := g.User
+		if strings.Contains(g.Via, "via bot impersonation") {
+			user += " (bot)"
+		}
+		_, _ = fmt.Fprintf(&b, "• %s  role=%s  %s\n", user, g.Role, grantAccessSummary(g))
 	}
 	return b.String()
 }

@@ -151,7 +151,8 @@ func joinSet(m map[string]struct{}) string {
 }
 
 // viaReason reduces Grant.Via to what is worth showing. A plain label match is
-// the default and says nothing about the grant, so it is dropped.
+// the default and says nothing about the grant, so it is dropped. Bot
+// impersonation is marked on principals instead of the role matching line.
 func viaReason(via string) string {
 	via = strings.TrimSpace(via)
 	if i := strings.Index(via, ": "); i >= 0 {
@@ -161,6 +162,8 @@ func viaReason(via string) string {
 	for _, p := range strings.Split(via, "; ") {
 		switch {
 		case p == "" || p == "all selector keys matched":
+		case p == "via bot impersonation" || strings.EqualFold(p, "via bot impersonation"):
+			// shown on the user list, not as a role matching reason
 		case strings.Contains(p, "wildcard selector *:*"):
 			parts = append(parts, "*:* wildcard")
 		default:
@@ -168,6 +171,24 @@ func viaReason(via string) string {
 		}
 	}
 	return strings.Join(parts, "; ")
+}
+
+func grantViaBot(g rbac.Grant) bool {
+	return strings.Contains(g.Via, "via bot impersonation")
+}
+
+func formatWhoCanUser(q GrantQuery, name string, grants []rbac.Grant) string {
+	for _, g := range grants {
+		if g.User == name && grantViaBot(g) {
+			return name + " (bot)"
+		}
+	}
+	if q.Snap != nil {
+		if _, ok := q.Snap.LookupBot(name); ok {
+			return name + " (bot)"
+		}
+	}
+	return name
 }
 
 func uniqueDisplayNames(snap *snapshot.Snapshot, grants []rbac.Grant) []string {
@@ -193,6 +214,33 @@ func examplesLine(names []string, n int) string {
 		return strings.Join(names, ", ")
 	}
 	return fmt.Sprintf("%s +%d more", strings.Join(names[:n], ", "), len(names)-n)
+}
+
+// fitExamplesLine builds an examples list that fits the terminal width (prefix
+// is the label already printed, e.g. "  users: " or "  nodes: ").
+func fitExamplesLine(o Options, prefix string, names []string, softCap int) string {
+	if len(names) == 0 {
+		return ""
+	}
+	if o.Wide {
+		return examplesLine(names, softCap)
+	}
+	budget := terminalWidth() - displayWidth(prefix)
+	if budget < 24 {
+		budget = 24
+	}
+	limit := softCap
+	if limit <= 0 || limit > len(names) {
+		limit = len(names)
+	}
+	for limit >= 1 {
+		line := examplesLine(names, limit)
+		if displayWidth(line) <= budget || limit == 1 {
+			return line
+		}
+		limit--
+	}
+	return examplesLine(names, 1)
 }
 
 func roleTag(role string) string {
@@ -350,7 +398,9 @@ func printKindExamples(o Options, q GrantQuery, grants []rbac.Grant) {
 			continue
 		}
 		names := uniqueDisplayNames(q.Snap, gs)
-		_, _ = fmt.Fprintf(w, "  %s: %s\n", kindShort(k, len(names)), examplesLine(names, compactExampleN))
+		label := kindShort(k, len(names))
+		prefix := "  " + label + ": "
+		_, _ = fmt.Fprintf(w, "%s%s\n", prefix, fitExamplesLine(o, prefix, names, compactExampleN))
 	}
 }
 
@@ -457,6 +507,10 @@ func PrintWhoCanCompact(o Options, q GrantQuery, grants []rbac.Grant, title stri
 			unames = append(unames, u)
 		}
 		sort.Strings(unames)
+		labeled := make([]string, len(unames))
+		for i, u := range unames {
+			labeled[i] = formatWhoCanUser(q, u, rg)
+		}
 		hint := accessHint(rg[0].ResourceKind, rg)
 		line := fmt.Sprintf("role %s%s  %s", role, roleTag(role), Plural(len(unames), "user", "users"))
 		if hint != "" {
@@ -467,7 +521,7 @@ func PrintWhoCanCompact(o Options, q GrantQuery, grants []rbac.Grant, title stri
 		if len(reasons) > 0 {
 			_, _ = fmt.Fprintf(w, "  matching: %s\n", strings.Join(reasons, "; "))
 		}
-		_, _ = fmt.Fprintf(w, "  users: %s\n\n", examplesLine(unames, compactExampleN))
+		_, _ = fmt.Fprintf(w, "  users: %s\n\n", fitExamplesLine(o, "  users: ", labeled, compactExampleN))
 	}
 }
 

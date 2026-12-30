@@ -352,6 +352,8 @@
   };
 
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function isBotUser(i) { return !!(D.userIsBot && D.userIsBot[i]); }
+  function userLabel(i) { return D.userNames[i] + (isBotUser(i) ? ' [bot]' : ''); }
   const VIEWS = ['overview','risks','broadest','users','resources','roles','orphans'];
   let applyingHash = false;
   function viewFromHash() {
@@ -610,13 +612,19 @@
       });
     });
     const kinds = KINDS.filter(x => k[x]).map(x => KIND_LABEL[x] + ' ' + k[x]).join(' · ');
+    let viaBot = false;
+    userGrants[ui].forEach(i => {
+      const a = D.accessDict[D.grants[i][3]] || '';
+      if (a.indexOf('via bot impersonation') >= 0) viaBot = true;
+    });
     return {
       kinds: kinds || 'no grants',
       logins: [...logins].slice(0, 6).join(', '),
       groups: [...groups].slice(0, 6).join(', '),
       roles: Object.keys(roles).join(', '),
       edges: userGrants[ui].length,
-      priv: privGrants(ui)
+      priv: privGrants(ui),
+      viaBot: viaBot
     };
   }
 
@@ -675,7 +683,7 @@
     const rows = slice.map(i => {
       const s = userSummary(i);
       return '<div class="list-row' + (state.selUser === i ? ' sel' : '') + '" data-i="' + i + '">' +
-        '<span class="mono" title="' + esc(D.userNames[i]) + '">' + esc(D.userNames[i]) + '</span>' +
+        '<span class="mono" title="' + esc(D.userNames[i]) + '">' + esc(userLabel(i)) + '</span>' +
         '<span title="' + esc(s.kinds) + '">' + esc(s.kinds) + '</span>' +
         '<span class="numc">' + s.edges + '</span></div>';
     }).join('') || '<div class="empty">No users</div>';
@@ -684,8 +692,9 @@
     if (state.selUser >= 0) {
       const i = state.selUser, s = userSummary(i);
       const roleNames = (D.userRoles[i] || []).map(id => D.roleNames[id]).join(', ');
-      detail = '<div class="panel detail"><h3 class="mono">' + esc(D.userNames[i]) + '</h3>' +
+      detail = '<div class="panel detail"><h3 class="mono">' + esc(userLabel(i)) + '</h3>' +
         '<dl class="kv"><dt>Roles</dt><dd class="mono">' + esc(roleNames || '—') + '</dd>' +
+        (s.viaBot ? '<dt>Note</dt><dd>via bot impersonation</dd>' : '') +
         '<dt>Grants</dt><dd>' + s.edges + ' edges, ' + s.priv + ' privileged</dd>' +
         '<dt>Kinds</dt><dd>' + esc(s.kinds) + '</dd>' +
         '<dt>Logins</dt><dd class="mono">' + esc(s.logins || '—') + '</dd>' +
@@ -723,7 +732,7 @@
     const users = [...resUsers[si]];
     const roles = new Set();
     D.grants.forEach(g => { if (g[2] === si) roles.add(g[1]); });
-    return { users: users.length, roles: roles.size, userNames: users.map(i => D.userNames[i]) };
+    return { users: users.length, roles: roles.size, userNames: users.map(i => userLabel(i)) };
   }
 
   function renderResources() {

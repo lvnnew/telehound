@@ -17,7 +17,7 @@ func TestWriteHTMLDashboardCompact(t *testing.T) {
 		t.Fatal(err)
 	}
 	eval := &rbac.Evaluator{Snap: snap}
-	grants := eval.AccessMatrix()
+	grants := eval.AccessMatrixDisplay()
 	risks := analyze.FindRisks(snap, config.DefaultConfig().Risks, eval)
 	orphans := analyze.FindOrphans(snap, eval)
 	data := BuildReportData(snap, grants, risks, orphans)
@@ -66,7 +66,7 @@ func TestTopFixesOneRowPerRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	eval := &rbac.Evaluator{Snap: snap}
-	grants := eval.AccessMatrix()
+	grants := eval.AccessMatrixDisplay()
 	risks := analyze.FindRisks(snap, config.DefaultConfig().Risks, eval)
 	orphans := analyze.FindOrphans(snap, eval)
 	data := BuildReportData(snap, grants, risks, orphans)
@@ -127,7 +127,7 @@ func TestRoleAssignedCountsPrincipalsNotOnlyGrants(t *testing.T) {
 		t.Fatal(err)
 	}
 	eval := &rbac.Evaluator{Snap: snap}
-	grants := eval.AccessMatrix()
+	grants := eval.AccessMatrixDisplay()
 	risks := analyze.FindRisks(snap, config.DefaultConfig().Risks, eval)
 	orphans := analyze.FindOrphans(snap, eval)
 	data := BuildReportData(snap, grants, risks, orphans)
@@ -162,7 +162,7 @@ func TestWriteHTMLScaleSize(t *testing.T) {
 		t.Fatal(err)
 	}
 	eval := &rbac.Evaluator{Snap: snap}
-	grants := eval.AccessMatrix()
+	grants := eval.AccessMatrixDisplay()
 	if len(grants) < 3000 {
 		t.Fatalf("scale fixture too small: %d edges", len(grants))
 	}
@@ -194,5 +194,56 @@ func TestWriteHTMLScaleSize(t *testing.T) {
 		if strings.Contains(f.Evidence, "00000000-") {
 			t.Fatalf("risk evidence still uses node UUID: %s", f.Evidence)
 		}
+	}
+}
+
+func TestHTMLReportIncludesBotImpersonationGrants(t *testing.T) {
+	snap := &snapshot.Snapshot{
+		Version: snapshot.SchemaVersion,
+		Meta:    snapshot.Meta{ClusterName: "demo", ToolVersion: "0.2.2"},
+		Roles: []snapshot.Role{{
+			Name: "billing-db-ro",
+			Allow: snapshot.RoleConditions{
+				DatabaseLabels: map[string][]string{"name": {"billing-db"}},
+				DatabaseUsers:  []string{"readonly"},
+			},
+		}},
+		Users: []snapshot.User{
+			{Name: "alice", Roles: []string{"billing-db-ro"}},
+		},
+		Databases: []snapshot.Resource{
+			{Kind: "db", Name: "billing-db", Labels: map[string]string{"name": "billing-db"}},
+		},
+		Bots: []snapshot.Bot{
+			{Name: "ci", UserName: "bot-ci", Roles: []string{"billing-db-ro"}},
+		},
+	}
+	eval := &rbac.Evaluator{Snap: snap}
+	grants := eval.AccessMatrixDisplay()
+	data := BuildReportData(snap, grants, nil, nil)
+	var botIdx = -1
+	for i, name := range data.UserNames {
+		if name == "bot-ci" {
+			botIdx = i
+			break
+		}
+	}
+	if botIdx < 0 {
+		t.Fatalf("bot principal missing from userNames: %v", data.UserNames)
+	}
+	if botIdx >= len(data.UserIsBot) || !data.UserIsBot[botIdx] {
+		t.Fatal("bot principal should be flagged userIsBot")
+	}
+	var saw bool
+	for _, g := range data.Grants {
+		if g[0] == botIdx {
+			saw = true
+			if !strings.Contains(data.AccessDict[g[3]], "via bot impersonation") {
+				t.Fatalf("grant access missing impersonation mark: %q", data.AccessDict[g[3]])
+			}
+		}
+	}
+	if !saw {
+		t.Fatal("expected bot grants in HTML payload")
 	}
 }

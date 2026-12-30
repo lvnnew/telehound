@@ -97,7 +97,7 @@ func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, _ []analyze.Fin
 		risks = analyze.FindRisks(snap, cfg.Risks, eval)
 		orphans = analyze.FindOrphans(snap, eval)
 	}
-	edges := len(eval.AccessMatrix())
+	edges := len(eval.AccessMatrixDisplay())
 	output.SummaryCards(
 		o,
 		len(snap.Users),

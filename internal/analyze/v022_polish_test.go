@@ -421,3 +421,39 @@ func TestBotAccessDoesNotInflateRiskFindings(t *testing.T) {
 		t.Fatalf("bot grants should be marked via bot impersonation: %+v", grants)
 	}
 }
+
+func TestDangerousLoginCoverageInline(t *testing.T) {
+	snap := &snapshot.Snapshot{
+		Version: snapshot.SchemaVersion,
+		Roles: []snapshot.Role{{
+			Name: "break-glass",
+			Allow: snapshot.RoleConditions{
+				Logins:     []string{"root"},
+				NodeLabels: map[string][]string{"*": {"*"}},
+			},
+		}},
+		Users: []snapshot.User{{Name: "alice", Roles: []string{"break-glass"}, Traits: map[string][]string{"logins": {"root"}}}},
+		Nodes: []snapshot.Resource{
+			{Kind: "node", Name: "n1", Hostname: "n1.example", Labels: map[string]string{"env": "prod"}},
+			{Kind: "node", Name: "n2", Hostname: "n2.example", Labels: map[string]string{"env": "prod"}},
+		},
+	}
+	eval := &rbac.Evaluator{Snap: snap}
+	findings := FindRisks(snap, config.DefaultConfig().Risks, eval)
+	var dl *Finding
+	for i := range findings {
+		if findings[i].ID == RuleDangerousLogin {
+			dl = &findings[i]
+			break
+		}
+	}
+	if dl == nil {
+		t.Fatal("expected dangerous-login")
+	}
+	if !strings.Contains(dl.EvidenceSummary, "login root on 2/2 nodes") {
+		t.Fatalf("want inline coverage up front, got %q", dl.EvidenceSummary)
+	}
+	if strings.Contains(dl.EvidenceSummary, "; coverage ") {
+		t.Fatalf("trailing coverage suffix should be gone: %q", dl.EvidenceSummary)
+	}
+}
