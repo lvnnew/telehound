@@ -272,7 +272,7 @@ func inferCause(
 
 	if oldHasRes && newHasRes {
 		or, nr := oldRes[k.ResKey], newRes[k.ResKey]
-		if !equalStringMap(or.Labels, nr.Labels) {
+		if !equalStableLabels(or.Labels, nr.Labels) {
 			return CauseLabelsChanged
 		}
 	}
@@ -316,11 +316,12 @@ type accessGroup struct {
 	attrs      string
 	users      map[string]struct{}
 	resources  map[string]string // resKey -> display
+	roles      map[string]struct{}
 }
 
 func groupAccessDeltas(deltas []accessDelta, opts Options) []Change {
-	// Role assign/remove: one group per (role, gained, priv) — collapse resources.
-	// Resource add/remove: one group per (role, res, gained).
+	// Role assign/remove: one group per role.
+	// Resource add/remove: one group per resource (all roles collapsed).
 	// Other causes: per (role, res, attrs, gained).
 	groups := map[string]*accessGroup{}
 
@@ -337,10 +338,9 @@ func groupAccessDeltas(deltas []accessDelta, opts Options) []Change {
 		var gk string
 		switch d.cause {
 		case CauseRoleAssigned, CauseRoleRemoved:
-			// One line per role assignment/removal; privilege elevates the whole group.
 			gk = fmt.Sprintf("role|%v|%s|%s", d.gained, d.cause, d.edge.key.Role)
 		case CauseResourceAdded, CauseResourceRemoved:
-			gk = fmt.Sprintf("res|%v|%s|%s|%s", d.gained, d.cause, d.edge.key.Role, d.edge.key.ResKey)
+			gk = fmt.Sprintf("res|%v|%s|%s", d.gained, d.cause, d.edge.key.ResKey)
 		default:
 			gk = fmt.Sprintf("edge|%v|%s|%s|%s|%s", d.gained, d.cause, d.edge.key.Role, d.edge.key.ResKey, attrKey)
 		}
@@ -359,11 +359,13 @@ func groupAccessDeltas(deltas []accessDelta, opts Options) []Change {
 				attrs:      attrKey,
 				users:      map[string]struct{}{},
 				resources:  map[string]string{},
+				roles:      map[string]struct{}{},
 			}
 			groups[gk] = g
 		}
 		g.users[d.edge.key.User] = struct{}{}
 		g.resources[d.edge.key.ResKey] = d.edge.display
+		g.roles[d.edge.key.Role] = struct{}{}
 		if d.edge.privileged {
 			g.privileged = true
 			g.privHints = mergeUnique(g.privHints, d.edge.privHints)
@@ -461,14 +463,30 @@ func containsRootOrMasters(hints []string) bool {
 	return false
 }
 
-func formatAccessGroupTitle(g *accessGroup, users []string) string {
-	nUsers := len(users)
-	userBit := output.Plural(nUsers, "user", "users")
-	ex := formatExamples(users, 3)
-	via := ""
-	if g.role != "" {
-		via = " via role " + g.role
+func formatUsersPhrase(users []string) string {
+	if len(users) == 1 {
+		return users[0]
 	}
+	return output.Plural(len(users), "user", "users") + ": " + formatExamples(users, 3)
+}
+
+func formatRolesVia(roles map[string]struct{}, fallback string) string {
+	list := sortedKeys(roles)
+	if len(list) == 0 && fallback != "" {
+		list = []string{fallback}
+	}
+	if len(list) == 0 {
+		return ""
+	}
+	if len(list) == 1 {
+		return " via role " + list[0]
+	}
+	return " via roles " + formatExamples(list, 3)
+}
+
+func formatAccessGroupTitle(g *accessGroup, users []string) string {
+	who := formatUsersPhrase(users)
+	via := formatRolesVia(g.roles, g.role)
 	priv := ""
 	if g.privileged && len(g.privHints) > 0 {
 		priv = " [" + strings.Join(g.privHints, ", ") + "]"
@@ -482,48 +500,50 @@ func formatAccessGroupTitle(g *accessGroup, users []string) string {
 
 	switch g.cause {
 	case CauseResourceAdded:
-		return fmt.Sprintf("%s %s added, reachable by %s%s%s", kindNoun(g.kind), g.display, userBit+": "+ex, via, priv)
+		return fmt.Sprintf("%s %s added, reachable by %s%s%s", kindNoun(g.kind), g.display, who, via, priv)
 	case CauseResourceRemoved:
-		return fmt.Sprintf("%s %s removed; %s lost access%s%s", kindNoun(g.kind), g.display, userBit+": "+ex, via, priv)
+		return fmt.Sprintf("%s %s removed; %s lost access%s%s", kindNoun(g.kind), g.display, who, via, priv)
 	case CauseRoleAssigned:
-		return fmt.Sprintf("role %s assigned to %s — grants %s%s", g.role, userBit+": "+ex, resBit, priv)
+		return fmt.Sprintf("role %s assigned to %s — grants %s%s", g.role, who, resBit, priv)
 	case CauseRoleRemoved:
-		return fmt.Sprintf("role %s removed from %s — lost %s%s", g.role, userBit+": "+ex, resBit, priv)
+		return fmt.Sprintf("role %s removed from %s — lost %s%s", g.role, who, resBit, priv)
 	case CauseLabelsChanged:
 		verb := "gained"
 		if !g.gained {
 			verb = "lost"
 		}
-		return fmt.Sprintf("labels changed on %s %s — %s %s access%s%s%s", kindNoun(g.kind), g.display, userBit+": "+ex, verb, via, attrBit, priv)
+		return fmt.Sprintf("labels changed on %s %s — %s %s access%s%s%s", kindNoun(g.kind), g.display, who, verb, via, attrBit, priv)
 	case CauseTraitsChanged:
 		verb := "gained"
 		if !g.gained {
 			verb = "lost"
 		}
-		return fmt.Sprintf("traits changed — %s %s %s %s%s%s%s", userBit+": "+ex, verb, kindNoun(g.kind), g.display, via, attrBit, priv)
+		return fmt.Sprintf("traits changed — %s %s %s %s%s%s%s", who, verb, kindNoun(g.kind), g.display, via, attrBit, priv)
 	case CauseRoleChanged:
 		verb := "gained"
 		if !g.gained {
 			verb = "lost"
 		}
 		if nRes > 1 {
-			return fmt.Sprintf("role %s changed — %s %s %s%s%s", g.role, userBit+": "+ex, verb, resBit, attrBit, priv)
+			return fmt.Sprintf("role %s changed — %s %s %s%s%s", g.role, who, verb, resBit, attrBit, priv)
 		}
-		return fmt.Sprintf("role %s changed — %s %s %s %s%s%s", g.role, userBit+": "+ex, verb, kindNoun(g.kind), g.display, attrBit, priv)
+		return fmt.Sprintf("role %s changed — %s %s %s %s%s%s", g.role, who, verb, kindNoun(g.kind), g.display, attrBit, priv)
 	}
 
 	verb := "gained"
 	if !g.gained {
 		verb = "lost"
 	}
-	return fmt.Sprintf("%s %s %s %s%s%s%s", userBit+": "+ex, verb, kindNoun(g.kind), g.display, via, attrBit, priv)
+	return fmt.Sprintf("%s %s %s %s%s%s%s", who, verb, kindNoun(g.kind), g.display, via, attrBit, priv)
 }
 
 func formatAccessGroupDetail(g *accessGroup, users []string) string {
 	parts := []string{
 		fmt.Sprintf("users (%d): %s", len(users), strings.Join(users, ", ")),
 	}
-	if g.role != "" {
+	if roles := sortedKeys(g.roles); len(roles) > 0 {
+		parts = append(parts, "roles: "+strings.Join(roles, ", "))
+	} else if g.role != "" {
 		parts = append(parts, "role: "+g.role)
 	}
 	parts = append(parts, "cause: "+g.cause)

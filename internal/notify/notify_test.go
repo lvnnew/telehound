@@ -17,13 +17,60 @@ import (
 	"github.com/lvnnew/telehound/internal/diff"
 )
 
-func TestScrubString(t *testing.T) {
-	s := ScrubString(`Post "https://api.telegram.org/bot123456:AASecretTokenHereXXXX/sendMessage": 401`)
-	if strings.Contains(s, "AASecret") || strings.Contains(s, "123456:AA") {
-		t.Fatalf("token leaked: %s", s)
+func TestScrubStringRedactsPaths(t *testing.T) {
+	cases := []struct {
+		in   string
+		bad  []string
+		need string
+	}{
+		{
+			in:   `Post "https://api.telegram.org/bot123456:AASecretTokenHereXXXX/sendMessage": 401`,
+			bad:  []string{"AASecret", "123456:AA", "/bot123456"},
+			need: "https://api.telegram.org",
+		},
+		{
+			in:   `Post "https://hooks.slack.com/services/T00/B00/secretxxx": dial tcp`,
+			bad:  []string{"/services/", "secretxxx"},
+			need: "https://hooks.slack.com",
+		},
+		{
+			in:   `Post "https://hooks.example.com/hook?token=supersecret&x=1": 500`,
+			bad:  []string{"supersecret", "token=", "/hook?"},
+			need: "https://hooks.example.com",
+		},
 	}
-	if !strings.Contains(s, "[REDACTED]") && !strings.Contains(s, "/bot[REDACTED]") {
-		t.Fatalf("expected redaction: %s", s)
+	for _, tc := range cases {
+		got := ScrubString(tc.in)
+		for _, b := range tc.bad {
+			if strings.Contains(got, b) {
+				t.Fatalf("leaked %q in %q (from %q)", b, got, tc.in)
+			}
+		}
+		if !strings.Contains(got, tc.need) {
+			t.Fatalf("expected host %q in %q", tc.need, got)
+		}
+	}
+}
+
+func TestDoWithRetryScrubsURLOnError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "nope", 401)
+	}))
+	defer srv.Close()
+	secretURL := srv.URL + "/services/T00/B00/verysecret"
+	err := doWithRetry(context.Background(), srv.Client(), http.MethodPost, secretURL, []byte(`{}`), "application/json", nil)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	msg := err.Error()
+	if strings.Contains(msg, "verysecret") || strings.Contains(msg, "/services/") {
+		t.Fatalf("secret leaked: %s", msg)
+	}
+	if !strings.Contains(msg, "http://127.0.0.1") && !strings.Contains(msg, "http://localhost") {
+		// httptest host varies
+		if !strings.Contains(ScrubString(msg), "://") {
+			t.Fatalf("expected scrubbed host: %s", msg)
+		}
 	}
 }
 
@@ -42,40 +89,6 @@ func TestShouldSend(t *testing.T) {
 	plain := diff.Result{HasChange: true, Summary: diff.Summary{Total: 1}, Changes: []diff.Change{{Kind: diff.KindUserAdded}}}
 	if ShouldSend(plain, Options{On: "privileged"}) {
 		t.Fatal("non-privileged should not match")
-	}
-}
-
-func TestTelegramSend(t *testing.T) {
-	var gotBody map[string]any
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.Contains(r.URL.Path, "/sendMessage") {
-			t.Fatalf("path %s", r.URL.Path)
-		}
-		_ = json.NewDecoder(r.Body).Decode(&gotBody)
-		w.WriteHeader(200)
-		_, _ = w.Write([]byte(`{"ok":true}`))
-	}))
-	defer srv.Close()
-
-	t.Setenv(EnvTelegramToken, "999:TESTTOKEN")
-	t.Setenv(EnvTelegramChatID, "42")
-	// Patch via custom client that rewrites URL — call sendTelegram against rewritten endpoint by temporarily replacing.
-	// Instead exercise doWithRetry directly with our server.
-	msg := BuildMessage(diff.Result{
-		Cluster:   "demo.telehound.local",
-		HasChange: true,
-		Summary:   diff.Summary{Total: 2, PrivilegedGained: 1, AccessGained: 1},
-		Changes: []diff.Change{
-			{Privileged: true, Title: "role sre assigned to 1 user: bob [login root]", Kind: diff.KindAccessGained},
-			{Title: "app grafana added", Kind: diff.KindResourceAdded},
-		},
-	}, 8)
-	body, _ := json.Marshal(map[string]any{
-		"chat_id": "42", "text": msg.TelegramHTML(), "parse_mode": "HTML",
-	})
-	err := doWithRetry(context.Background(), srv.Client(), http.MethodPost, srv.URL+"/bot999:TESTTOKEN/sendMessage", body, "application/json", nil)
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -103,7 +116,7 @@ func TestSlackAndWebhook(t *testing.T) {
 		Cluster: "demo.telehound.local", HasChange: true,
 		OldTime: time.Date(2025, 12, 1, 0, 0, 0, 0, time.UTC),
 		NewTime: time.Date(2025, 12, 28, 0, 0, 0, 0, time.UTC),
-		Summary: diff.Summary{Total: 1, AccessGained: 1, PrivilegedGained: 1},
+		Summary: diff.Summary{Total: 1, PrivilegedGained: 1},
 		Changes: []diff.Change{{Kind: diff.KindAccessGained, Privileged: true, Title: "login root gained by bob"}},
 	}
 	msg := BuildMessage(res, 8)
@@ -152,8 +165,6 @@ func TestRetry429(t *testing.T) {
 }
 
 func TestResolveCreds(t *testing.T) {
-	t.Setenv(EnvTelegramToken, "")
-	t.Setenv(EnvTelegramChatID, "")
 	_ = os.Unsetenv(EnvTelegramToken)
 	_ = os.Unsetenv(EnvTelegramChatID)
 	if err := ResolveCreds([]string{ChannelTelegram}); err == nil {
@@ -167,5 +178,34 @@ func TestMessageLimits(t *testing.T) {
 	tg := m.TelegramHTML()
 	if len([]rune(tg)) > telegramLimit {
 		t.Fatalf("telegram too long: %d", len([]rune(tg)))
+	}
+}
+
+func TestSendContinuesAfterOneChannelFails(t *testing.T) {
+	ok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+	}))
+	defer ok.Close()
+	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(500)
+		_, _ = w.Write([]byte("fail"))
+	}))
+	defer bad.Close()
+
+	t.Setenv(EnvSlackWebhook, bad.URL+"/services/T/B/secret")
+	t.Setenv(EnvWebhookURL, ok.URL+"/hook")
+
+	res := diff.Result{HasChange: true, Cluster: "c", Summary: diff.Summary{Total: 1, AccessGained: 1},
+		Changes: []diff.Change{{Kind: diff.KindAccessGained, Title: "x"}}}
+	logs, err := Send(context.Background(), res, Options{Channels: []string{ChannelSlack, ChannelWebhook}})
+	if err == nil {
+		t.Fatal("expected slack error")
+	}
+	if strings.Contains(err.Error(), "secret") || strings.Contains(err.Error(), "/services/") {
+		t.Fatalf("leaked: %v", err)
+	}
+	joined := strings.Join(logs, "\n")
+	if !strings.Contains(joined, "webhook: sent") {
+		t.Fatalf("webhook should still succeed: %v / %v", logs, err)
 	}
 }

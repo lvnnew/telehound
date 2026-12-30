@@ -27,7 +27,8 @@ func sendTelegram(ctx context.Context, client *http.Client, msg Message) error {
 	return doWithRetry(ctx, client, http.MethodPost, apiURL, body, "application/json", nil)
 }
 
-func doWithRetry(ctx context.Context, client *http.Client, method, url string, body []byte, contentType string, headers map[string]string) error {
+func doWithRetry(ctx context.Context, client *http.Client, method, rawURL string, body []byte, contentType string, headers map[string]string) error {
+	safe := SafeURL(rawURL)
 	var last error
 	for attempt := 0; attempt < 3; attempt++ {
 		if attempt > 0 {
@@ -37,9 +38,9 @@ func doWithRetry(ctx context.Context, client *http.Client, method, url string, b
 			case <-time.After(time.Duration(attempt) * time.Second):
 			}
 		}
-		req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(body))
+		req, err := http.NewRequestWithContext(ctx, method, rawURL, bytes.NewReader(body))
 		if err != nil {
-			return err
+			return fmt.Errorf("%s: %s", safe, ScrubError(err))
 		}
 		if contentType != "" {
 			req.Header.Set("Content-Type", contentType)
@@ -49,22 +50,23 @@ func doWithRetry(ctx context.Context, client *http.Client, method, url string, b
 		}
 		resp, err := client.Do(req)
 		if err != nil {
-			last = err
+			last = fmt.Errorf("%s: %s", safe, ScrubError(err))
 			continue
 		}
 		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		_ = resp.Body.Close()
+		bodySnippet := ScrubString(truncate(string(respBody), 200))
 		if resp.StatusCode == 429 || resp.StatusCode >= 500 {
-			last = fmt.Errorf("HTTP %d: %s", resp.StatusCode, truncate(string(respBody), 200))
+			last = fmt.Errorf("%s: HTTP %d: %s", safe, resp.StatusCode, bodySnippet)
 			continue
 		}
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return fmt.Errorf("HTTP %d: %s", resp.StatusCode, truncate(string(respBody), 200))
+			return fmt.Errorf("%s: HTTP %d: %s", safe, resp.StatusCode, bodySnippet)
 		}
 		return nil
 	}
 	if last == nil {
-		last = fmt.Errorf("request failed")
+		last = fmt.Errorf("%s: request failed", safe)
 	}
 	return last
 }

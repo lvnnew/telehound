@@ -119,7 +119,140 @@ func rolePrivilegedBits(role snapshot.Role, logins, kube, escRes, escVerbs map[s
 	if roleHasPrivEsc(role, escRes, escVerbs) {
 		hits = append(hits, "privilege-escalation rules")
 	}
+	if role.Allow.Impersonate != nil {
+		if len(role.Allow.Impersonate.Users) > 0 || len(role.Allow.Impersonate.Roles) > 0 {
+			hits = append(hits, "impersonate")
+		}
+	}
 	return hits
+}
+
+// rolePrivilegeGains returns newly introduced privileged capabilities when a role changes.
+func rolePrivilegeGains(old, new snapshot.Role, allRoles map[string]snapshot.Role, logins, kube, escRes, escVerbs map[string]struct{}) []string {
+	var hits []string
+	oldBits := toSet(rolePrivilegedBits(old, logins, kube, escRes, escVerbs))
+	for _, b := range rolePrivilegedBits(new, logins, kube, escRes, escVerbs) {
+		if _, ok := oldBits[b]; !ok {
+			hits = append(hits, b)
+		}
+	}
+	// Newly requestable privileged roles
+	oldReq := toSet(old.Allow.Request.Roles)
+	for _, rname := range new.Allow.Request.Roles {
+		if _, ok := oldReq[rname]; ok {
+			continue
+		}
+		if rr, ok := allRoles[rname]; ok {
+			if bits := rolePrivilegedBits(rr, logins, kube, escRes, escVerbs); len(bits) > 0 {
+				hits = append(hits, "requestable role "+rname)
+			}
+		}
+	}
+	// Impersonate widened
+	oldImpUsers, oldImpRoles := impersonateSets(old.Allow.Impersonate)
+	newImpUsers, newImpRoles := impersonateSets(new.Allow.Impersonate)
+	for u := range newImpUsers {
+		if _, ok := oldImpUsers[u]; !ok {
+			hits = append(hits, "impersonate user "+u)
+		}
+	}
+	for r := range newImpRoles {
+		if _, ok := oldImpRoles[r]; !ok {
+			hits = append(hits, "impersonate role "+r)
+		}
+	}
+	// Deny rule removed that covered escalation verbs → privilege widened
+	if denyEscRemoved(old, new, escRes, escVerbs) {
+		hits = append(hits, "deny privilege-escalation rules removed")
+	}
+	// Dangerous deny logins removed (widens access to privileged logins when allow has them)
+	oldDenyLogins := toSet(append(append([]string{}, old.Deny.Logins...), old.Deny.WindowsDesktopLogins...))
+	newDenyLogins := toSet(append(append([]string{}, new.Deny.Logins...), new.Deny.WindowsDesktopLogins...))
+	for l := range oldDenyLogins {
+		if _, still := newDenyLogins[l]; still {
+			continue
+		}
+		if _, dang := logins[l]; dang {
+			hits = append(hits, "deny login "+l+" removed")
+		}
+	}
+	sortStrings(hits)
+	return hits
+}
+
+func impersonateSets(imp *snapshot.ImpersonateConditions) (users, roles map[string]struct{}) {
+	users, roles = map[string]struct{}{}, map[string]struct{}{}
+	if imp == nil {
+		return users, roles
+	}
+	for _, u := range imp.Users {
+		users[u] = struct{}{}
+	}
+	for _, r := range imp.Roles {
+		roles[r] = struct{}{}
+	}
+	return users, roles
+}
+
+func denyEscRemoved(old, new snapshot.Role, escRes, escVerbs map[string]struct{}) bool {
+	oldDeny := filterEscRules(old.Deny.Rules, escRes, escVerbs)
+	newDeny := filterEscRules(new.Deny.Rules, escRes, escVerbs)
+	if len(oldDeny) == 0 {
+		return false
+	}
+	// If any old esc deny rule is gone from new, privilege widened.
+	newKeys := map[string]struct{}{}
+	for _, r := range newDeny {
+		newKeys[ruleKey(r)] = struct{}{}
+	}
+	for _, r := range oldDeny {
+		if _, ok := newKeys[ruleKey(r)]; !ok {
+			return true
+		}
+	}
+	return false
+}
+
+func filterEscRules(rules []snapshot.Rule, escRes, escVerbs map[string]struct{}) []snapshot.Rule {
+	var out []snapshot.Rule
+	for _, rule := range rules {
+		if rule.Where != "" {
+			continue // conditional deny does not unconditionally cancel
+		}
+		resHit, verbHit := false, false
+		for _, r := range rule.Resources {
+			if r == "*" {
+				resHit = true
+				break
+			}
+			if _, ok := escRes[r]; ok {
+				resHit = true
+				break
+			}
+		}
+		for _, v := range rule.Verbs {
+			if v == "*" {
+				verbHit = true
+				break
+			}
+			if _, ok := escVerbs[v]; ok {
+				verbHit = true
+				break
+			}
+		}
+		if resHit && verbHit {
+			out = append(out, rule)
+		}
+	}
+	return out
+}
+
+func ruleKey(r snapshot.Rule) string {
+	res := append([]string(nil), r.Resources...)
+	verbs := append([]string(nil), r.Verbs...)
+	sortStrings(res)
+	sortStrings(verbs)
+	return strings.Join(res, ",") + "|" + strings.Join(verbs, ",")
 }
 
 func sliceDiff(old, new []string) (added, removed []string) {

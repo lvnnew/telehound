@@ -118,6 +118,7 @@ func formatTime(t time.Time) string {
 }
 
 func summaryLine(s Summary) string {
+	// PrivilegedGained and AccessGained are disjoint (privileged access counted only under privileged).
 	parts := []string{}
 	if s.PrivilegedGained > 0 {
 		parts = append(parts, output.Plural(s.PrivilegedGained, "privileged gain", "privileged gains"))
@@ -128,17 +129,26 @@ func summaryLine(s Summary) string {
 	if s.AccessLost > 0 {
 		parts = append(parts, output.Plural(s.AccessLost, "access loss", "access losses"))
 	}
-	if s.UsersAdded+s.UsersRemoved > 0 {
-		parts = append(parts, fmt.Sprintf("users +%d/-%d", s.UsersAdded, s.UsersRemoved))
+	if s.UsersAdded > 0 || s.UsersRemoved > 0 {
+		parts = append(parts, fmt.Sprintf("users +%d/−%d", s.UsersAdded, s.UsersRemoved))
 	}
-	if s.RolesAdded+s.RolesRemoved+s.RolesChanged > 0 {
-		parts = append(parts, fmt.Sprintf("roles +%d/-%d/~%d", s.RolesAdded, s.RolesRemoved, s.RolesChanged))
+	if s.RolesAdded > 0 || s.RolesRemoved > 0 || s.RolesChanged > 0 {
+		parts = append(parts, fmt.Sprintf("roles +%d/−%d/~%d", s.RolesAdded, s.RolesRemoved, s.RolesChanged))
 	}
-	if s.ResourcesAdded+s.ResourcesRemoved > 0 {
-		parts = append(parts, fmt.Sprintf("resources +%d/-%d", s.ResourcesAdded, s.ResourcesRemoved))
+	if s.ResourcesAdded > 0 || s.ResourcesRemoved > 0 {
+		parts = append(parts, fmt.Sprintf("resources +%d/−%d", s.ResourcesAdded, s.ResourcesRemoved))
 	}
-	if s.FindingsNew+s.FindingsResolved > 0 {
-		parts = append(parts, fmt.Sprintf("findings +%d/-%d", s.FindingsNew, s.FindingsResolved))
+	if s.BotsAdded > 0 || s.BotsRemoved > 0 {
+		parts = append(parts, fmt.Sprintf("bots +%d/−%d", s.BotsAdded, s.BotsRemoved))
+	}
+	if s.FindingsNew > 0 || s.FindingsChanged > 0 || s.FindingsResolved > 0 {
+		if s.FindingsChanged > 0 && s.FindingsNew == 0 && s.FindingsResolved == 0 {
+			parts = append(parts, output.Plural(s.FindingsChanged, "finding changed", "findings changed"))
+		} else if s.FindingsChanged > 0 {
+			parts = append(parts, fmt.Sprintf("findings +%d/~%d/−%d", s.FindingsNew, s.FindingsChanged, s.FindingsResolved))
+		} else {
+			parts = append(parts, fmt.Sprintf("findings +%d/−%d", s.FindingsNew, s.FindingsResolved))
+		}
 	}
 	if len(parts) == 0 {
 		return "no changes"
@@ -174,7 +184,7 @@ func groupForDisplay(changes []Change) []displayGroup {
 			return c.Kind == KindBotAdded || c.Kind == KindBotRemoved || c.Kind == KindBotChanged
 		}},
 		{"Findings", func(c Change) bool {
-			return (c.Kind == KindFindingNew || c.Kind == KindFindingResolved) && !c.Privileged
+			return (c.Kind == KindFindingNew || c.Kind == KindFindingChanged || c.Kind == KindFindingResolved) && !c.Privileged
 		}},
 	}
 	seen := make([]bool, len(changes))
