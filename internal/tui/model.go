@@ -24,6 +24,7 @@ type Model struct {
 	eval    *rbac.Evaluator
 	risks   []analyze.Finding
 	orphans []analyze.Finding
+	dormant analyze.DormantResult
 
 	active pane
 	list   list.Model
@@ -44,6 +45,7 @@ func New(snap *snapshot.Snapshot, riskCfg config.Config) Model {
 	eval := &rbac.Evaluator{Snap: snap}
 	risks := analyze.FindRisks(snap, riskCfg.Risks, eval)
 	orphans := analyze.FindOrphans(snap, eval)
+	dormant := analyze.FindDormant(snap, eval, riskCfg)
 
 	delegate := list.NewDefaultDelegate()
 	delegate.ShowDescription = true
@@ -69,6 +71,7 @@ func New(snap *snapshot.Snapshot, riskCfg config.Config) Model {
 		eval:    eval,
 		risks:   risks,
 		orphans: orphans,
+		dormant: dormant,
 		active:  paneUsers,
 		list:    l,
 		detail:  vp,
@@ -124,7 +127,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.showHelp = true
 			return m, nil
 		case key.Matches(msg, m.keys.TabNext):
-			m.switchPane((m.active + 1) % 4)
+			m.switchPane((m.active + 1) % 5)
 			return m, nil
 		case key.Matches(msg, m.keys.Tab1):
 			m.switchPane(paneUsers)
@@ -137,6 +140,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case key.Matches(msg, m.keys.Tab4):
 			m.switchPane(paneOrphans)
+			return m, nil
+		case key.Matches(msg, m.keys.Tab5):
+			m.switchPane(paneDormant)
 			return m, nil
 		case key.Matches(msg, m.keys.Filter):
 			m.detailFocus = false
@@ -209,6 +215,9 @@ func (m *Model) switchPane(p pane) {
 	case paneOrphans:
 		items = buildOrphanItems(m.orphans)
 		title = "Orphans"
+	case paneDormant:
+		items = buildDormantItems(m.dormant)
+		title = dormantPaneTitle(m.dormant)
 	}
 	cmd := m.list.SetItems(items)
 	_ = cmd
@@ -242,6 +251,71 @@ func buildOrphanItems(findings []analyze.Finding) []list.Item {
 	return items
 }
 
+func buildDormantItems(res analyze.DormantResult) []list.Item {
+	if !res.HasActivity {
+		return []list.Item{listItem{
+			pane:        paneDormant,
+			title:       "No activity data",
+			description: "collect with telehound scan --activity 90d",
+			filterVal:   "dormant activity scan",
+		}}
+	}
+	items := buildFindingItems(paneDormant, res.Findings)
+	for i, it := range items {
+		li := it.(listItem)
+		if li.finding != nil {
+			li.title = severityBadge(string(li.finding.Severity)) + " " + li.finding.Title
+			items[i] = li
+		}
+	}
+	if len(items) == 0 {
+		return []list.Item{listItem{
+			pane:        paneDormant,
+			title:       "No dormant findings",
+			description: dormantCoverageNote(res),
+			filterVal:   "dormant none",
+		}}
+	}
+	return items
+}
+
+func dormantPaneTitle(res analyze.DormantResult) string {
+	if !res.HasActivity {
+		return "Dormant"
+	}
+	title := "Dormant"
+	if res.Window != "" {
+		title += " · " + res.Window
+	}
+	if res.Partial || res.CoverageShort {
+		title += " · partial"
+	}
+	return title
+}
+
+func dormantCoverageNote(res analyze.DormantResult) string {
+	if !res.HasActivity {
+		return "no activity data; collect with telehound scan --activity 90d"
+	}
+	parts := []string{}
+	if res.Window != "" {
+		parts = append(parts, "window "+res.Window)
+	}
+	if res.Partial {
+		parts = append(parts, "partial collection")
+	}
+	if res.CoverageShort {
+		parts = append(parts, "coverage shorter than window")
+	}
+	if res.CoverageNote != "" {
+		parts = append(parts, res.CoverageNote)
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return strings.Join(parts, " · ")
+}
+
 func (m *Model) layout() {
 	if m.width < 40 || m.height < 8 {
 		return
@@ -263,7 +337,7 @@ func (m *Model) layout() {
 }
 
 func (m Model) renderTabs() string {
-	labels := []string{"Users", "Resources", "Risks", "Orphans"}
+	labels := []string{"Users", "Resources", "Risks", "Orphans", "Dormant"}
 	var parts []string
 	for i, label := range labels {
 		style := tabInactiveStyle
@@ -305,7 +379,10 @@ func (m Model) renderStatus() string {
 		output.Plural(len(m.risks), "risk", "risks"),
 		output.Plural(len(m.orphans), "orphan", "orphans"),
 	}, " · ")
-	hint := "↑↓ select · enter drill · / filter · tab/1-4 panes · ? help · q quit"
+	if m.dormant.HasActivity {
+		counts += " · " + output.Plural(len(m.dormant.Findings), "dormant", "dormant")
+	}
+	hint := "↑↓ select · enter drill · / filter · tab/1-5 panes · ? help · q quit"
 	line := fmt.Sprintf(" %s │ %s │ %s", cluster, counts, hint)
 	if lipgloss.Width(line) > m.width && m.width > 0 {
 		line = lipgloss.NewStyle().Width(m.width).Render(line)
@@ -323,7 +400,7 @@ func (m Model) renderHelp() string {
 	b.WriteString("enter          focus detail pane (↑↓/jk scroll; esc back to list)\n")
 	b.WriteString("/              filter list\n")
 	b.WriteString("esc            clear filter\n")
-	b.WriteString("tab / 1-4      switch panes\n")
+	b.WriteString("tab / 1-5      switch panes\n")
 	b.WriteString("?              toggle this help\n")
 	b.WriteString("q / ctrl+c     quit\n")
 	return helpOverlayStyle.Render(b.String())
@@ -345,6 +422,8 @@ func (m Model) detailContent() string {
 		return renderResourceDetail(m.eval, it.resKind, it.resName)
 	case paneRisks, paneOrphans:
 		return renderFindingDetail(it.finding)
+	case paneDormant:
+		return renderDormantDetail(m.dormant, it.finding)
 	default:
 		return ""
 	}

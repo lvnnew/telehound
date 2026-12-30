@@ -31,12 +31,14 @@ type ReportData struct {
 	Hygiene         int            `json:"hygiene"`
 	Risks           []FindingJSON  `json:"risks"`
 	Orphans         []FindingJSON  `json:"orphans"`
+	Dormant         DormantJSON    `json:"dormant"`
 	TopFixes        []FindingJSON  `json:"topFixes"`
 	Broadest        []BroadestJSON `json:"broadest"`
 	Charts          ChartJSON      `json:"charts"`
 	UserNames       []string       `json:"userNames"`
 	UserIsBot       []bool         `json:"userIsBot,omitempty"`
 	UserRoles       [][]int        `json:"userRoles"`
+	UserLast        []string       `json:"userLast,omitempty"`
 	RoleNames       []string       `json:"roleNames"`
 	RolePreset      []bool         `json:"rolePreset"`
 	RoleAssigned    []int          `json:"roleAssigned"`
@@ -44,9 +46,27 @@ type ReportData struct {
 	ResKind         []string       `json:"resKind"`
 	ResName         []string       `json:"resName"`
 	ResID           []string       `json:"resId,omitempty"`
+	ResLast         []string       `json:"resLast,omitempty"`
 	AccessDict      []string       `json:"accessDict"`
 	Grants          [][4]int       `json:"grants"`
 	KindTotals      map[string]int `json:"kindTotals"`
+}
+
+// DormantJSON is the dormant-access slice of the dashboard.
+type DormantJSON struct {
+	HasActivity   bool          `json:"hasActivity"`
+	Window        string        `json:"window,omitempty"`
+	From          string        `json:"from,omitempty"`
+	To            string        `json:"to,omitempty"`
+	Partial       bool          `json:"partial,omitempty"`
+	CoverageShort bool          `json:"coverageShort,omitempty"`
+	CoverageNote  string        `json:"coverageNote,omitempty"`
+	EventsScanned int           `json:"eventsScanned,omitempty"`
+	Users         int           `json:"users"`
+	Roles         int           `json:"roles"`
+	Privileges    int           `json:"privileges"`
+	ByRule        []NameCount   `json:"byRule,omitempty"`
+	Findings      []FindingJSON `json:"findings,omitempty"`
 }
 
 // FindingJSON is a compact finding for the dashboard.
@@ -62,6 +82,7 @@ type FindingJSON struct {
 	Tags     []string `json:"tags,omitempty"`
 	Count    int      `json:"count,omitempty"`
 	Detail   string   `json:"detail,omitempty"`
+	Examples []string `json:"examples,omitempty"`
 }
 
 // BroadestJSON is one broadest-role row.
@@ -93,7 +114,7 @@ type NameCount struct {
 }
 
 // BuildReportData constructs the dashboard payload from analysis results.
-func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphans []analyze.Finding) ReportData {
+func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphans []analyze.Finding, dormant analyze.DormantResult) ReportData {
 	riskSev := output.CountSeverities(risks)
 	riskSevStr := map[string]int{}
 	for k, v := range riskSev {
@@ -120,6 +141,7 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 		Hygiene:         len(orphans),
 		Risks:           toFindingJSON(risks),
 		Orphans:         toFindingJSON(orphans),
+		Dormant:         toDormantJSON(dormant),
 		KindTotals: map[string]int{
 			"node":            len(snap.Nodes),
 			"kube_cluster":    len(snap.KubeClusters),
@@ -136,8 +158,49 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	data.Charts = buildCharts(snap, grants, risks)
 	packGraph(&data, snap, grants)
 	packRoleAssignments(&data, snap)
+	packLastUsed(&data, snap)
 	rewriteFindings(&data, snap)
 	return data
+}
+
+func toDormantJSON(res analyze.DormantResult) DormantJSON {
+	out := DormantJSON{
+		HasActivity:   res.HasActivity,
+		Window:        res.Window,
+		Partial:       res.Partial,
+		CoverageShort: res.CoverageShort,
+		CoverageNote:  res.CoverageNote,
+		EventsScanned: res.EventsScanned,
+	}
+	if !res.From.IsZero() {
+		out.From = res.From.UTC().Format("2006-01-02")
+	}
+	if !res.To.IsZero() {
+		out.To = res.To.UTC().Format("2006-01-02")
+	}
+	if !res.HasActivity {
+		return out
+	}
+	out.Findings = toFindingJSON(res.Findings)
+	byRule := map[string]int{}
+	for _, f := range res.Findings {
+		byRule[f.ID]++
+		switch f.ID {
+		case analyze.RuleDormantUser:
+			out.Users++
+		case analyze.RuleDormantRole:
+			out.Roles++
+		case analyze.RuleDormantPrivilege:
+			out.Privileges++
+		}
+	}
+	order := []string{analyze.RuleDormantRole, analyze.RuleDormantUser, analyze.RuleDormantPrivilege}
+	for _, id := range order {
+		if n := byRule[id]; n > 0 {
+			out.ByRule = append(out.ByRule, NameCount{Name: id, Count: n})
+		}
+	}
+	return out
 }
 
 func formatTime(t time.Time) string {
@@ -166,6 +229,7 @@ func toFindingJSON(in []analyze.Finding) []FindingJSON {
 			Tags:     append([]string(nil), f.Tags...),
 			Count:    f.Count,
 			Detail:   f.Description,
+			Examples: append([]string(nil), f.Examples...),
 		}
 	}
 	return out
@@ -618,7 +682,73 @@ func rewriteFindings(data *ReportData, snap *snapshot.Snapshot) {
 	}
 	apply(data.Risks)
 	apply(data.Orphans)
+	apply(data.Dormant.Findings)
 	apply(data.TopFixes)
+}
+
+func packLastUsed(data *ReportData, snap *snapshot.Snapshot) {
+	if snap == nil || snap.Activity == nil {
+		return
+	}
+	idx := snapshot.IndexActivity(snap.Activity)
+	data.UserLast = make([]string, len(data.UserNames))
+	userMax := map[string]time.Time{}
+	for _, ra := range snap.Activity.Resources {
+		if t, ok := userMax[ra.User]; !ok || ra.LastSeen.After(t) {
+			userMax[ra.User] = ra.LastSeen
+		}
+	}
+	for i, name := range data.UserNames {
+		if u, ok := idx.Users[name]; ok {
+			if u.LastSeen != nil {
+				data.UserLast[i] = formatTime(*u.LastSeen)
+				continue
+			}
+			if u.LastLogin != nil {
+				data.UserLast[i] = formatTime(*u.LastLogin)
+				continue
+			}
+		}
+		if t, ok := userMax[name]; ok && !t.IsZero() {
+			data.UserLast[i] = formatTime(t)
+		}
+	}
+
+	resIdx := map[string]int{}
+	hostIdx := map[string]int{}
+	for i, kind := range data.ResKind {
+		name := data.ResName[i]
+		orig := name
+		if i < len(data.ResID) && data.ResID[i] != "" {
+			orig = data.ResID[i]
+		}
+		resIdx[kind+"\x00"+orig] = i
+		resIdx[kind+"\x00"+name] = i
+		hostIdx[strings.ToLower(name)] = i
+		if orig != "" {
+			hostIdx[strings.ToLower(orig)] = i
+		}
+	}
+	data.ResLast = make([]string, len(data.ResName))
+	resMax := map[int]time.Time{}
+	for _, ra := range snap.Activity.Resources {
+		i, ok := resIdx[ra.Kind+"\x00"+ra.Name]
+		if !ok && ra.Hostname != "" {
+			i, ok = hostIdx[strings.ToLower(ra.Hostname)]
+		}
+		if !ok {
+			i, ok = hostIdx[strings.ToLower(ra.Name)]
+		}
+		if !ok {
+			continue
+		}
+		if t, seen := resMax[i]; !seen || ra.LastSeen.After(t) {
+			resMax[i] = ra.LastSeen
+		}
+	}
+	for i, t := range resMax {
+		data.ResLast[i] = formatTime(t)
+	}
 }
 
 func hostnameReplacer(snap *snapshot.Snapshot) *strings.Replacer {
