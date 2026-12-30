@@ -128,6 +128,6 @@ release:
     ./telehound version
     ```
 
-    Docker: `docker run --rm ghcr.io/lvnnew/telehound:v{{ .Version }} demo`
+    Docker: `docker run --rm ghcr.io/lvnnew/telehound:{{ .Version }} demo`
 
     Docs: https://lvnnew.github.io/telehound/

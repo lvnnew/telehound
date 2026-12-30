@@ -12,6 +12,9 @@ import (
 
 // Execute runs the telehound CLI.
 func Execute() error {
+	if handled, err := maybeRunExplorerWelcome(); handled {
+		return err
+	}
 	return newRootCmd().Execute()
 }
 
