@@ -44,8 +44,8 @@ func TestPrintGrantTreeGrouping(t *testing.T) {
 }
 
 func TestEffectiveFormats(t *testing.T) {
-	if EffectiveGrantFormat(FormatAuto) != FormatTree {
-		t.Fatal("auto grants -> tree")
+	if EffectiveGrantFormat(FormatAuto) != FormatCompact {
+		t.Fatal("auto grants -> compact")
 	}
 	if EffectiveFindingsFormat(FormatAuto) != FormatTable {
 		t.Fatal("auto findings -> table")

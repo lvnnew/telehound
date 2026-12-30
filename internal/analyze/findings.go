@@ -95,6 +95,12 @@ func SortFindings(findings []Finding) {
 		if si != sj {
 			return si < sj
 		}
+		if findings[i].ResourceKind != findings[j].ResourceKind {
+			return findings[i].ResourceKind < findings[j].ResourceKind
+		}
+		if findings[i].EvidenceSummary != findings[j].EvidenceSummary {
+			return findings[i].EvidenceSummary < findings[j].EvidenceSummary
+		}
 		return findings[i].Title < findings[j].Title
 	})
 }

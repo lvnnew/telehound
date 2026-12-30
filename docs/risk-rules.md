@@ -17,6 +17,8 @@ CLI: `telehound risks` prints one finding per **(rule, subject)** with an **Evid
 | `wildcard-labels` | high* / info | `*:*` label selector. HIGH only when the role also grants logins, k8s groups/users, or db users. List/read-only and Teleport **presets** are INFO. `telehound-reader` is ignored by default |
 | `wildcard-db-users` | high | Role allows database user `*` |
 | `wildcard-login` | high | Role allows SSH or Windows login `*` |
+| `shadowed-roles` | medium | Role B is redundant for N users because role A already grants everything B does |
+| `broad-privileged-grant` | high | Role grants a privileged login or k8s group (`root`, `admins`, `system:masters`, …) on **all** resources of a kind; evidence includes holder count |
 
 \*Default `wildcard_labels_severity` is `high` for interactive grants; override in config.
 

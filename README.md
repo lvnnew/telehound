@@ -35,6 +35,7 @@ Windows: prefer a terminal (PowerShell / cmd). Double-clicking `telehound.exe` i
 telehound demo
 telehound demo --ui
 telehound report --snapshot examples/demo.json --html report.html
+telehound report --snapshot examples/demo.json -o report.html
 telehound risks --snapshot examples/demo.json --fail-on high
 ```
 
@@ -52,11 +53,11 @@ Auth & role YAML: [docs/auth.md](docs/auth.md) · [deploy/telehound-reader.yaml]
 | Command | Description |
 |---------|-------------|
 | `scan` | Collect a cluster snapshot |
-| `who-can RESOURCE` | Who can access a resource (tree by default) |
-| `what-can USER` | What a user can access (tree by default) |
+| `who-can RESOURCE` | Who can access a resource (compact by default; `--full` for tree) |
+| `what-can USER` | What a user can access (compact by default; `--full` for tree) |
 | `risks` | Security findings with severity pills |
 | `orphans` | Unused roles, stale bots, expired tokens |
-| `report` | Summary + optional `--html` |
+| `report` | Summary + optional `--html` / `-o` |
 | `ui` | Interactive TUI |
 | `demo` | Showcase; `--ui` opens the explorer |
 | `version` | Print version, commit, and build date |

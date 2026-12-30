@@ -30,6 +30,20 @@ type ReportData struct {
 	Grants          []GrantView
 	UsersList       []UserView
 	ResourcesList   []ResourceView
+	BroadestRoles   []BroadestRoleView
+}
+
+// BroadestRoleView is one row in the Broadest roles report section.
+type BroadestRoleView struct {
+	Role      string
+	Users     int
+	Resources int
+	Nodes     int
+	Apps      int
+	Kube      int
+	DBs       int
+	Desktops  int
+	Preset    bool
 }
 
 // FindingView is a presentation-friendly finding.
@@ -97,14 +111,20 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 		SeverityCounts:  sevStr,
 		Risks:           toFindingViews(risks),
 		Orphans:         toFindingViews(orphans),
-		Grants:          toGrantViews(grants),
+		Grants:          toGrantViewsNamed(snap, grants),
+	}
+	for _, r := range analyze.RankBroadestRoles(snap, grants) {
+		data.BroadestRoles = append(data.BroadestRoles, BroadestRoleView{
+			Role: r.Role, Users: r.Users, Resources: r.Resources,
+			Nodes: r.Nodes, Apps: r.Apps, Kube: r.Kube, DBs: r.DBs, Desktops: r.Desktops, Preset: r.Preset,
+		})
 	}
 
 	for _, u := range snap.Users {
 		uv := UserView{Name: u.Name, Roles: append([]string(nil), u.Roles...)}
 		for _, g := range grants {
 			if g.User == u.Name {
-				uv.Grants = append(uv.Grants, grantView(g))
+				uv.Grants = append(uv.Grants, grantViewNamed(snap, g))
 			}
 		}
 		data.UsersList = append(data.UsersList, uv)
@@ -112,10 +132,10 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 
 	addRes := func(kind string, list []snapshot.Resource) {
 		for _, r := range list {
-			rv := ResourceView{Kind: kind, Name: r.Name}
+			rv := ResourceView{Kind: kind, Name: r.DisplayName()}
 			for _, g := range grants {
 				if g.ResourceName == r.Name && string(g.ResourceKind) == kind {
-					rv.Grants = append(rv.Grants, grantView(g))
+					rv.Grants = append(rv.Grants, grantViewNamed(snap, g))
 				}
 			}
 			data.ResourcesList = append(data.ResourcesList, rv)
@@ -162,20 +182,24 @@ func toFindingViews(in []analyze.Finding) []FindingView {
 	return out
 }
 
-func toGrantViews(grants []rbac.Grant) []GrantView {
+func toGrantViewsNamed(snap *snapshot.Snapshot, grants []rbac.Grant) []GrantView {
 	out := make([]GrantView, len(grants))
 	for i, g := range grants {
-		out[i] = grantView(g)
+		out[i] = grantViewNamed(snap, g)
 	}
 	return out
 }
 
-func grantView(g rbac.Grant) GrantView {
+func grantViewNamed(snap *snapshot.Snapshot, g rbac.Grant) GrantView {
+	name := g.ResourceName
+	if snap != nil {
+		name = snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName)
+	}
 	return GrantView{
 		User:         g.User,
 		Role:         g.Role,
 		ResourceKind: string(g.ResourceKind),
-		ResourceName: g.ResourceName,
+		ResourceName: name,
 		Access:       grantAccessString(g),
 	}
 }

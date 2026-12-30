@@ -21,6 +21,7 @@ const (
 	FormatAuto     Format = "auto"
 	FormatTable    Format = "table"
 	FormatTree     Format = "tree"
+	FormatCompact  Format = "compact"
 	FormatJSON     Format = "json"
 	FormatCSV      Format = "csv"
 	FormatMarkdown Format = "markdown"
