@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #0b0f14; --bg-elev: #12181f; --bg-card: #161d26; --bg-hover: #1c2632;
+      --border: #2a3646; --text: #e8eef4; --muted: #9aabbf; --accent: #2dd4bf;
+      --accent-dim: #115e59; --critical: #f87171; --high: #fb923c; --medium: #facc15;
+      --gain: #34d399; --loss: #f87171; --priv: #f87171;
+    }
+    :root[data-theme="light"] {
+      --bg: #f4f6f9; --bg-elev: #ffffff; --bg-card: #ffffff; --bg-hover: #eef2f7;
+      --border: #d5dee8; --text: #0f172a; --muted: #475569; --accent: #0f766e;
+      --accent-dim: #ccfbf1; --critical: #b91c1c; --high: #c2410c; --medium: #a16207;
+      --gain: #047857; --loss: #b91c1c; --priv: #b91c1c;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    .top {
+      display: flex; align-items: center; gap: 16px; padding: 0 16px; height: 48px;
+      background: var(--bg-elev); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2;
+    }
+    .brand { font-weight: 800; letter-spacing: .18em; color: var(--accent); font-size: 12px; }
+    .meta { color: var(--muted); font-size: 12px; display: flex; gap: 12px; flex-wrap: wrap; min-width: 0; }
+    .meta b { color: var(--text); font-weight: 600; margin-right: 4px; }
+    .btn {
+      margin-left: auto; background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit;
+    }
+    .btn:hover { border-color: var(--accent); }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+    .cards { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 14px; min-width: 110px;
+    }
+    .card .n { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .card .l { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+    .card.priv .n { color: var(--priv); }
+    .card.gain .n { color: var(--gain); }
+    .card.loss .n { color: var(--loss); }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+    .filters input, .filters select {
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font: inherit;
+    }
+    .filters label { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+    .warn { background: #422006; color: #fdba74; border: 1px solid #9a3412; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+    :root[data-theme="light"] .warn { background: #fff7ed; color: #9a3412; }
+    .group { margin-bottom: 20px; }
+    .group h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+    details.row {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+      margin-bottom: 6px; overflow: hidden;
+    }
+    details.row[open] { border-color: var(--accent); }
+    details.row.priv { border-left: 3px solid var(--priv); }
+    summary {
+      list-style: none; cursor: pointer; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary:hover { background: var(--bg-hover); }
+    .pill {
+      flex: none; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+      padding: 2px 6px; border-radius: 4px; background: var(--accent-dim); color: var(--accent);
+    }
+    .pill.priv { background: color-mix(in srgb, var(--priv) 25%, transparent); color: var(--priv); }
+    .title { flex: 1; min-width: 0; }
+    .cause { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .detail { padding: 0 12px 12px 12px; color: var(--muted); white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">TELEHOUND</div>
+    <div class="meta" id="meta"></div>
+    <button class="btn" id="theme" type="button">Theme</button>
+  </div>
+  <main>
+    <div id="warns"></div>
+    <div class="cards" id="cards"></div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Filter changes…" style="min-width:220px">
+      <select id="kind">
+        <option value="">All kinds</option>
+        <option value="privileged">Privileged</option>
+        <option value="access_gained">Access gained</option>
+        <option value="access_lost">Access lost</option>
+        <option value="finding">Findings</option>
+        <option value="inventory">Inventory</option>
+      </select>
+      <label><input type="checkbox" id="privOnly"> Privileged only</label>
+    </div>
+    <div id="body"></div>
+  </main>
+  <script>
+    const DATA = {{.Payload}};
+    const themeBtn = document.getElementById('theme');
+    themeBtn.onclick = () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', cur);
+      themeBtn.textContent = cur === 'dark' ? 'Light' : 'Dark';
+    };
+    themeBtn.textContent = 'Light';
+
+    document.getElementById('meta').innerHTML =
+      `<span><b>Cluster</b>${esc(DATA.cluster)}</span>` +
+      `<span><b>From</b>${esc(DATA.old_time)}</span>` +
+      `<span><b>To</b>${esc(DATA.new_time)}</span>` +
+      `<span><b>Changes</b>${DATA.summary.total}</span>`;
+
+    const warns = document.getElementById('warns');
+    (DATA.warnings || []).forEach(w => {
+      const d = document.createElement('div');
+      d.className = 'warn';
+      d.textContent = w;
+      warns.appendChild(d);
+    });
+
+    const s = DATA.summary || {};
+    const cards = [
+      { n: s.privileged_gained || 0, l: 'Privileged', cls: 'priv' },
+      { n: s.access_gained || 0, l: 'Gained', cls: 'gain' },
+      { n: s.access_lost || 0, l: 'Lost', cls: 'loss' },
+      { n: (s.findings_new || 0), l: 'New findings', cls: '' },
+      { n: (s.roles_added || 0) + (s.roles_removed || 0) + (s.roles_changed || 0), l: 'Roles ±', cls: '' },
+      { n: (s.resources_added || 0) + (s.resources_removed || 0), l: 'Resources ±', cls: '' },
+      { n: s.total || 0, l: 'Total', cls: '' },
+    ];
+    document.getElementById('cards').innerHTML = cards.map(c =>
+      `<div class="card ${c.cls}"><div class="n">${c.n}</div><div class="l">${c.l}</div></div>`
+    ).join('');
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function matchFilter(c, q, kind, privOnly) {
+      if (privOnly && !c.privileged) return false;
+      if (kind === 'privileged' && !c.privileged) return false;
+      if (kind === 'access_gained' && c.kind !== 'access_gained') return false;
+      if (kind === 'access_lost' && c.kind !== 'access_lost') return false;
+      if (kind === 'finding' && c.kind !== 'finding_new' && c.kind !== 'finding_resolved') return false;
+      if (kind === 'inventory' && !/^(user_|role_|resource_|bot_)/.test(c.kind)) return false;
+      if (q) {
+        const hay = (c.title + ' ' + (c.role||'') + ' ' + (c.resource||'') + ' ' + (c.detail||'')).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function render() {
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const kind = document.getElementById('kind').value;
+      const privOnly = document.getElementById('privOnly').checked;
+      const body = document.getElementById('body');
+      let html = '';
+      let shown = 0;
+      (DATA.groups || []).forEach(g => {
+        const rows = (g.changes || []).filter(c => matchFilter(c, q, kind, privOnly));
+        if (!rows.length) return;
+        shown += rows.length;
+        html += `<section class="group"><h2>${esc(g.title)} <span style="color:var(--muted);font-weight:500">${rows.length}</span></h2>`;
+        rows.forEach(c => {
+          const pill = c.privileged ? '<span class="pill priv">priv</span>' : `<span class="pill">${esc(c.kind.replace(/_/g,' '))}</span>`;
+          const cause = c.cause ? `<div class="cause">${esc(c.cause)}</div>` : '';
+          const detail = c.detail ? `<div class="detail">${esc(c.detail)}</div>` : '';
+          html += `<details class="row ${c.privileged ? 'priv' : ''}"><summary>${pill}<div class="title">${esc(c.title)}${cause}</div></summary>${detail}</details>`;
+        });
+        html += `</section>`;
+      });
+      body.innerHTML = shown ? html : `<div class="empty">No changes match the filters.</div>`;
+    }
+    ['q','kind','privOnly'].forEach(id => document.getElementById(id).addEventListener('input', render));
+    render();
+  </script>
+</body>
+</html>

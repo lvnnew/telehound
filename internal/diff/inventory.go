@@ -1,0 +1,277 @@
+package diff
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/lvnnew/telehound/internal/snapshot"
+)
+
+func diffInventory(oldSnap, newSnap *snapshot.Snapshot, opts Options, logins, kube, escRes, escVerbs map[string]struct{}) []Change {
+	var out []Change
+	out = append(out, diffUsers(oldSnap, newSnap, opts)...)
+	out = append(out, diffRolesInv(oldSnap, newSnap, opts, logins, kube, escRes, escVerbs)...)
+	out = append(out, diffResourcesInv(oldSnap, newSnap, opts)...)
+	out = append(out, diffBotsInv(oldSnap, newSnap, opts)...)
+	return out
+}
+
+func diffUsers(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
+	oldU := indexUsers(oldSnap)
+	newU := indexUsers(newSnap)
+	var out []Change
+
+	names := map[string]struct{}{}
+	for n := range oldU {
+		names[n] = struct{}{}
+	}
+	for n := range newU {
+		names[n] = struct{}{}
+	}
+	for _, name := range sortedKeys(names) {
+		if opts.User != "" && name != opts.User {
+			continue
+		}
+		ou, oOK := oldU[name]
+		nu, nOK := newU[name]
+		switch {
+		case !oOK && nOK:
+			out = append(out, Change{
+				Kind:  KindUserAdded,
+				Title: fmt.Sprintf("user %s added (roles: %s)", name, compactList(nu.Roles)),
+				User:  name,
+				Count: 1,
+			})
+		case oOK && !nOK:
+			out = append(out, Change{
+				Kind:  KindUserRemoved,
+				Title: fmt.Sprintf("user %s removed", name),
+				User:  name,
+				Count: 1,
+			})
+		case oOK && nOK && !usersRolesTraitsEqual(ou, nu):
+			added, removed := sliceDiff(ou.Roles, nu.Roles)
+			var parts []string
+			if len(added) > 0 {
+				parts = append(parts, "roles +"+strings.Join(added, ","))
+			}
+			if len(removed) > 0 {
+				parts = append(parts, "roles -"+strings.Join(removed, ","))
+			}
+			if !equalTraits(ou.Traits, nu.Traits) {
+				parts = append(parts, "traits changed")
+			}
+			c := Change{
+				Kind:  KindUserChanged,
+				Title: fmt.Sprintf("user %s changed (%s)", name, strings.Join(parts, "; ")),
+				User:  name,
+				Count: 1,
+			}
+			if opts.Full {
+				c.Fields = append(diffStringSlice("roles", ou.Roles, nu.Roles), diffLabelSelector("traits", ou.Traits, nu.Traits)...)
+				c.Detail = formatFields(c.Fields)
+			}
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func diffRolesInv(oldSnap, newSnap *snapshot.Snapshot, opts Options, logins, kube, escRes, escVerbs map[string]struct{}) []Change {
+	oldR := indexRoles(oldSnap)
+	newR := indexRoles(newSnap)
+	var out []Change
+	names := map[string]struct{}{}
+	for n := range oldR {
+		names[n] = struct{}{}
+	}
+	for n := range newR {
+		names[n] = struct{}{}
+	}
+	for _, name := range sortedKeys(names) {
+		if opts.Role != "" && name != opts.Role {
+			continue
+		}
+		or, oOK := oldR[name]
+		nr, nOK := newR[name]
+		switch {
+		case !oOK && nOK:
+			privBits := rolePrivilegedBits(nr, logins, kube, escRes, escVerbs)
+			c := Change{
+				Kind:  KindRoleAdded,
+				Title: fmt.Sprintf("role %s added", name),
+				Role:  name,
+				Count: 1,
+			}
+			if len(privBits) > 0 {
+				c.Privileged = true
+				c.Severity = "high"
+				c.Title += " [" + strings.Join(privBits, ", ") + "]"
+			}
+			if opts.Full {
+				c.Detail = compactJSON(nr)
+			}
+			out = append(out, c)
+		case oOK && !nOK:
+			out = append(out, Change{
+				Kind:  KindRoleRemoved,
+				Title: fmt.Sprintf("role %s removed", name),
+				Role:  name,
+				Count: 1,
+			})
+		case oOK && nOK:
+			fields := diffRoleFields(or, nr)
+			if len(fields) == 0 {
+				continue
+			}
+			c := Change{
+				Kind:   KindRoleChanged,
+				Title:  fmt.Sprintf("role %s changed (%s)", name, summarizeFields(fields)),
+				Role:   name,
+				Count:  1,
+				Fields: fields,
+			}
+			newPriv := rolePrivilegedBits(nr, logins, kube, escRes, escVerbs)
+			oldPriv := rolePrivilegedBits(or, logins, kube, escRes, escVerbs)
+			if len(newPriv) > len(oldPriv) || (len(newPriv) > 0 && !equalStringSlices(newPriv, oldPriv)) {
+				gained := false
+				for _, p := range newPriv {
+					if !containsStr(oldPriv, p) {
+						gained = true
+						break
+					}
+				}
+				if gained {
+					c.Privileged = true
+					c.Severity = "high"
+					c.Title += " [" + strings.Join(newPriv, ", ") + "]"
+				}
+			}
+			if opts.Full {
+				c.Detail = formatFields(fields)
+			}
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func summarizeFields(fields []FieldChange) string {
+	paths := make([]string, 0, len(fields))
+	for _, f := range fields {
+		paths = append(paths, f.Path)
+	}
+	return formatExamples(paths, 4)
+}
+
+func formatFields(fields []FieldChange) string {
+	parts := make([]string, 0, len(fields))
+	for _, f := range fields {
+		parts = append(parts, fmt.Sprintf("%s: %s → %s", f.Path, emptyDash(f.Old), emptyDash(f.New)))
+	}
+	return strings.Join(parts, "\n")
+}
+
+func emptyDash(s string) string {
+	if s == "" {
+		return "(none)"
+	}
+	return s
+}
+
+func diffResourcesInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
+	oldR := indexResources(oldSnap)
+	newR := indexResources(newSnap)
+	var out []Change
+	keys := map[string]struct{}{}
+	for k := range oldR {
+		keys[k] = struct{}{}
+	}
+	for k := range newR {
+		keys[k] = struct{}{}
+	}
+	for _, key := range sortedKeys(keys) {
+		or, oOK := oldR[key]
+		nr, nOK := newR[key]
+		kind := ""
+		if nOK {
+			kind = canonicalKind(nr.Kind)
+		} else {
+			kind = canonicalKind(or.Kind)
+		}
+		if opts.Kind != "" && kind != canonicalKind(opts.Kind) {
+			continue
+		}
+		switch {
+		case !oOK && nOK:
+			out = append(out, Change{
+				Kind:         KindResourceAdded,
+				Title:        fmt.Sprintf("%s %s added", kindNoun(kind), displayResource(nr)),
+				Resource:     displayResource(nr),
+				ResourceKind: kind,
+				Count:        1,
+			})
+		case oOK && !nOK:
+			out = append(out, Change{
+				Kind:         KindResourceRemoved,
+				Title:        fmt.Sprintf("%s %s removed", kindNoun(kind), displayResource(or)),
+				Resource:     displayResource(or),
+				ResourceKind: kind,
+				Count:        1,
+			})
+		}
+	}
+	return out
+}
+
+func diffBotsInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
+	oldB := indexBots(oldSnap)
+	newB := indexBots(newSnap)
+	var out []Change
+	names := map[string]struct{}{}
+	for n := range oldB {
+		names[n] = struct{}{}
+	}
+	for n := range newB {
+		names[n] = struct{}{}
+	}
+	for _, name := range sortedKeys(names) {
+		if opts.User != "" && name != opts.User {
+			continue
+		}
+		ob, oOK := oldB[name]
+		nb, nOK := newB[name]
+		switch {
+		case !oOK && nOK:
+			out = append(out, Change{
+				Kind:  KindBotAdded,
+				Title: fmt.Sprintf("bot %s added (roles: %s)", name, compactList(nb.Roles)),
+				User:  name,
+				Count: 1,
+			})
+		case oOK && !nOK:
+			out = append(out, Change{
+				Kind:  KindBotRemoved,
+				Title: fmt.Sprintf("bot %s removed", name),
+				User:  name,
+				Count: 1,
+			})
+		case oOK && nOK && !botsEqual(ob, nb):
+			c := Change{
+				Kind:  KindBotChanged,
+				Title: fmt.Sprintf("bot %s changed", name),
+				User:  name,
+				Count: 1,
+			}
+			if opts.Full {
+				c.Fields = diffStringSlice("roles", ob.Roles, nb.Roles)
+				if ob.UserName != nb.UserName {
+					c.Fields = append(c.Fields, FieldChange{Path: "user_name", Old: ob.UserName, New: nb.UserName})
+				}
+				c.Detail = formatFields(c.Fields)
+			}
+			out = append(out, c)
+		}
+	}
+	return out
+}

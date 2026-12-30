@@ -4,6 +4,15 @@ All notable changes to telehound are documented in this file.
 
 ## [0.3.0] — unreleased
 
+### Snapshot diff & notifications
+
+- `telehound diff OLD.json NEW.json`: effective access gains/losses (resources, logins, kube groups, DB users) with role + cause; users/roles/resources/bots inventory; risk findings new/resolved
+- Low-noise grouping by cause (new app → one line with user count; role assignment → one line); privileged gains first; nodes matched by hostname across UUID recreation
+- Flags: `--user` / `--role` / `--kind` / `--summary` / `--full` / `--privileged-only` / `--format text|json|markdown|csv` / `-o|--html`; `--exit-code`, `--fail-on`, `--fail-on-privileged` (flags validated first)
+- `scan --snapshot-dir DIR [--keep N]` writes `telehound-YYYYMMDD-HHMMSS.json`; `diff --latest DIR` compares the two newest (prune only managed names)
+- `--notify telegram,slack,webhook` with secrets from env only; `--notify-on` / `--notify-empty` / `--dry-run`; `telehound notify test`; webhook JSON schema v1 + optional HMAC
+- Demo: `examples/demo-before.json` + `telehound demo --diff`; docs: [docs/diff.md](docs/diff.md), [docs/notifications.md](docs/notifications.md)
+
 ### Dormant access
 
 - `scan --activity 90d` (also `30d` / `12w` / `720h`): SearchEvents aggregates only — last seen, counts, logins; no raw events/IPs/commands/URLs; app usage from `app.session.start`; DB keyed by `db_service` only
