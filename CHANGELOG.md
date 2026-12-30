@@ -15,6 +15,7 @@ All notable changes to telehound are documented in this file.
 - Node display uses hostname; `who-can node/<hostname|uuid>` accepts either
 - Rules `shadowed-roles` (medium) and `broad-privileged-grant` (high); HTML report **Broadest roles** section
 - `report -o` / `--out` alias for `--html`
+- HTML report redesigned as a dense security dashboard: sticky nav, compact risk rows, JSON payload, heatmap instead of a full access-matrix dump, hostnames for nodes
 
 ### Bug Fixes
 
