@@ -27,6 +27,10 @@ func newRisksCmd() *cobra.Command {
   telehound risks --snapshot examples/demo.json --rule dangerous-login --subject bob
   telehound risks --snapshot examples/demo.json --format json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			rule, err := parseRule(flagRule)
+			if err != nil {
+				return err
+			}
 			snap, err := loadSnapshot(true)
 			if err != nil {
 				return err
@@ -37,7 +41,7 @@ func newRisksCmd() *cobra.Command {
 			}
 			eval := newEvaluator(snap)
 			findings := analyze.FindRisks(snap, cfg.Risks, eval)
-			findings = analyze.FilterFindings(findings, flagRule, flagSubject)
+			findings = analyze.FilterFindings(findings, rule, flagSubject)
 			printSummary(snap, eval, findings)
 			if flagSummary {
 				if err := emitRiskSummary(findings); err != nil {
@@ -78,7 +82,7 @@ func emitRiskSummary(findings []analyze.Finding) error {
 		}
 		return output.WriteMarkdownTable(w, []string{"Rule", "Count"}, rows)
 	default:
-		_, _ = fmt.Fprintf(w, "\nSecurity risks summary (%d findings)\n\n", len(findings))
+		_, _ = fmt.Fprintf(w, "\nSecurity risks summary (%s)\n\n", output.Plural(len(findings), "finding", "findings"))
 		rows := make([][]string, len(counts))
 		for i, c := range counts {
 			rows[i] = []string{c.ID, fmt.Sprintf("%d", c.Count)}
@@ -112,19 +116,21 @@ func emitRiskFindings(findings []analyze.Finding) error {
 		if eff != output.FormatTable {
 			return fmt.Errorf("unsupported format %q for findings", o.Format)
 		}
-		printGroupedRiskTable(o, findings)
+		printGroupedFindings(o, "Security risks", findings)
 		return nil
 	}
 }
 
-func printGroupedRiskTable(o output.Options, findings []analyze.Finding) {
+// printGroupedFindings prints one Subject | Evidence table per severity and rule.
+// Findings must already be in analyze.SortFindings order.
+func printGroupedFindings(o output.Options, heading string, findings []analyze.Finding) {
 	w := io.Writer(os.Stdout)
 	if o.Writer != nil {
 		w = o.Writer
 	}
-	_, _ = fmt.Fprintf(w, "\nSecurity risks\n")
+	_, _ = fmt.Fprintf(w, "\n%s\n", heading)
 	if len(findings) == 0 {
-		_, _ = fmt.Fprintln(w)
+		_, _ = fmt.Fprintf(w, "\n(none)\n")
 		return
 	}
 

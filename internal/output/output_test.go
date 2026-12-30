@@ -51,3 +51,65 @@ func TestEffectiveFormats(t *testing.T) {
 		t.Fatal("auto findings -> table")
 	}
 }
+
+func TestFindingRowCompactDropsSubjectRole(t *testing.T) {
+	for in, want := range map[string]string{
+		"role shop-k8s-view: login root on 1 node":   "login root on 1 node",
+		"role shop-k8s-view is redundant for 1 user": "redundant for 1 user",
+		"shop-k8s-view gives root on 2/2 nodes":      "gives root on 2/2 nodes",
+		"role shop is redundant for 1 user":          "role shop is redundant for 1 user",
+	} {
+		row := FindingRowCompact(analyze.Finding{Role: "shop-k8s-view", EvidenceSummary: in})
+		if row[1] != want {
+			t.Errorf("evidence %q: got %q, want %q", in, row[1], want)
+		}
+	}
+}
+
+func TestCompactHidesZeroKindsAndPlainReasons(t *testing.T) {
+	grants := []rbac.Grant{{
+		User: "bot-ci-runner", Role: "billing-db-ro", ResourceKind: rbac.ResourceDB, ResourceName: "billing-db",
+		Via: `role "billing-db-ro": all selector keys matched`,
+	}}
+	var buf bytes.Buffer
+	PrintWhatCanCompact(Options{Writer: &buf, NoColor: true}, GrantQuery{}, "bot-ci-runner", grants, "")
+	out := buf.String()
+	for _, bad := range []string{"matching:", " 0 ", "apps", "nodes", "1 resources", "1 databases"} {
+		if strings.Contains(out, bad) {
+			t.Fatalf("unexpected %q in:\n%s", bad, out)
+		}
+	}
+	if !strings.Contains(out, "1 database") || !strings.Contains(out, "(1 resource)") {
+		t.Fatalf("missing singular counts:\n%s", out)
+	}
+}
+
+func TestGrantTreeHostnames(t *testing.T) {
+	const id = "00000000-0000-4000-8000-000000000001"
+	grants := []rbac.Grant{{User: "bob", Role: "sre", ResourceKind: rbac.ResourceNode, ResourceName: id}}
+	display := func(_, _ string) string { return "node-01.example" }
+	for _, full := range []bool{false, true} {
+		var buf bytes.Buffer
+		PrintGrantTreeDisplay(Options{Writer: &buf, NoColor: true}, grants, "", display, full)
+		want := "node/node-01.example\n"
+		if full {
+			want = "node/node-01.example (" + id + ")\n"
+		}
+		if !strings.Contains(buf.String(), want) {
+			t.Fatalf("full=%v: missing %q in:\n%s", full, want, buf.String())
+		}
+	}
+}
+
+func TestViaReason(t *testing.T) {
+	for in, want := range map[string]string{
+		`role "shop": all selector keys matched`:                                       "",
+		`role "shop": all selector keys matched; via bot impersonation`:                "via bot impersonation",
+		`role "shop": wildcard selector *:* matches all labels`:                        "*:* wildcard",
+		`role "shop": wildcard selector *:* matches all labels; via bot impersonation`: "*:* wildcard; via bot impersonation",
+	} {
+		if got := viaReason(in); got != want {
+			t.Errorf("viaReason(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

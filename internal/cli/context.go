@@ -133,31 +133,43 @@ func ParseResourceArg(arg string) (rbac.ResourceKind, string, bool, error) {
 		return "", "", false, fmt.Errorf("resource name is required")
 	}
 	if i := strings.Index(arg, "/"); i >= 0 {
-		kind := normalizeKind(arg[:i])
-		name := arg[i+1:]
-		if kind == "" || name == "" {
+		prefix, name := arg[:i], arg[i+1:]
+		if prefix == "" || name == "" {
 			return "", "", false, fmt.Errorf("invalid resource %q; use kind/name (e.g. node/prod-db-01)", arg)
+		}
+		kind, ok := lookupKind(prefix)
+		if !ok {
+			return "", "", false, fmt.Errorf("invalid resource kind %q in %q; %s", prefix, arg, validKinds)
 		}
 		return kind, name, false, nil
 	}
 	return "", arg, true, nil
 }
 
+var kindAliases = map[string]rbac.ResourceKind{
+	"node": rbac.ResourceNode, "nodes": rbac.ResourceNode,
+	"kube": rbac.ResourceKubeCluster, "kube_cluster": rbac.ResourceKubeCluster,
+	"kubernetes": rbac.ResourceKubeCluster, "k8s": rbac.ResourceKubeCluster,
+	"db": rbac.ResourceDB, "database": rbac.ResourceDB,
+	"app": rbac.ResourceApp, "application": rbac.ResourceApp,
+	"desktop": rbac.ResourceWindowsDesktop, "windows": rbac.ResourceWindowsDesktop,
+	"windows_desktop": rbac.ResourceWindowsDesktop, "win": rbac.ResourceWindowsDesktop,
+}
+
+const validKinds = "valid values: node, kube, app, db, desktop " +
+	"(aliases: nodes, k8s, kubernetes, kube_cluster, database, application, windows, windows_desktop, win)"
+
+func lookupKind(s string) (rbac.ResourceKind, bool) {
+	k, ok := kindAliases[strings.ToLower(strings.TrimSpace(s))]
+	return k, ok
+}
+
+// normalizeKind maps aliases to the canonical kind and passes other values through.
 func normalizeKind(s string) rbac.ResourceKind {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "node", "nodes":
-		return rbac.ResourceNode
-	case "kube", "kube_cluster", "kubernetes", "k8s":
-		return rbac.ResourceKubeCluster
-	case "db", "database":
-		return rbac.ResourceDB
-	case "app", "application":
-		return rbac.ResourceApp
-	case "windows", "windows_desktop", "win", "desktop":
-		return rbac.ResourceWindowsDesktop
-	default:
-		return rbac.ResourceKind(s)
+	if k, ok := lookupKind(s); ok {
+		return k
 	}
+	return rbac.ResourceKind(s)
 }
 
 func findResourcesByName(snap *snapshot.Snapshot, name string) []snapshot.Resource {
@@ -308,18 +320,13 @@ func emitFindings(findings []analyze.Finding, title string) error {
 		if eff != output.FormatTable {
 			return fmt.Errorf("unsupported format %q for findings", o.Format)
 		}
-		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
-		rows := make([][]string, len(findings))
-		for i, f := range findings {
-			rows[i] = output.FindingRow(f, o.ColorEnabled(), true)
-		}
-		output.PrintBorderedTable(o, []string{"Severity", "ID", "Title", "Subject", "Evidence", "Fix"}, rows)
+		printGroupedFindings(o, title, findings)
 		return nil
 	}
 }
 
-func emitGrants(grants []rbac.Grant, title string) error {
-	return emitGrantOutput(nil, grants, title, true, "", "", "role", false)
+func emitGrants(snap *snapshot.Snapshot, grants []rbac.Grant, title string) error {
+	return emitGrantOutput(snap, grants, title, true, "", "", "role", false)
 }
 
 func emitWhatCan(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by string) error {
@@ -373,10 +380,10 @@ func emitGrantOutput(snap *snapshot.Snapshot, grants []rbac.Grant, title string,
 		return nil
 	case output.FormatTable:
 		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
-		output.PrintBorderedTable(o, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRowsDisplay(snap, filtered, full))
+		output.PrintBorderedTable(o, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRowsDisplay(snap, filtered))
 		return nil
 	case output.FormatCompact:
-		q := output.GrantQuery{Match: match, By: by, Full: full, WhoCan: who, Snap: snap}
+		q := output.GrantQuery{Match: match, By: by, WhoCan: who, Snap: snap}
 		if kind != "" {
 			q.Kind = normalizeKind(kind)
 		}
@@ -391,11 +398,11 @@ func emitGrantOutput(snap *snapshot.Snapshot, grants []rbac.Grant, title string,
 	}
 }
 
-func grantTableRowsDisplay(snap *snapshot.Snapshot, grants []rbac.Grant, full bool) [][]string {
+func grantTableRowsDisplay(snap *snapshot.Snapshot, grants []rbac.Grant) [][]string {
 	rows := make([][]string, len(grants))
 	for i, g := range grants {
 		name := g.ResourceName
-		if !full && snap != nil {
+		if snap != nil {
 			name = snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName)
 		}
 		rows[i] = []string{g.User, g.Role, string(g.ResourceKind), name, grantAccessSummary(g)}

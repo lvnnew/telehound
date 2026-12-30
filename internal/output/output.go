@@ -227,6 +227,24 @@ func FindingRow(f analyze.Finding, color bool, sevCol bool) []string {
 	return []string{sev, f.ID, f.Title, subj, f.DisplayEvidence(), f.Fix}
 }
 
+// compactEvidence drops the role name that the Subject column already shows.
+func compactEvidence(f analyze.Finding) string {
+	ev := f.DisplayEvidence()
+	subj := f.Subject()
+	if subj == "" {
+		return ev
+	}
+	for _, prefix := range []string{"role " + subj + ": ", "role " + subj + " "} {
+		if rest, ok := strings.CutPrefix(ev, prefix); ok {
+			return strings.TrimPrefix(rest, "is ")
+		}
+	}
+	if strings.HasPrefix(ev, subj+" gives ") {
+		return strings.TrimPrefix(ev, subj+" ")
+	}
+	return ev
+}
+
 // FindingRowCompact builds Subject | Evidence cells for grouped risk tables.
 func FindingRowCompact(f analyze.Finding) []string {
 	subj := f.Subject()
@@ -235,7 +253,7 @@ func FindingRowCompact(f analyze.Finding) []string {
 	} else if f.HasTag(analyze.TagBot) {
 		subj += " [bot]"
 	}
-	return []string{subj, f.DisplayEvidence()}
+	return []string{subj, compactEvidence(f)}
 }
 
 // GrantRow builds cells for an access grant.

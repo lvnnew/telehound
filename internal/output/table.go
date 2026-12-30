@@ -28,11 +28,11 @@ var borderedHeaderStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Col
 var borderedAltRowStyle = lipgloss.NewStyle().Background(lipgloss.Color("236"))
 
 // PrintBorderedTable renders a Unicode box-drawing table.
-// Columns are truncated to the terminal width (fallback 120) unless Options.Wide is set.
+// Cells are wrapped or shortened to the terminal width (fallback 120) unless Options.Wide is set.
 func PrintBorderedTable(o Options, header []string, rows [][]string) {
 	w := o.writer()
 	color := o.ColorEnabled()
-	fittedRows := truncateRowsToTerminal(header, rows, o.Wide)
+	fittedRows := fitRowsToTerminal(header, rows, o.Wide)
 	widths := columnWidthsDisplay(header, fittedRows)
 
 	top := boxTL + strings.Join(repeatEach(boxH, widths), boxT) + boxTR
@@ -44,7 +44,9 @@ func PrintBorderedTable(o Options, header []string, rows [][]string) {
 	_, _ = fmt.Fprintln(w, sep)
 	for i, row := range fittedRows {
 		alt := color && i%2 == 1
-		_, _ = fmt.Fprintln(w, borderedRow(row, widths, color, false, alt))
+		for _, line := range splitRowLines(row) {
+			_, _ = fmt.Fprintln(w, borderedRow(line, widths, color, false, alt))
+		}
 	}
 	_, _ = fmt.Fprintln(w, bottom)
 }
@@ -63,21 +65,14 @@ func terminalWidth() int {
 	return width
 }
 
-func truncateRowsToTerminal(header []string, rows [][]string, wide bool) [][]string {
+func fitRowsToTerminal(header []string, rows [][]string, wide bool) [][]string {
 	if wide {
 		return rows
 	}
 	maxW := terminalWidth()
-	if maxW <= 0 {
-		maxW = fallbackTerminalWidth
-	}
 	widths := columnWidthsDisplay(header, rows)
-	// box overhead: left+right borders + 3 spaces padding per column + separators
-	overhead := 2 + len(widths)*3 + (len(widths)-1)*1
-	budget := maxW - overhead
-	if budget < len(widths)*4 {
-		budget = len(widths) * 4
-	}
+	// Each column costs two padding spaces and a border, plus the closing border.
+	budget := maxW - (len(widths)*3 + 1)
 	total := 0
 	for _, w := range widths {
 		total += w
@@ -88,76 +83,58 @@ func truncateRowsToTerminal(header []string, rows [][]string, wide bool) [][]str
 	// Shrink from the last column backward, keeping earlier columns preferred.
 	shrink := total - budget
 	for i := len(widths) - 1; i >= 0 && shrink > 0; i-- {
-		minW := displayWidth(header[i])
-		if minW < 6 {
-			minW = 6
-		}
-		can := widths[i] - minW
+		can := widths[i] - minColumnWidth(header, rows, i)
 		if can <= 0 {
 			continue
 		}
-		if can > shrink {
-			widths[i] -= shrink
-			shrink = 0
-		} else {
-			widths[i] -= can
-			shrink -= can
-		}
+		can = min(can, shrink)
+		widths[i] -= can
+		shrink -= can
 	}
 	out := make([][]string, len(rows))
 	for i, row := range rows {
 		nr := make([]string, len(header))
 		for j := range header {
-			cell := ""
 			if j < len(row) {
-				cell = row[j]
+				nr[j] = fitCell(row[j], widths[j])
 			}
-			nr[j] = truncateDisplay(cell, widths[j])
 		}
 		out[i] = nr
 	}
 	return out
 }
 
-func truncateDisplay(s string, max int) string {
-	if max <= 0 {
-		return ""
-	}
-	if displayWidth(s) <= max {
-		return s
-	}
-	suffix := " +more"
-	if max <= len(suffix) {
-		if max <= 1 {
-			return "…"
+// minColumnWidth keeps a column wide enough for its longest unbreakable token.
+func minColumnWidth(header []string, rows [][]string, col int) int {
+	const floor, ceiling = 20, 40
+	longest := 0
+	for _, row := range rows {
+		if col < len(row) {
+			longest = max(longest, longestToken(row[col]))
 		}
-		return truncateRunes(s, max-1) + "…"
 	}
-	keep := max - len(suffix)
-	if keep < 8 {
-		return truncateRunes(s, max-1) + "…"
-	}
-	return truncateRunes(s, keep) + suffix
+	natural := columnWidthsDisplay(header, rows)[col]
+	return max(displayWidth(header[col]), min(natural, floor), min(longest, ceiling))
 }
 
-func truncateRunes(s string, max int) string {
-	if max <= 0 {
-		return ""
+func splitRowLines(row []string) [][]string {
+	cells := make([][]string, len(row))
+	height := 1
+	for i, c := range row {
+		cells[i] = strings.Split(c, "\n")
+		height = max(height, len(cells[i]))
 	}
-	var b strings.Builder
-	width := 0
-	for _, r := range s {
-		rw := 1
-		if r == '\t' {
-			rw = 4
+	out := make([][]string, height)
+	for n := range out {
+		line := make([]string, len(row))
+		for i := range cells {
+			if n < len(cells[i]) {
+				line[i] = cells[i][n]
+			}
 		}
-		if width+rw > max {
-			break
-		}
-		b.WriteRune(r)
-		width += rw
+		out[n] = line
 	}
-	return b.String()
+	return out
 }
 
 func repeatEach(s string, widths []int) []string {
@@ -178,9 +155,8 @@ func columnWidthsDisplay(header []string, rows [][]string) []int {
 			if i >= len(w) {
 				continue
 			}
-			dw := displayWidth(c)
-			if dw > w[i] {
-				w[i] = dw
+			for _, line := range strings.Split(c, "\n") {
+				w[i] = max(w[i], displayWidth(line))
 			}
 		}
 	}

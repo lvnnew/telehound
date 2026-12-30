@@ -16,6 +16,7 @@ var treeUserStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("86
 type grantResKey struct {
 	kind string
 	name string
+	id   string
 }
 
 type grantResNode struct {
@@ -39,8 +40,9 @@ func PrintGrantTree(o Options, grants []rbac.Grant, title string) {
 	PrintGrantTreeDisplay(o, grants, title, nil, true)
 }
 
-// PrintGrantTreeDisplay is like PrintGrantTree but can rewrite resource names.
-// When full is false and display is set, node UUIDs become hostnames.
+// PrintGrantTreeDisplay is like PrintGrantTree but can rewrite resource names,
+// e.g. node UUIDs to hostnames. When full is set, a rewritten name keeps the
+// original one in parentheses.
 func PrintGrantTreeDisplay(o Options, grants []rbac.Grant, title string, display func(kind, name string) string, full bool) {
 	w := o.writer()
 	color := o.ColorEnabled()
@@ -62,10 +64,13 @@ func PrintGrantTreeDisplay(o Options, grants []rbac.Grant, title string, display
 			userMap[g.User][g.Role] = make(map[grantResKey]*grantResNode)
 		}
 		name := g.ResourceName
-		if !full && display != nil {
+		if display != nil {
 			name = display(string(g.ResourceKind), g.ResourceName)
+			if full && name != g.ResourceName {
+				name += " (" + g.ResourceName + ")"
+			}
 		}
-		k := grantResKey{kind: string(g.ResourceKind), name: name}
+		k := grantResKey{kind: string(g.ResourceKind), name: name, id: g.ResourceName}
 		acc := formatGrantAccess(g)
 		via := strings.TrimSpace(g.Via)
 		if existing, ok := userMap[g.User][g.Role][k]; ok {
@@ -99,7 +104,10 @@ func PrintGrantTreeDisplay(o Options, grants []rbac.Grant, title string, display
 				if resKeys[i].kind != resKeys[j].kind {
 					return resKeys[i].kind < resKeys[j].kind
 				}
-				return resKeys[i].name < resKeys[j].name
+				if resKeys[i].name != resKeys[j].name {
+					return resKeys[i].name < resKeys[j].name
+				}
+				return resKeys[i].id < resKeys[j].id
 			})
 			for _, k := range resKeys {
 				rn.resources = append(rn.resources, *resMap[k])
