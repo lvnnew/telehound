@@ -2,43 +2,32 @@ package report
 
 import (
 	_ "embed"
+	"encoding/json"
 	"html/template"
 	"io"
-	"time"
+	"strings"
 )
 
 //go:embed template.html
 var htmlTemplate string
 
-var reportTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
-	"formatTime": func(t time.Time) string {
-		if t.IsZero() {
-			return "—"
-		}
-		return t.UTC().Format(time.RFC3339)
-	},
-}).Parse(htmlTemplate))
+var reportTmpl = template.Must(template.New("report").Parse(htmlTemplate))
 
-// htmlData wraps ReportData with formatted timestamps for the template.
-type htmlData struct {
-	ReportData
-	CapturedAt  string
-	GeneratedAt string
+type htmlPage struct {
+	Title   string
+	Payload template.JS
 }
 
 // WriteHTML renders a self-contained HTML report.
 func WriteHTML(w io.Writer, data ReportData) error {
-	hd := htmlData{
-		ReportData:  data,
-		CapturedAt:  formatTime(data.CapturedAt),
-		GeneratedAt: formatTime(data.GeneratedAt),
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return err
 	}
-	return reportTmpl.Execute(w, hd)
-}
-
-func formatTime(t time.Time) string {
-	if t.IsZero() {
-		return "—"
+	safe := strings.ReplaceAll(string(raw), "<", "\\u003c")
+	title := "TELEHOUND"
+	if data.ClusterName != "" {
+		title += " — " + data.ClusterName
 	}
-	return t.UTC().Format(time.RFC3339)
+	return reportTmpl.Execute(w, htmlPage{Title: title, Payload: template.JS(safe)})
 }

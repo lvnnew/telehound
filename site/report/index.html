@@ -3,2623 +3,750 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TELEHOUND — Access Report</title>
+  <title>TELEHOUND — demo.telehound.local</title>
   <style>
     :root[data-theme="dark"] {
-      --bg: #0b1117;
-      --bg-elevated: #121a22;
-      --bg-card: #151f2b;
-      --border: #243044;
+      --bg: #0b0f14;
+      --bg-elev: #12181f;
+      --bg-card: #161d26;
+      --bg-hover: #1c2632;
+      --border: #2a3646;
       --text: #e8eef4;
-      --text-muted: #8b9cb3;
+      --muted: #9aabbf;
       --accent: #2dd4bf;
-      --accent-dim: #0d9488;
+      --accent-dim: #115e59;
       --critical: #f87171;
       --high: #fb923c;
-      --medium: #fbbf24;
+      --medium: #facc15;
       --low: #38bdf8;
       --info: #94a3b8;
-      --shadow: 0 12px 40px rgba(0,0,0,.45);
+      --on-pill: #0b0f14;
+      --heat0: #161d26;
+      --heat1: #134e4a;
+      --heat2: #0f766e;
+      --heat3: #14b8a6;
+      --heat4: #5eead4;
+      --shadow: 0 8px 28px rgba(0,0,0,.4);
     }
     :root[data-theme="light"] {
       --bg: #f4f6f9;
-      --bg-elevated: #ffffff;
+      --bg-elev: #ffffff;
       --bg-card: #ffffff;
-      --border: #d8e0ea;
+      --bg-hover: #eef2f7;
+      --border: #d5dee8;
       --text: #0f172a;
-      --text-muted: #64748b;
-      --accent: #0d9488;
-      --accent-dim: #0f766e;
-      --critical: #dc2626;
-      --high: #ea580c;
-      --medium: #ca8a04;
-      --low: #0284c7;
-      --info: #64748b;
-      --shadow: 0 8px 30px rgba(15,23,42,.08);
+      --muted: #475569;
+      --accent: #0f766e;
+      --accent-dim: #ccfbf1;
+      --critical: #b91c1c;
+      --high: #c2410c;
+      --medium: #a16207;
+      --low: #0369a1;
+      --info: #475569;
+      --on-pill: #ffffff;
+      --heat0: #f1f5f9;
+      --heat1: #ccfbf1;
+      --heat2: #5eead4;
+      --heat3: #14b8a6;
+      --heat4: #0f766e;
+      --shadow: 0 6px 20px rgba(15,23,42,.08);
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow-x: hidden; }
     body {
-      margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      transition: background .25s ease, color .25s ease;
-    }
-    .wrap { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-  .hero {
-      background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-card) 60%);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 2.5rem 2rem;
-      box-shadow: var(--shadow);
-      margin-bottom: 2rem;
-      position: relative;
-      overflow: hidden;
-    }
-    .hero::after {
-      content: "";
-      position: absolute;
-      top: -40%;
-      right: -10%;
-      width: 45%;
-      height: 140%;
-      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 25%, transparent) 0%, transparent 70%);
-      pointer-events: none;
-      transition: opacity .3s ease;
-    }
-    .hero h1 {
-      font-size: clamp(2rem, 5vw, 3rem);
-      letter-spacing: 0.35em;
-      font-weight: 800;
-      margin: 0 0 .5rem;
-      color: var(--accent);
-    }
-    .hero .pitch { font-size: 1.15rem; color: var(--text-muted); max-width: 36rem; }
-    .meta { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.25rem; font-size: .9rem; }
-    .meta span { background: var(--bg); border: 1px solid var(--border); padding: .35rem .75rem; border-radius: 999px; }
-    .toolbar { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
-    .theme-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: .5rem 1rem;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: .85rem;
-      transition: border-color .2s, transform .15s;
-    }
-    .theme-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 1rem;
-      margin-bottom: 2.5rem;
+      grid-template-rows: 48px 1fr;
+      grid-template-columns: 188px 1fr;
     }
+    .top {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; gap: 16px;
+      padding: 0 16px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+    .brand { font-weight: 800; letter-spacing: .18em; color: var(--accent); font-size: 12px; flex: none; }
+    .meta {
+      display: flex; flex-wrap: nowrap; gap: 12px; min-width: 0; overflow: hidden;
+      color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+    }
+    .meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32ch; }
+    .meta b { color: var(--text); font-weight: 600; margin-right: 4px; }
+    .top-actions { margin-left: auto; display: flex; gap: 8px; flex: none; }
+    .btn {
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit;
+    }
+    .btn:hover { border-color: var(--accent); }
+    nav.side {
+      background: var(--bg-elev); border-right: 1px solid var(--border);
+      padding: 8px; overflow: auto;
+    }
+    nav.side button {
+      display: flex; width: 100%; align-items: center; justify-content: space-between;
+      background: transparent; color: var(--text); border: 0; border-radius: 6px;
+      padding: 8px 10px; cursor: pointer; font: inherit; text-align: left;
+    }
+    nav.side button:hover { background: var(--bg-hover); }
+    nav.side button.active { background: var(--accent-dim); color: var(--text); font-weight: 600; }
+    :root[data-theme="dark"] nav.side button.active { color: #ecfeff; }
+    nav.side .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+    main { overflow: auto; min-width: 0; padding: 16px; }
+    .view { display: none; }
+    .view.on { display: block; }
+    h1 { font-size: 16px; margin: 0 0 12px; font-weight: 700; }
+    .sub { color: var(--muted); margin: -4px 0 12px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin-bottom: 16px; }
     .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem 1rem;
-      text-align: center;
-      transition: transform .2s ease, box-shadow .2s ease;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; cursor: default;
     }
-    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-    .card .num { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .card .lbl { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-top: .25rem; }
-    .card.sev-critical .num { color: var(--critical); }
-    .card.sev-high .num { color: var(--high); }
-    .card.sev-medium .num { color: var(--medium); }
-    section { margin-bottom: 2.5rem; }
-    h2 {
-      font-size: 1.25rem;
-      border-bottom: 2px solid var(--accent-dim);
-      padding-bottom: .5rem;
-      margin: 0 0 1rem;
+    .card.click { cursor: pointer; }
+    .card .num { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .card .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
+    .sev-critical .num { color: var(--critical); }
+    .sev-high .num { color: var(--high); }
+    .sev-medium .num { color: var(--medium); }
+    .sev-low .num { color: var(--low); }
+    .sev-info .num { color: var(--info); }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .panel {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      min-width: 0;
     }
-    .badge {
-      display: inline-block;
-      font-size: .7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      padding: .2rem .55rem;
-      border-radius: 4px;
-      margin-right: .5rem;
+    .panel h2 { font-size: 12px; margin: 0 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .bars { display: flex; flex-direction: column; gap: 6px; }
+    .bar-row { display: grid; grid-template-columns: minmax(72px, 42%) minmax(0, 1fr) 28px; gap: 8px; align-items: center; }
+    .bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11px; }
+    .bar-track { height: 8px; background: var(--bg-hover); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+    .bar-n { font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; }
+    .split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 8px; }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    th, td {
+      text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: anywhere;
+      vertical-align: middle;
     }
-    .badge-critical { background: color-mix(in srgb, var(--critical) 22%, transparent); color: var(--critical); }
-    .badge-high { background: color-mix(in srgb, var(--high) 22%, transparent); color: var(--high); }
-    .badge-medium { background: color-mix(in srgb, var(--medium) 22%, transparent); color: var(--medium); }
-    .badge-low { background: color-mix(in srgb, var(--low) 22%, transparent); color: var(--low); }
-    .badge-info { background: color-mix(in srgb, var(--info) 22%, transparent); color: var(--info); }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: .875rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
+    td.wrap, th.wrap { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+    th { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .table-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); }
+    .table-wrap table { min-width: 0; }
+    .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; }
+    .numc { font-variant-numeric: tabular-nums; text-align: right; }
+    .pill {
+      display: inline-block; min-width: 64px; text-align: center;
+      border-radius: 999px; padding: 1px 8px; font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .04em; color: var(--on-pill);
     }
-    th, td { padding: .65rem .85rem; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: var(--bg-elevated); font-weight: 600; color: var(--text-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-    .filter {
-      width: 100%;
-      max-width: 420px;
-      padding: .6rem .9rem;
-      margin-bottom: 1rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--bg);
-      color: var(--text);
-      font-size: .95rem;
+    .pill.critical { background: var(--critical); }
+    .pill.high { background: var(--high); }
+    .pill.medium { background: var(--medium); }
+    .pill.low { background: var(--low); }
+    .pill.info { background: var(--info); }
+    :root[data-theme="dark"] .pill.medium { color: #1a1400; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .toolbar input[type="search"] {
+      flex: 1 1 180px; min-width: 140px; max-width: 320px;
+      background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 8px; font: inherit;
     }
-    details {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: .75rem;
-      overflow: hidden;
+    .chip {
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      border-radius: 999px; padding: 3px 10px; cursor: pointer; font: inherit; font-size: 12px;
     }
-    summary {
-      padding: .85rem 1rem;
-      cursor: pointer;
-      font-weight: 600;
-      list-style: none;
+    .chip.on { border-color: var(--accent); background: var(--accent-dim); }
+    .group { margin-bottom: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); overflow: hidden; }
+    .group > summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; font-weight: 600; background: var(--bg-elev); flex-wrap: wrap;
     }
-    summary::-webkit-details-marker { display: none; }
-    details[open] summary { border-bottom: 1px solid var(--border); background: var(--bg-elevated); }
-    details .inner { padding: .75rem 1rem 1rem; }
-    .tabs { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    .tab {
-      padding: .45rem .9rem;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: .85rem;
-      color: var(--text-muted);
-      transition: all .2s;
+    .group > summary::-webkit-details-marker { display: none; }
+    .group > summary .cnt { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+    .risk {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 22%) minmax(0, 1fr) 20px;
+      gap: 8px; align-items: center;
+      min-height: 40px; padding: 0 10px;
+      border-top: 1px solid var(--border); cursor: pointer;
     }
-    .tab.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-card)); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-    code, .mono { font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", monospace; font-size: .85em; }
-    footer {
-      margin-top: 3rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--border);
-      font-size: .8rem;
-      color: var(--text-muted);
-      text-align: center;
+    .risk:hover { background: var(--bg-hover); }
+    .risk .subj, .risk .ev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .risk .ev { color: var(--muted); }
+    .risk.open { background: var(--bg-hover); }
+    .risk-detail {
+      padding: 8px 12px 12px 90px; border-top: 1px dashed var(--border);
+      font-size: 12px; color: var(--text);
     }
-    .hidden { display: none !important; }
+    .risk-detail .mono { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .risk-detail .fix { margin-top: 6px; }
+    .list-row {
+      display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 64px;
+      gap: 8px; align-items: center; min-height: 36px; padding: 0 10px;
+      border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .list-row:hover, .list-row.sel { background: var(--bg-hover); }
+    .list-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .split-main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr); gap: 8px; align-items: start; }
+    .detail h3 { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
+    .kv { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 8px; font-size: 12px; }
+    .kv dt { color: var(--muted); }
+    .kv dd { margin: 0; overflow-wrap: anywhere; }
+    .pager { display: flex; gap: 8px; align-items: center; padding: 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .heat { border-collapse: separate; border-spacing: 2px; width: auto; table-layout: auto; }
+    .heat th, .heat td { border: 0; padding: 1px 2px; white-space: nowrap; overflow: visible; text-overflow: clip; height: 20px; }
+    .heat th { font-size: 10px; padding: 2px 4px; color: var(--muted); }
+    .heat .lab { max-width: 140px; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; font-size: 11px; }
+    .cell {
+      width: 14px; height: 14px; border-radius: 3px; background: var(--heat0);
+      display: inline-block; vertical-align: middle;
+    }
+    .cell.l1 { background: var(--heat1); }
+    .cell.l2 { background: var(--heat2); }
+    .cell.l3 { background: var(--heat3); }
+    .cell.l4 { background: var(--heat4); }
+    .heat-wrap { overflow: auto; max-height: 280px; }
+    .empty { color: var(--muted); padding: 16px; }
+    .tag { font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+      .top { flex-wrap: wrap; min-height: 48px; height: auto; padding: 8px 12px; }
+      .meta { flex: 1 1 auto; }
+      .meta span:not(:first-child) { display: none; }
+      .meta span { max-width: none; }
+      nav.side { display: flex; gap: 4px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 6px 8px; }
+      nav.side button { width: auto; white-space: nowrap; }
+      .grid3, .split, .split-main { grid-template-columns: 1fr; }
+      .risk { grid-template-columns: 72px minmax(0, 28%) minmax(0, 1fr) 16px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="toolbar">
-      <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle theme">Toggle light/dark</button>
+  <header class="top">
+    <div class="brand">TELEHOUND</div>
+    <div class="meta" id="meta"></div>
+    <div class="top-actions">
+      <button class="btn" id="theme-toggle" type="button">Theme</button>
     </div>
-    <header class="hero">
-      <h1>TELEHOUND</h1>
-      <p class="pitch">Who can access what in your Teleport cluster — access audit snapshot report.</p>
-      <div class="meta">
-        <span>Cluster: <strong>demo.telehound.local</strong></span>
-        <span>Proxy: <code>teleport.demo.telehound.local:443</code></span>
-        <span>Teleport 17.5.4</span>
-        <span>Captured: 2025-12-28T15:30:00Z</span>
-        <span>Generated: 2026-12-29T23:10:32Z</span>
-      </div>
-    </header>
-
-    <div class="cards">
-      <div class="card"><div class="num">30</div><div class="lbl">Users</div></div>
-      <div class="card"><div class="num">15</div><div class="lbl">Roles</div></div>
-      <div class="card"><div class="num">23</div><div class="lbl">Resources</div></div>
-      <div class="card"><div class="num">129</div><div class="lbl">Access edges</div></div>
-      <div class="card sev-critical"><div class="num">9</div><div class="lbl">Critical</div></div>
-      <div class="card sev-high"><div class="num">7</div><div class="lbl">High</div></div>
-      <div class="card sev-medium"><div class="num">6</div><div class="lbl">Medium</div></div>
-    </div>
-
-    <section id="risks">
-      <h2>Security risks</h2>
-      
-      <table>
-        <thead><tr><th>Severity</th><th>Rule</th><th>Title</th><th>Subject</th><th>Evidence</th><th>Details</th></tr></thead>
-        <tbody>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">dangerous-login</td>
-            <td>Dangerous login granted</td>
-            <td>bob</td>
-            <td class="mono">login=root; via=role &#34;sre&#34;: all selector keys matched</td>
-            <td>User may access a resource using a login considered high risk.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">dangerous-login</td>
-            <td>Dangerous login granted</td>
-            <td>heidi</td>
-            <td class="mono">login=Administrator; via=role &#34;windows-admin&#34;: all selector keys matched</td>
-            <td>User may access a resource using a login considered high risk.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">dangerous-login</td>
-            <td>Dangerous login granted</td>
-            <td>ivan</td>
-            <td class="mono">login=*; via=role &#34;wildcard-admin&#34;: wildcard selector *:* matches all labels</td>
-            <td>User may access a resource using a login considered high risk.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">dangerous-login</td>
-            <td>Dangerous login granted</td>
-            <td>kevin</td>
-            <td class="mono">login=root; via=role &#34;sre&#34;: all selector keys matched</td>
-            <td>User may access a resource using a login considered high risk.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">dangerous-login</td>
-            <td>Dangerous login granted</td>
-            <td>oscar</td>
-            <td class="mono">login=root; via=role &#34;admin&#34;: wildcard selector *:* matches all labels</td>
-            <td>User may access a resource using a login considered high risk.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">dangerous-login</td>
-            <td>Dangerous login granted</td>
-            <td>sam</td>
-            <td class="mono">login=root; via=role &#34;sre&#34;: all selector keys matched</td>
-            <td>User may access a resource using a login considered high risk.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">impersonate</td>
-            <td>Impersonation allowed</td>
-            <td>admin</td>
-            <td class="mono">roles=*; users=*</td>
-            <td>Role may impersonate other users or roles.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">priv-escalation</td>
-            <td>Privilege escalation rule</td>
-            <td>admin</td>
-            <td class="mono">resources=role,user,token; verbs=create,update,delete,read,list</td>
-            <td>Role allow rule can modify Teleport resources that grant or change access.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-critical">critical</span></td>
-            <td class="mono">system-masters</td>
-            <td>Dangerous Kubernetes group in role</td>
-            <td>sre</td>
-            <td class="mono">kubernetes_group=system:masters</td>
-            <td>Role grants membership in a Kubernetes group considered cluster-admin equivalent.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-high">high</span></td>
-            <td class="mono">self-approval</td>
-            <td>Self-approval of access requests</td>
-            <td>access-requester</td>
-            <td class="mono">roles=sre,developer</td>
-            <td>Role can both request and approve the same target roles.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-high">high</span></td>
-            <td class="mono">wildcard-db-users</td>
-            <td>Wildcard database user</td>
-            <td>db-admin</td>
-            <td class="mono">db_users=*</td>
-            <td>Role allows any database user name.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-high">high</span></td>
-            <td class="mono">wildcard-labels</td>
-            <td>Wildcard label selector</td>
-            <td>admin</td>
-            <td class="mono">selector=*:*</td>
-            <td>Role allow block matches all resources of a kind via *:* label selector.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-high">high</span></td>
-            <td class="mono">wildcard-labels</td>
-            <td>Wildcard label selector</td>
-            <td>sre</td>
-            <td class="mono">selector=*:*</td>
-            <td>Role allow block matches all resources of a kind via *:* label selector.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-high">high</span></td>
-            <td class="mono">wildcard-labels</td>
-            <td>Wildcard label selector</td>
-            <td>wildcard-admin</td>
-            <td class="mono">selector=*:*</td>
-            <td>Role allow block matches all resources of a kind via *:* label selector.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-high">high</span></td>
-            <td class="mono">wildcard-labels</td>
-            <td>Wildcard label selector</td>
-            <td>wildcard-admin</td>
-            <td class="mono">selector=*:*</td>
-            <td>Role allow block matches all resources of a kind via *:* label selector.</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-high">high</span></td>
-            <td class="mono">wildcard-login</td>
-            <td>Wildcard login</td>
-            <td>wildcard-admin</td>
-            <td class="mono"></td>
-            <td>Role allows any SSH or Windows desktop login.</td>
-          </tr>
-        
-        </tbody>
-      </table>
-      
-    </section>
-
-    <section id="orphans">
-      <h2>Orphans &amp; hygiene</h2>
-      
-      <table>
-        <thead><tr><th>Severity</th><th>Rule</th><th>Title</th><th>Subject</th></tr></thead>
-        <tbody>
-        
-          <tr>
-            <td><span class="badge badge-medium">medium</span></td>
-            <td class="mono">roleless-user</td>
-            <td>User without roles</td>
-            <td>orphan-user</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-medium">medium</span></td>
-            <td class="mono">stale-bot</td>
-            <td>Expired bot</td>
-            <td>expired-bot</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-medium">medium</span></td>
-            <td class="mono">unused-role</td>
-            <td>Unused role</td>
-            <td>access-requester</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-medium">medium</span></td>
-            <td class="mono">unused-role</td>
-            <td>Unused role</td>
-            <td>auditor</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-medium">medium</span></td>
-            <td class="mono">unused-role</td>
-            <td>Unused role</td>
-            <td>telehound-reader</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-medium">medium</span></td>
-            <td class="mono">unused-role</td>
-            <td>Unused role</td>
-            <td>unused-role</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-low">low</span></td>
-            <td class="mono">expired-token</td>
-            <td>Expired provisioning token</td>
-            <td></td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-low">low</span></td>
-            <td class="mono">orphan-role</td>
-            <td>Orphan role</td>
-            <td>lonely-role</td>
-          </tr>
-        
-          <tr>
-            <td><span class="badge badge-low">low</span></td>
-            <td class="mono">stale-bot</td>
-            <td>Inactive bot</td>
-            <td>inactive-bot</td>
-          </tr>
-        
-        </tbody>
-      </table>
-      
-    </section>
-
-    <section id="matrix">
-      <h2>Access matrix</h2>
-      <input type="search" class="filter" id="matrixFilter" placeholder="Filter by user, role, resource…" autocomplete="off">
-      <table id="matrixTable">
-        <thead><tr><th>User</th><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead>
-        <tbody>
-        
-          <tr class="matrix-row">
-            <td>admin-bot</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>admin-bot</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ci-bot-user</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ci-bot-user</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>deploy-bot</td>
-            <td>kube-viewer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>deploy-bot</td>
-            <td>kube-viewer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>alice</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: alice, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>alice</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: alice, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>alice</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: alice, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>alice</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>alice</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>bastion-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-app-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-app-02</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-db-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-api-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-worker-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>prod-gke</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>prod-eks</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>prod-postgres</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>prod-mysql</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>bob</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>staging-postgres</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>carol</td>
-            <td>contractor</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: carol</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>carol</td>
-            <td>contractor</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: carol</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>dave</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: dave, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>dave</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: dave, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>dave</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>dave</td>
-            <td>kube-viewer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view; k8s_users: dave@acme-corp.example</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>dave</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>dave</td>
-            <td>kube-viewer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view; k8s_users: dave@acme-corp.example</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>eve</td>
-            <td>app-viewer</td>
-            <td>app</td>
-            <td>grafana</td>
-            <td class="mono">allowed</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>eve</td>
-            <td>app-viewer</td>
-            <td>app</td>
-            <td>jenkins</td>
-            <td class="mono">allowed</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>eve</td>
-            <td>app-viewer</td>
-            <td>app</td>
-            <td>argocd</td>
-            <td class="mono">allowed</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>frank</td>
-            <td>db-admin</td>
-            <td>db</td>
-            <td>prod-postgres</td>
-            <td class="mono">db_users: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>frank</td>
-            <td>db-admin</td>
-            <td>db</td>
-            <td>prod-mysql</td>
-            <td class="mono">db_users: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>frank</td>
-            <td>db-admin</td>
-            <td>db</td>
-            <td>staging-postgres</td>
-            <td class="mono">db_users: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>heidi</td>
-            <td>windows-admin</td>
-            <td>windows_desktop</td>
-            <td>win-prod-dc-01</td>
-            <td class="mono">logins: Administrator, heidi</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>heidi</td>
-            <td>windows-admin</td>
-            <td>windows_desktop</td>
-            <td>win-prod-rds-01</td>
-            <td class="mono">logins: Administrator, heidi</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>bastion-01</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>prod-app-01</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>prod-app-02</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>prod-db-01</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>staging-api-01</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>dev-sandbox-02</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>ivan</td>
-            <td>wildcard-admin</td>
-            <td>node</td>
-            <td>staging-worker-01</td>
-            <td class="mono">logins: *</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>judy</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: judy, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>judy</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: judy, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>judy</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>judy</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>bastion-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-app-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-app-02</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-db-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-api-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-worker-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>prod-gke</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>prod-eks</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>prod-postgres</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>prod-mysql</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>kevin</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>staging-postgres</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>lisa</td>
-            <td>contractor</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: lisa</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>lisa</td>
-            <td>contractor</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: lisa</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>mike</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: mike, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>mike</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: mike, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>mike</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>mike</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>mike</td>
-            <td>app-viewer</td>
-            <td>app</td>
-            <td>grafana</td>
-            <td class="mono">allowed</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>mike</td>
-            <td>app-viewer</td>
-            <td>app</td>
-            <td>jenkins</td>
-            <td class="mono">allowed</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>mike</td>
-            <td>app-viewer</td>
-            <td>app</td>
-            <td>argocd</td>
-            <td class="mono">allowed</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>bastion-01</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>prod-app-01</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>prod-app-02</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>prod-db-01</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>staging-api-01</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>dev-sandbox-02</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>oscar</td>
-            <td>admin</td>
-            <td>node</td>
-            <td>staging-worker-01</td>
-            <td class="mono">logins: oscar, root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>pat</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: pat, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>pat</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: pat, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>pat</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>pat</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>quinn</td>
-            <td>kube-viewer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view; k8s_users: quinn@acme-corp.example</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>quinn</td>
-            <td>kube-viewer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view; k8s_users: quinn@acme-corp.example</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>rachel</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: rachel, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>rachel</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: rachel, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>rachel</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>rachel</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>bastion-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-app-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-app-02</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>prod-db-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-api-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>node</td>
-            <td>staging-worker-01</td>
-            <td class="mono">logins: root, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>prod-gke</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>prod-eks</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:masters</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>prod-postgres</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>prod-mysql</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>sam</td>
-            <td>sre</td>
-            <td>db</td>
-            <td>staging-postgres</td>
-            <td class="mono">db_users: admin, postgres</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>tina</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: tina, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>tina</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: tina, ubuntu</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>tina</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>tina</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>victor</td>
-            <td>contractor</td>
-            <td>node</td>
-            <td>staging-web-01</td>
-            <td class="mono">logins: victor</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>victor</td>
-            <td>contractor</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: victor</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>wendy</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: ubuntu, wendy</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>wendy</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: ubuntu, wendy</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>wendy</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>wendy</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>yuri</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>staging-web-02</td>
-            <td class="mono">logins: ubuntu, yuri</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>yuri</td>
-            <td>developer</td>
-            <td>node</td>
-            <td>dev-sandbox-01</td>
-            <td class="mono">logins: ubuntu, yuri</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>yuri</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>staging-gke</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-          <tr class="matrix-row">
-            <td>yuri</td>
-            <td>developer</td>
-            <td>kube_cluster</td>
-            <td>dev-local</td>
-            <td class="mono">k8s_groups: system:view</td>
-          </tr>
-        
-        </tbody>
-      </table>
-    </section>
-
-    <section id="drilldown">
-      <h2>Drill-down</h2>
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab active" data-tab="by-user">By user</button>
-        <button type="button" class="tab" data-tab="by-resource">By resource</button>
-      </div>
-      <div id="by-user" class="tab-panel active">
-        
-        <details>
-          <summary>admin-bot <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>ci-bot-user <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>deploy-bot <span style="color:var(--text-muted);font-weight:400">— roles: kube-viewer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>kube-viewer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>kube-viewer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>scanner-bot <span style="color:var(--text-muted);font-weight:400">— roles: telehound-reader</span></summary>
-          <div class="inner">
-            <p>No resource grants.</p>
-          </div>
-        </details>
-        
-        <details>
-          <summary>alice <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-01</td><td class="mono">logins: alice, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: alice, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: alice, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>bob <span style="color:var(--text-muted);font-weight:400">— roles: sre, access-requester</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>sre</td><td>node</td><td>bastion-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-app-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-app-02</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-db-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-web-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-web-02</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-api-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-worker-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>prod-gke</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>prod-eks</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>prod-postgres</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>prod-mysql</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>staging-postgres</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>carol <span style="color:var(--text-muted);font-weight:400">— roles: contractor</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>contractor</td><td>node</td><td>staging-web-01</td><td class="mono">logins: carol</td></tr>
-            
-              <tr><td>contractor</td><td>node</td><td>staging-web-02</td><td class="mono">logins: carol</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>dave <span style="color:var(--text-muted);font-weight:400">— roles: developer, kube-viewer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: dave, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: dave, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>kube-viewer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view; k8s_users: dave@acme-corp.example</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>kube-viewer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view; k8s_users: dave@acme-corp.example</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>eve <span style="color:var(--text-muted);font-weight:400">— roles: app-viewer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>app-viewer</td><td>app</td><td>grafana</td><td class="mono">allowed</td></tr>
-            
-              <tr><td>app-viewer</td><td>app</td><td>jenkins</td><td class="mono">allowed</td></tr>
-            
-              <tr><td>app-viewer</td><td>app</td><td>argocd</td><td class="mono">allowed</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>frank <span style="color:var(--text-muted);font-weight:400">— roles: db-admin</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>db-admin</td><td>db</td><td>prod-postgres</td><td class="mono">db_users: *</td></tr>
-            
-              <tr><td>db-admin</td><td>db</td><td>prod-mysql</td><td class="mono">db_users: *</td></tr>
-            
-              <tr><td>db-admin</td><td>db</td><td>staging-postgres</td><td class="mono">db_users: *</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>grace <span style="color:var(--text-muted);font-weight:400">— roles: auditor</span></summary>
-          <div class="inner">
-            <p>No resource grants.</p>
-          </div>
-        </details>
-        
-        <details>
-          <summary>heidi <span style="color:var(--text-muted);font-weight:400">— roles: windows-admin</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>windows-admin</td><td>windows_desktop</td><td>win-prod-dc-01</td><td class="mono">logins: Administrator, heidi</td></tr>
-            
-              <tr><td>windows-admin</td><td>windows_desktop</td><td>win-prod-rds-01</td><td class="mono">logins: Administrator, heidi</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>ivan <span style="color:var(--text-muted);font-weight:400">— roles: wildcard-admin</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>bastion-01</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>prod-app-01</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>prod-app-02</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>prod-db-01</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>staging-web-01</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>staging-web-02</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>staging-api-01</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>dev-sandbox-02</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>wildcard-admin</td><td>node</td><td>staging-worker-01</td><td class="mono">logins: *</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>judy <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: judy, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: judy, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>kevin <span style="color:var(--text-muted);font-weight:400">— roles: sre</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>sre</td><td>node</td><td>bastion-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-app-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-app-02</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-db-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-web-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-web-02</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-api-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-worker-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>prod-gke</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>prod-eks</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>prod-postgres</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>prod-mysql</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>staging-postgres</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>lisa <span style="color:var(--text-muted);font-weight:400">— roles: contractor</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>contractor</td><td>node</td><td>staging-web-01</td><td class="mono">logins: lisa</td></tr>
-            
-              <tr><td>contractor</td><td>node</td><td>staging-web-02</td><td class="mono">logins: lisa</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>mike <span style="color:var(--text-muted);font-weight:400">— roles: app-viewer, developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: mike, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: mike, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>app-viewer</td><td>app</td><td>grafana</td><td class="mono">allowed</td></tr>
-            
-              <tr><td>app-viewer</td><td>app</td><td>jenkins</td><td class="mono">allowed</td></tr>
-            
-              <tr><td>app-viewer</td><td>app</td><td>argocd</td><td class="mono">allowed</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>nina <span style="color:var(--text-muted);font-weight:400">— roles: telehound-reader</span></summary>
-          <div class="inner">
-            <p>No resource grants.</p>
-          </div>
-        </details>
-        
-        <details>
-          <summary>oscar <span style="color:var(--text-muted);font-weight:400">— roles: admin</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>admin</td><td>node</td><td>bastion-01</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>prod-app-01</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>prod-app-02</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>prod-db-01</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>staging-web-01</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>staging-web-02</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>staging-api-01</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>dev-sandbox-02</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>admin</td><td>node</td><td>staging-worker-01</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>pat <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: pat, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: pat, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>quinn <span style="color:var(--text-muted);font-weight:400">— roles: kube-viewer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>kube-viewer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view; k8s_users: quinn@acme-corp.example</td></tr>
-            
-              <tr><td>kube-viewer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view; k8s_users: quinn@acme-corp.example</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>rachel <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: rachel, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: rachel, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>sam <span style="color:var(--text-muted);font-weight:400">— roles: sre</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>sre</td><td>node</td><td>bastion-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-app-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-app-02</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>prod-db-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-web-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-web-02</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-api-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>node</td><td>staging-worker-01</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>prod-gke</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>prod-eks</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>prod-postgres</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>prod-mysql</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sre</td><td>db</td><td>staging-postgres</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>tina <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: tina, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: tina, ubuntu</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>ursula <span style="color:var(--text-muted);font-weight:400">— roles: unused-role</span></summary>
-          <div class="inner">
-            <p>No resource grants.</p>
-          </div>
-        </details>
-        
-        <details>
-          <summary>victor <span style="color:var(--text-muted);font-weight:400">— roles: contractor</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>contractor</td><td>node</td><td>staging-web-01</td><td class="mono">logins: victor</td></tr>
-            
-              <tr><td>contractor</td><td>node</td><td>staging-web-02</td><td class="mono">logins: victor</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>wendy <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: ubuntu, wendy</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: ubuntu, wendy</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary>orphan-user <span style="color:var(--text-muted);font-weight:400">— roles: </span></summary>
-          <div class="inner">
-            <p>No resource grants.</p>
-          </div>
-        </details>
-        
-        <details>
-          <summary>xena <span style="color:var(--text-muted);font-weight:400">— roles: access-requester</span></summary>
-          <div class="inner">
-            <p>No resource grants.</p>
-          </div>
-        </details>
-        
-        <details>
-          <summary>yuri <span style="color:var(--text-muted);font-weight:400">— roles: developer</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>Role</th><th>Kind</th><th>Resource</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>developer</td><td>node</td><td>staging-web-02</td><td class="mono">logins: ubuntu, yuri</td></tr>
-            
-              <tr><td>developer</td><td>node</td><td>dev-sandbox-01</td><td class="mono">logins: ubuntu, yuri</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>staging-gke</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>developer</td><td>kube_cluster</td><td>dev-local</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-      </div>
-      <div id="by-resource" class="tab-panel">
-        
-        <details>
-          <summary><span class="mono">node/bastion-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/prod-app-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/prod-app-02</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/prod-db-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/staging-web-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>alice</td><td>developer</td><td class="mono">logins: alice, ubuntu</td></tr>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>carol</td><td>contractor</td><td class="mono">logins: carol</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>lisa</td><td>contractor</td><td class="mono">logins: lisa</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>victor</td><td>contractor</td><td class="mono">logins: victor</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/staging-web-02</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>alice</td><td>developer</td><td class="mono">logins: alice, ubuntu</td></tr>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>carol</td><td>contractor</td><td class="mono">logins: carol</td></tr>
-            
-              <tr><td>dave</td><td>developer</td><td class="mono">logins: dave, ubuntu</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>judy</td><td>developer</td><td class="mono">logins: judy, ubuntu</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>lisa</td><td>contractor</td><td class="mono">logins: lisa</td></tr>
-            
-              <tr><td>mike</td><td>developer</td><td class="mono">logins: mike, ubuntu</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>pat</td><td>developer</td><td class="mono">logins: pat, ubuntu</td></tr>
-            
-              <tr><td>rachel</td><td>developer</td><td class="mono">logins: rachel, ubuntu</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>tina</td><td>developer</td><td class="mono">logins: tina, ubuntu</td></tr>
-            
-              <tr><td>victor</td><td>contractor</td><td class="mono">logins: victor</td></tr>
-            
-              <tr><td>wendy</td><td>developer</td><td class="mono">logins: ubuntu, wendy</td></tr>
-            
-              <tr><td>yuri</td><td>developer</td><td class="mono">logins: ubuntu, yuri</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/staging-api-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/dev-sandbox-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>alice</td><td>developer</td><td class="mono">logins: alice, ubuntu</td></tr>
-            
-              <tr><td>dave</td><td>developer</td><td class="mono">logins: dave, ubuntu</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>judy</td><td>developer</td><td class="mono">logins: judy, ubuntu</td></tr>
-            
-              <tr><td>mike</td><td>developer</td><td class="mono">logins: mike, ubuntu</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>pat</td><td>developer</td><td class="mono">logins: pat, ubuntu</td></tr>
-            
-              <tr><td>rachel</td><td>developer</td><td class="mono">logins: rachel, ubuntu</td></tr>
-            
-              <tr><td>tina</td><td>developer</td><td class="mono">logins: tina, ubuntu</td></tr>
-            
-              <tr><td>wendy</td><td>developer</td><td class="mono">logins: ubuntu, wendy</td></tr>
-            
-              <tr><td>yuri</td><td>developer</td><td class="mono">logins: ubuntu, yuri</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/dev-sandbox-02</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">node/staging-worker-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>ivan</td><td>wildcard-admin</td><td class="mono">logins: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-              <tr><td>oscar</td><td>admin</td><td class="mono">logins: oscar, root, ubuntu</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">logins: root, ubuntu</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">kube_cluster/prod-gke</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">kube_cluster/prod-eks</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">kube_cluster/staging-gke</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>admin-bot</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>ci-bot-user</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>deploy-bot</td><td>kube-viewer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>alice</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>dave</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>dave</td><td>kube-viewer</td><td class="mono">k8s_groups: system:view; k8s_users: dave@acme-corp.example</td></tr>
-            
-              <tr><td>judy</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>mike</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>pat</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>quinn</td><td>kube-viewer</td><td class="mono">k8s_groups: system:view; k8s_users: quinn@acme-corp.example</td></tr>
-            
-              <tr><td>rachel</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>tina</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>wendy</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>yuri</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">kube_cluster/dev-local</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>admin-bot</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>ci-bot-user</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>deploy-bot</td><td>kube-viewer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>alice</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>dave</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>dave</td><td>kube-viewer</td><td class="mono">k8s_groups: system:view; k8s_users: dave@acme-corp.example</td></tr>
-            
-              <tr><td>judy</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>mike</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>pat</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>quinn</td><td>kube-viewer</td><td class="mono">k8s_groups: system:view; k8s_users: quinn@acme-corp.example</td></tr>
-            
-              <tr><td>rachel</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">k8s_groups: system:masters</td></tr>
-            
-              <tr><td>tina</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>wendy</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-              <tr><td>yuri</td><td>developer</td><td class="mono">k8s_groups: system:view</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">db/prod-postgres</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>frank</td><td>db-admin</td><td class="mono">db_users: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">db/prod-mysql</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>frank</td><td>db-admin</td><td class="mono">db_users: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">db/staging-postgres</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>bob</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>frank</td><td>db-admin</td><td class="mono">db_users: *</td></tr>
-            
-              <tr><td>kevin</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-              <tr><td>sam</td><td>sre</td><td class="mono">db_users: admin, postgres</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">db/dev-sqlite</span></summary>
-          <div class="inner">
-            <p>No grants in snapshot.</p>
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">app/grafana</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>eve</td><td>app-viewer</td><td class="mono">allowed</td></tr>
-            
-              <tr><td>mike</td><td>app-viewer</td><td class="mono">allowed</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">app/jenkins</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>eve</td><td>app-viewer</td><td class="mono">allowed</td></tr>
-            
-              <tr><td>mike</td><td>app-viewer</td><td class="mono">allowed</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">app/argocd</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>eve</td><td>app-viewer</td><td class="mono">allowed</td></tr>
-            
-              <tr><td>mike</td><td>app-viewer</td><td class="mono">allowed</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">windows_desktop/win-prod-dc-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>heidi</td><td>windows-admin</td><td class="mono">logins: Administrator, heidi</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-        <details>
-          <summary><span class="mono">windows_desktop/win-prod-rds-01</span></summary>
-          <div class="inner">
-            
-            <table><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>
-            
-              <tr><td>heidi</td><td>windows-admin</td><td class="mono">logins: Administrator, heidi</td></tr>
-            
-            </tbody></table>
-            
-          </div>
-        </details>
-        
-      </div>
-    </section>
-
-    <footer>
-      Telehound is not affiliated with Gravitational, Teleport, or any of their trademarks.
-      This report is generated from an offline snapshot and may not reflect live cluster state.
-    </footer>
-  </div>
+  </header>
+  <nav class="side" id="nav" aria-label="Report sections">
+    <button type="button" data-view="overview" class="active">Overview</button>
+    <button type="button" data-view="risks">Risks <span class="n" id="nav-risks"></span></button>
+    <button type="button" data-view="broadest">Broadest roles</button>
+    <button type="button" data-view="users">Users <span class="n" id="nav-users"></span></button>
+    <button type="button" data-view="resources">Resources <span class="n" id="nav-resources"></span></button>
+    <button type="button" data-view="roles">Roles <span class="n" id="nav-roles"></span></button>
+    <button type="button" data-view="orphans">Orphans <span class="n" id="nav-orphans"></span></button>
+  </nav>
+  <main id="main">
+    <section class="view on" id="view-overview"></section>
+    <section class="view" id="view-risks"></section>
+    <section class="view" id="view-broadest"></section>
+    <section class="view" id="view-users"></section>
+    <section class="view" id="view-resources"></section>
+    <section class="view" id="view-roles"></section>
+    <section class="view" id="view-orphans"></section>
+  </main>
+  <script type="application/json" id="payload">{"generatedAt":"2026-12-30T00:23:23Z","cluster":"demo.telehound.local","proxy":"teleport.demo.telehound.local:443","teleport":"17.5.4","capturedAt":"2025-12-28T15:30:00Z","tool":"telehound-dev","users":30,"roles":15,"resources":23,"edges":129,"severity":{"critical":9,"high":10,"low":3,"medium":7},"riskSeverity":{"critical":9,"high":10,"medium":1},"risks":[{"id":"dangerous-login","severity":"critical","title":"Dangerous login granted","subject":"bob","user":"bob","role":"sre","evidence":"login root via role sre on 8 nodes (bastion-01.demo.telehound.local, prod-app-01.demo.telehound.local, prod-app-02.demo.telehound.local +5)","fix":"remove dangerous logins or restrict node/desktop labels","count":8,"detail":"User may access resources using a login considered high risk."},{"id":"dangerous-login","severity":"critical","title":"Dangerous login granted","subject":"heidi","user":"heidi","role":"windows-admin","evidence":"login Administrator via role windows-admin on 2 desktops (win-prod-dc-01.acme-corp.example, win-prod-rds-01.acme-corp.example)","fix":"remove dangerous logins or restrict node/desktop labels","count":2,"detail":"User may access resources using a login considered high risk."},{"id":"dangerous-login","severity":"critical","title":"Dangerous login granted","subject":"ivan","user":"ivan","role":"wildcard-admin","evidence":"login * via role wildcard-admin on 10 nodes (bastion-01.demo.telehound.local, dev-sandbox-01.demo.telehound.local, dev-sandbox-02.demo.telehound.local +7)","fix":"remove dangerous logins or restrict node/desktop labels","count":10,"detail":"User may access resources using a login considered high risk."},{"id":"dangerous-login","severity":"critical","title":"Dangerous login granted","subject":"kevin","user":"kevin","role":"sre","evidence":"login root via role sre on 8 nodes (bastion-01.demo.telehound.local, prod-app-01.demo.telehound.local, prod-app-02.demo.telehound.local +5)","fix":"remove dangerous logins or restrict node/desktop labels","count":8,"detail":"User may access resources using a login considered high risk."},{"id":"dangerous-login","severity":"critical","title":"Dangerous login granted","subject":"oscar","user":"oscar","role":"admin","evidence":"login root via role admin on 10 nodes (bastion-01.demo.telehound.local, dev-sandbox-01.demo.telehound.local, dev-sandbox-02.demo.telehound.local +7)","fix":"remove dangerous logins or restrict node/desktop labels","count":10,"detail":"User may access resources using a login considered high risk."},{"id":"dangerous-login","severity":"critical","title":"Dangerous login granted","subject":"sam","user":"sam","role":"sre","evidence":"login root via role sre on 8 nodes (bastion-01.demo.telehound.local, prod-app-01.demo.telehound.local, prod-app-02.demo.telehound.local +5)","fix":"remove dangerous logins or restrict node/desktop labels","count":8,"detail":"User may access resources using a login considered high risk."},{"id":"impersonate","severity":"critical","title":"Impersonation allowed","subject":"admin","role":"admin","evidence":"impersonate users *; roles *","fix":"narrow impersonate users/roles; avoid wildcards","count":1,"detail":"Role may impersonate other users or roles."},{"id":"priv-escalation","severity":"critical","title":"Privilege escalation rule","subject":"admin","role":"admin","evidence":"can create/delete/update: role, token, user","fix":"remove create/update/delete/upsert on access-granting resources","count":1,"detail":"Role allow rule can modify Teleport resources that grant or change access."},{"id":"system-masters","severity":"critical","title":"Dangerous Kubernetes group in role","subject":"sre","role":"sre","evidence":"kubernetes_groups includes system:masters","fix":"remove system:masters from kubernetes_groups","count":1,"detail":"Role grants membership in a Kubernetes group considered cluster-admin equivalent."},{"id":"broad-privileged-grant","severity":"high","title":"Broad privileged access","subject":"admin","role":"admin","evidence":"admin gives root on 10/10 nodes to 1 user","fix":"narrow selectors or remove privileged logins/groups from the broad role","count":1,"detail":"Role grants a privileged login or Kubernetes group across every resource of a kind."},{"id":"broad-privileged-grant","severity":"high","title":"Broad privileged access","subject":"sre","role":"sre","evidence":"sre gives system:masters on 4/4 kube clusters to 3 users","fix":"narrow selectors or remove privileged logins/groups from the broad role","count":3,"detail":"Role grants a privileged login or Kubernetes group across every resource of a kind."},{"id":"broad-privileged-grant","severity":"high","title":"Broad privileged access","subject":"wildcard-admin","role":"wildcard-admin","evidence":"wildcard-admin gives * on 10/10 nodes to 1 user","fix":"narrow selectors or remove privileged logins/groups from the broad role","count":1,"detail":"Role grants a privileged login or Kubernetes group across every resource of a kind."},{"id":"broad-privileged-grant","severity":"high","title":"Broad privileged access","subject":"windows-admin","role":"windows-admin","evidence":"windows-admin gives Administrator on 2/2 desktops to 1 user","fix":"narrow selectors or remove privileged logins/groups from the broad role","count":1,"detail":"Role grants a privileged login or Kubernetes group across every resource of a kind."},{"id":"self-approval","severity":"high","title":"Self-approval of access requests","subject":"access-requester","role":"access-requester","evidence":"can request and review: developer, sre","fix":"split request and review roles so the same role cannot self-approve","count":2,"detail":"Role can both request and approve the same target roles."},{"id":"wildcard-db-users","severity":"high","title":"Wildcard database user","subject":"db-admin","role":"db-admin","evidence":"db_users includes *","fix":"replace db_users: ['*'] with explicit database users","count":1,"detail":"Role allows any database user name."},{"id":"wildcard-labels","severity":"high","title":"Wildcard label selector","subject":"admin","role":"admin","evidence":"*:* on node with interactive grants (logins/k8s/db)","fix":"replace *:* with specific labels (keep only for inventory list/read)","count":1,"detail":"Role allow block matches all resources of a kind via *:* label selector."},{"id":"wildcard-labels","severity":"high","title":"Wildcard label selector","subject":"sre","role":"sre","evidence":"*:* on kube_cluster with interactive grants (logins/k8s/db)","fix":"replace *:* with specific labels (keep only for inventory list/read)","count":1,"detail":"Role allow block matches all resources of a kind via *:* label selector."},{"id":"wildcard-labels","severity":"high","title":"Wildcard label selector","subject":"wildcard-admin","role":"wildcard-admin","evidence":"*:* on node, kube_cluster with interactive grants (logins/k8s/db)","fix":"replace *:* with specific labels (keep only for inventory list/read)","count":2,"detail":"Role allow block matches all resources of a kind via *:* label selector."},{"id":"wildcard-login","severity":"high","title":"Wildcard login","subject":"wildcard-admin","role":"wildcard-admin","evidence":"logins includes *","fix":"replace logins: ['*'] with explicit SSH/Windows logins","count":1,"detail":"Role allows any SSH or Windows desktop login."},{"id":"shadowed-roles","severity":"medium","title":"Redundant overlapping role","subject":"kube-viewer","role":"kube-viewer","evidence":"role kube-viewer is redundant for 1 user because role developer already grants everything it does","fix":"remove the redundant role from users who already hold the covering role","count":1,"detail":"A narrower role grants access already fully covered by another role assigned to the same users."}],"orphans":[{"id":"roleless-user","severity":"medium","title":"User without roles","subject":"orphan-user","user":"orphan-user","detail":"Interactive user has no roles assigned."},{"id":"stale-bot","severity":"medium","title":"Expired bot","subject":"expired-bot","user":"expired-bot","evidence":"expires=2024-01-01T00:00:00Z","detail":"Bot certificate or identity is past its expiry time."},{"id":"unused-role","severity":"medium","title":"Unused role","subject":"access-requester","role":"access-requester","detail":"Role is assigned but its allow labels do not match any resource in the snapshot."},{"id":"unused-role","severity":"medium","title":"Unused role","subject":"auditor","role":"auditor","detail":"Role is assigned but its allow labels do not match any resource in the snapshot."},{"id":"unused-role","severity":"medium","title":"Unused role","subject":"telehound-reader","role":"telehound-reader","detail":"Role is assigned but its allow labels do not match any resource in the snapshot."},{"id":"unused-role","severity":"medium","title":"Unused role","subject":"unused-role","role":"unused-role","detail":"Role is assigned but its allow labels do not match any resource in the snapshot."},{"id":"expired-token","severity":"low","title":"Expired provisioning token","subject":"expired-join-token","evidence":"expiry=2024-06-01T00:00:00Z","detail":"Join or provisioning token is past expiry."},{"id":"orphan-role","severity":"low","title":"Orphan role","subject":"lonely-role","role":"lonely-role","detail":"Role is not assigned to any user, bot, or GitHub team mapping."},{"id":"stale-bot","severity":"low","title":"Inactive bot","subject":"inactive-bot","user":"inactive-bot","evidence":"status=inactive","detail":"Bot status indicates it is not active."}],"topFixes":[{"id":"dangerous-login","severity":"critical","title":"Dangerous login granted","subject":"bob","user":"bob","role":"sre","evidence":"login root via role sre on 8 nodes (bastion-01.demo.telehound.local, prod-app-01.demo.telehound.local, prod-app-02.demo.telehound.local +5)","fix":"remove dangerous logins or restrict node/desktop labels","count":8,"detail":"User may access resources using a login considered high risk."},{"id":"impersonate","severity":"critical","title":"Impersonation allowed","subject":"admin","role":"admin","evidence":"impersonate users *; roles *","fix":"narrow impersonate users/roles; avoid wildcards","count":1,"detail":"Role may impersonate other users or roles."},{"id":"priv-escalation","severity":"critical","title":"Privilege escalation rule","subject":"admin","role":"admin","evidence":"can create/delete/update: role, token, user","fix":"remove create/update/delete/upsert on access-granting resources","count":1,"detail":"Role allow rule can modify Teleport resources that grant or change access."},{"id":"system-masters","severity":"critical","title":"Dangerous Kubernetes group in role","subject":"sre","role":"sre","evidence":"kubernetes_groups includes system:masters","fix":"remove system:masters from kubernetes_groups","count":1,"detail":"Role grants membership in a Kubernetes group considered cluster-admin equivalent."},{"id":"broad-privileged-grant","severity":"high","title":"Broad privileged access","subject":"admin","role":"admin","evidence":"admin gives root on 10/10 nodes to 1 user","fix":"narrow selectors or remove privileged logins/groups from the broad role","count":1,"detail":"Role grants a privileged login or Kubernetes group across every resource of a kind."}],"broadest":[{"role":"sre","users":3,"resources":15,"nodes":8,"apps":0,"kube":4,"dbs":3,"desktops":0,"summary":"sre: system:masters on 4/4 kube clusters, 3 users","access":"system:masters on 4/4 kube clusters, 3 users"},{"role":"admin","users":1,"resources":10,"nodes":10,"apps":0,"kube":0,"dbs":0,"desktops":0,"summary":"admin: root on 10/10 nodes, 1 user","access":"root on 10/10 nodes, 1 user"},{"role":"wildcard-admin","users":1,"resources":10,"nodes":10,"apps":0,"kube":0,"dbs":0,"desktops":0,"summary":"wildcard-admin: * on 10/10 nodes, 1 user","access":"* on 10/10 nodes, 1 user"},{"role":"developer","users":11,"resources":5,"nodes":3,"apps":0,"kube":2,"dbs":0,"desktops":0,"summary":"developer: 5 resources, 11 users","access":"5 resources, 11 users"},{"role":"app-viewer","users":2,"resources":3,"nodes":0,"apps":3,"kube":0,"dbs":0,"desktops":0,"summary":"app-viewer: 3 resources, 2 users","access":"3 resources, 2 users"},{"role":"db-admin","users":1,"resources":3,"nodes":0,"apps":0,"kube":0,"dbs":3,"desktops":0,"summary":"db-admin: 3 resources, 1 users","access":"3 resources, 1 users"},{"role":"contractor","users":3,"resources":2,"nodes":2,"apps":0,"kube":0,"dbs":0,"desktops":0,"summary":"contractor: 2 resources, 3 users","access":"2 resources, 3 users"},{"role":"kube-viewer","users":3,"resources":2,"nodes":0,"apps":0,"kube":2,"dbs":0,"desktops":0,"summary":"kube-viewer: 2 resources, 3 users","access":"2 resources, 3 users"},{"role":"windows-admin","users":1,"resources":2,"nodes":0,"apps":0,"kube":0,"dbs":0,"desktops":2,"summary":"windows-admin: Administrator on 2/2 desktops, 1 user","access":"Administrator on 2/2 desktops, 1 user"}],"charts":{"risksByRule":[{"name":"dangerous-login","count":6},{"name":"broad-privileged-grant","count":4},{"name":"wildcard-labels","count":3},{"name":"impersonate","count":1},{"name":"priv-escalation","count":1},{"name":"self-approval","count":1},{"name":"shadowed-roles","count":1},{"name":"system-masters","count":1},{"name":"wildcard-db-users","count":1},{"name":"wildcard-login","count":1}],"resourcesByKind":[{"name":"nodes","count":10},{"name":"apps","count":3},{"name":"kube","count":4},{"name":"db","count":4},{"name":"desktops","count":2}],"usersByPriv":[{"name":"0","count":24},{"name":"1–5","count":1},{"name":"6–20","count":5},{"name":"21+","count":0}]},"userNames":["admin-bot","ci-bot-user","deploy-bot","scanner-bot","alice","bob","carol","dave","eve","frank","grace","heidi","ivan","judy","kevin","lisa","mike","nina","oscar","pat","quinn","rachel","sam","tina","ursula","victor","wendy","orphan-user","xena","yuri"],"userRoles":[[4],[4],[12],[7],[4],[6,0],[3],[4,12],[11],[10],[2],[13],[9],[4],[6],[3],[11,4],[7],[1],[4],[12],[4],[6],[4],[8],[3],[4],null,[0],[4]],"roleNames":["access-requester","admin","auditor","contractor","developer","lonely-role","sre","telehound-reader","unused-role","wildcard-admin","db-admin","app-viewer","kube-viewer","windows-admin","github-engineer"],"rolePreset":[false,false,true,false,false,false,false,false,false,false,false,false,false,false,false],"resKind":["node","node","node","node","node","node","node","node","node","node","kube_cluster","kube_cluster","kube_cluster","kube_cluster","db","db","db","db","app","app","app","windows_desktop","windows_desktop"],"resName":["bastion-01.demo.telehound.local","prod-app-01.demo.telehound.local","prod-app-02.demo.telehound.local","prod-db-01.demo.telehound.local","staging-web-01.demo.telehound.local","staging-web-02.demo.telehound.local","staging-api-01.demo.telehound.local","dev-sandbox-01.demo.telehound.local","dev-sandbox-02.demo.telehound.local","staging-worker-01.demo.telehound.local","prod-gke","prod-eks","staging-gke","dev-local","prod-postgres","prod-mysql","staging-postgres","dev-sqlite","grafana","jenkins","argocd","win-prod-dc-01.acme-corp.example","win-prod-rds-01.acme-corp.example"],"resId":["bastion-01","prod-app-01","prod-app-02","prod-db-01","staging-web-01","staging-web-02","staging-api-01","dev-sandbox-01","dev-sandbox-02","staging-worker-01","","","","","","","","","","","","win-prod-dc-01","win-prod-rds-01"],"accessDict":["k8s_groups: system:view","logins: alice, ubuntu","logins: root, ubuntu","k8s_groups: system:masters","db_users: admin, postgres","logins: carol","logins: dave, ubuntu","k8s_groups: system:view; k8s_users: dave@acme-corp.example","allowed","db_users: *","logins: Administrator, heidi","logins: *","logins: judy, ubuntu","logins: lisa","logins: mike, ubuntu","logins: oscar, root, ubuntu","logins: pat, ubuntu","k8s_groups: system:view; k8s_users: quinn@acme-corp.example","logins: rachel, ubuntu","logins: tina, ubuntu","logins: victor","logins: ubuntu, wendy","logins: ubuntu, yuri"],"grants":[[0,4,12,0],[0,4,13,0],[1,4,12,0],[1,4,13,0],[2,12,12,0],[2,12,13,0],[4,4,4,1],[4,4,5,1],[4,4,7,1],[4,4,12,0],[4,4,13,0],[5,6,0,2],[5,6,1,2],[5,6,2,2],[5,6,3,2],[5,6,4,2],[5,6,5,2],[5,6,6,2],[5,6,9,2],[5,6,10,3],[5,6,11,3],[5,6,12,3],[5,6,13,3],[5,6,14,4],[5,6,15,4],[5,6,16,4],[6,3,4,5],[6,3,5,5],[7,4,5,6],[7,4,7,6],[7,4,12,0],[7,12,12,7],[7,4,13,0],[7,12,13,7],[8,11,18,8],[8,11,19,8],[8,11,20,8],[9,10,14,9],[9,10,15,9],[9,10,16,9],[11,13,21,10],[11,13,22,10],[12,9,0,11],[12,9,1,11],[12,9,2,11],[12,9,3,11],[12,9,4,11],[12,9,5,11],[12,9,6,11],[12,9,7,11],[12,9,8,11],[12,9,9,11],[13,4,5,12],[13,4,7,12],[13,4,12,0],[13,4,13,0],[14,6,0,2],[14,6,1,2],[14,6,2,2],[14,6,3,2],[14,6,4,2],[14,6,5,2],[14,6,6,2],[14,6,9,2],[14,6,10,3],[14,6,11,3],[14,6,12,3],[14,6,13,3],[14,6,14,4],[14,6,15,4],[14,6,16,4],[15,3,4,13],[15,3,5,13],[16,4,5,14],[16,4,7,14],[16,4,12,0],[16,4,13,0],[16,11,18,8],[16,11,19,8],[16,11,20,8],[18,1,0,15],[18,1,1,15],[18,1,2,15],[18,1,3,15],[18,1,4,15],[18,1,5,15],[18,1,6,15],[18,1,7,15],[18,1,8,15],[18,1,9,15],[19,4,5,16],[19,4,7,16],[19,4,12,0],[19,4,13,0],[20,12,12,17],[20,12,13,17],[21,4,5,18],[21,4,7,18],[21,4,12,0],[21,4,13,0],[22,6,0,2],[22,6,1,2],[22,6,2,2],[22,6,3,2],[22,6,4,2],[22,6,5,2],[22,6,6,2],[22,6,9,2],[22,6,10,3],[22,6,11,3],[22,6,12,3],[22,6,13,3],[22,6,14,4],[22,6,15,4],[22,6,16,4],[23,4,5,19],[23,4,7,19],[23,4,12,0],[23,4,13,0],[25,3,4,20],[25,3,5,20],[26,4,5,21],[26,4,7,21],[26,4,12,0],[26,4,13,0],[29,4,5,22],[29,4,7,22],[29,4,12,0],[29,4,13,0]],"kindTotals":{"app":3,"db":4,"kube_cluster":4,"node":10,"windows_desktop":2}}</script>
   <script>
-    (function() {
-      var root = document.documentElement;
-      var stored = localStorage.getItem('telehound-theme');
-      if (stored === 'light' || stored === 'dark') root.setAttribute('data-theme', stored);
-      document.getElementById('themeToggle').addEventListener('click', function() {
-        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        localStorage.setItem('telehound-theme', next);
-      });
-      var filter = document.getElementById('matrixFilter');
-      if (filter) {
-        filter.addEventListener('input', function() {
-          var q = filter.value.toLowerCase();
-          document.querySelectorAll('#matrixTable .matrix-row').forEach(function(row) {
-            var text = row.textContent.toLowerCase();
-            row.classList.toggle('hidden', q && text.indexOf(q) === -1);
-          });
-        });
+(function () {
+  const D = JSON.parse(document.getElementById('payload').textContent);
+  const SEV = ['critical','high','medium','low','info'];
+  const KINDS = ['node','kube_cluster','db','app','windows_desktop'];
+  const KIND_LABEL = { node:'Nodes', kube_cluster:'Kube', db:'DB', app:'Apps', windows_desktop:'Desktops' };
+  const PAGE = 18;
+  const state = {
+    view: 'overview',
+    riskQ: '', sev: new Set(), rule: '', preset: '',
+    openRisk: '',
+    userQ: '', resQ: '', roleQ: '', orphanQ: '',
+    userPage: 0, resPage: 0, rolePage: 0,
+    selUser: -1, selRes: -1, selRole: -1,
+    heat: 'kind'
+  };
+
+  const el = (id) => document.getElementById(id);
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function hasTag(f, t) { return (f.tags || []).indexOf(t) >= 0; }
+
+  
+  const userGrants = D.userNames.map(() => []);
+  const resUsers = D.resName.map(() => new Set());
+  const roleUsers = D.roleNames.map(() => new Set());
+  const roleRes = D.roleNames.map(() => new Set());
+  const userKindSet = D.userNames.map(() => ({ node:new Set(), kube_cluster:new Set(), db:new Set(), app:new Set(), windows_desktop:new Set() }));
+  const userRoleSet = D.userNames.map(() => D.roleNames.map(() => new Set()));
+  D.grants.forEach((g, i) => {
+    const u = g[0], r = g[1], s = g[2];
+    userGrants[u].push(i);
+    resUsers[s].add(u);
+    roleUsers[r].add(u);
+    roleRes[r].add(s);
+    const k = D.resKind[s];
+    if (userKindSet[u][k]) userKindSet[u][k].add(s);
+    if (userRoleSet[u][r]) userRoleSet[u][r].add(s);
+  });
+  const userKind = userKindSet.map(sets => ({
+    node: sets.node.size, kube_cluster: sets.kube_cluster.size, db: sets.db.size,
+    app: sets.app.size, windows_desktop: sets.windows_desktop.size
+  }));
+  const userRoleGrant = userRoleSet.map(sets => sets.map(s => s.size));
+
+  function privGrants(ui) {
+    let n = 0;
+    userGrants[ui].forEach(i => {
+      const a = D.accessDict[D.grants[i][3]] || '';
+      if (/\broot\b|Administrator|\*|system:masters|\badmins\b/i.test(a)) n++;
+    });
+    return n;
+  }
+
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('telehound-theme', t); } catch (e) {}
+  }
+  (function initTheme() {
+    let t = 'dark';
+    try { t = localStorage.getItem('telehound-theme') || t; } catch (e) {}
+    if (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches && !localStorage.getItem('telehound-theme')) t = 'light';
+    applyTheme(t);
+  })();
+  el('theme-toggle').onclick = () => {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    if (state.view === 'overview') renderOverview();
+  };
+
+  function showView(name) {
+    state.view = name;
+    document.querySelectorAll('nav.side button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + name));
+    const fn = {
+      overview: renderOverview, risks: renderRisks, broadest: renderBroadest,
+      users: renderUsers, resources: renderResources, roles: renderRoles, orphans: renderOrphans
+    }[name];
+    if (fn) fn();
+  }
+  el('nav').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.view) showView(b.dataset.view);
+  });
+
+  
+  el('meta').innerHTML = [
+    ['Cluster', D.cluster],
+    ['Proxy', D.proxy],
+    ['Teleport', D.teleport],
+    ['Captured', D.capturedAt],
+    ['Tool', D.tool]
+  ].filter(x => x[1]).map(x => '<span title="' + esc(x[0] + ': ' + x[1]) + '"><b>' + esc(x[0]) + '</b> ' + esc(x[1]) + '</span>').join('');
+  el('nav-risks').textContent = D.risks.length;
+  el('nav-users').textContent = D.users;
+  el('nav-resources').textContent = D.resources;
+  el('nav-roles').textContent = D.roles;
+  el('nav-orphans').textContent = D.orphans.length;
+
+  function sevCards(counts, clickRisks) {
+    return SEV.map(s => {
+      const n = counts[s] || 0;
+      return '<div class="card sev-' + s + (clickRisks ? ' click' : '') + '" data-sev="' + s + '"><div class="num">' + n + '</div><div class="lbl">' + s + '</div></div>';
+    }).join('') +
+      '<div class="card"><div class="num">' + D.users + '</div><div class="lbl">users</div></div>' +
+      '<div class="card"><div class="num">' + D.roles + '</div><div class="lbl">roles</div></div>' +
+      '<div class="card"><div class="num">' + D.resources + '</div><div class="lbl">resources</div></div>' +
+      '<div class="card"><div class="num">' + D.edges + '</div><div class="lbl">edges</div></div>';
+  }
+
+  function barChart(series) {
+    const max = Math.max(1, ...series.map(s => s.count));
+    if (!series.length) return '<div class="empty">No data</div>';
+    return '<div class="bars">' + series.map(s => {
+      const pct = Math.round(100 * s.count / max);
+      return '<div class="bar-row" title="' + esc(s.name + ': ' + s.count) + '">' +
+        '<div class="bar-name">' + esc(s.name) + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="bar-n">' + s.count + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function renderOverview() {
+    let fixes = D.topFixes.map(f =>
+      '<tr title="' + esc(f.title) + '"><td><span class="pill ' + esc(f.severity) + '">' + esc(f.severity) + '</span></td>' +
+      '<td class="mono" title="' + esc(f.subject) + '">' + esc(f.subject) + '</td>' +
+      '<td class="wrap" title="' + esc(f.fix || f.title) + '">' + esc(f.fix || f.title) + '</td></tr>'
+    ).join('') || '<tr><td colspan="3" class="empty">No actionable risks</td></tr>';
+
+    let broad = D.broadest.slice(0, 6).map(b =>
+      '<tr><td class="mono" title="' + esc(b.role) + '">' + esc(b.role) + '</td><td class="wrap" title="' + esc(b.access || b.summary) + '">' + esc(b.access || b.summary) + '</td></tr>'
+    ).join('');
+
+    el('view-overview').innerHTML =
+      '<h1>Overview</h1>' +
+      '<div class="cards" id="ov-cards">' + sevCards(D.severity, true) + '</div>' +
+      '<div class="grid3">' +
+        '<div class="panel"><h2>Risks by rule</h2>' + barChart(D.charts.risksByRule) + '</div>' +
+        '<div class="panel"><h2>Resources by kind</h2>' + barChart(D.charts.resourcesByKind) + '</div>' +
+        '<div class="panel"><h2>Users by privileged grants</h2>' + barChart(D.charts.usersByPriv) + '</div>' +
+      '</div>' +
+      '<div class="split">' +
+        '<div class="panel"><h2>Top 5 things to fix</h2><div class="table-wrap"><table><colgroup><col style="width:88px"><col style="width:24%"><col></colgroup><thead><tr><th>Sev</th><th>Subject</th><th>Fix</th></tr></thead><tbody>' + fixes + '</tbody></table></div></div>' +
+        '<div class="panel"><h2>Broadest roles</h2><div class="table-wrap"><table><colgroup><col style="width:34%"><col></colgroup><thead><tr><th>Role</th><th>Access</th></tr></thead><tbody>' + broad + '</tbody></table></div></div>' +
+      '</div>';
+    el('ov-cards').onclick = (e) => {
+      const c = e.target.closest('[data-sev]');
+      if (!c) return;
+      state.sev = new Set([c.dataset.sev]);
+      state.rule = '';
+      showView('risks');
+    };
+  }
+
+  function filteredRisks() {
+    const q = state.riskQ.toLowerCase();
+    return D.risks.filter(f => {
+      if (state.sev.size && !state.sev.has(f.severity)) return false;
+      if (state.rule && f.id !== state.rule) return false;
+      if (state.preset === 'preset' && !hasTag(f, 'preset')) return false;
+      if (state.preset === 'custom' && hasTag(f, 'preset')) return false;
+      if (!q) return true;
+      const hay = (f.id + ' ' + f.title + ' ' + f.subject + ' ' + (f.evidence||'') + ' ' + (f.fix||'')).toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
+  function riskKey(f, i) { return f.id + '|' + f.subject + '|' + i; }
+
+  function renderRiskList(host, findings, prefix) {
+    const groups = [];
+    findings.forEach((f, i) => {
+      const last = groups[groups.length - 1];
+      if (!last || last.sev !== f.severity || last.rule !== f.id) {
+        groups.push({ sev: f.severity, rule: f.id, title: f.title, items: [{ f, i }] });
+      } else last.items.push({ f, i });
+    });
+    if (!groups.length) {
+      host.innerHTML = '<div class="empty">No findings match the current filters.</div>';
+      return;
+    }
+    host.innerHTML = groups.map(g => {
+      const rows = g.items.map(({ f, i }) => {
+        const key = prefix + riskKey(f, i);
+        const open = state.openRisk === key;
+        const tags = (f.tags || []).map(t => '<span class="tag">' + esc(t) + '</span>').join(' ');
+        return '<div class="risk' + (open ? ' open' : '') + '" data-key="' + esc(key) + '">' +
+          '<span class="pill ' + esc(f.severity) + '">' + esc(f.severity) + '</span>' +
+          '<span class="subj mono" title="' + esc(f.subject) + '">' + esc(f.subject) + '</span>' +
+          '<span class="ev mono" title="' + esc(f.evidence || f.detail || '') + '">' + esc(f.evidence || f.detail || f.title) + '</span>' +
+          '<span>' + (open ? '▾' : '▸') + '</span></div>' +
+          (open ? '<div class="risk-detail"><div><strong>' + esc(f.title) + '</strong> ' + tags + (f.count ? ' · <span class="numc">' + f.count + '</span> hits' : '') + '</div>' +
+            (f.detail ? '<p>' + esc(f.detail) + '</p>' : '') +
+            '<div class="mono">' + esc(f.evidence || '') + '</div>' +
+            (f.fix ? '<div class="fix"><strong>Fix:</strong> ' + esc(f.fix) + '</div>' : '') +
+            '</div>' : '');
+      }).join('');
+      return '<details class="group" open><summary><span class="pill ' + g.sev + '">' + g.sev + '</span> <span class="mono">' + esc(g.rule) + '</span> <span>' + esc(g.title) + '</span><span class="cnt">' + g.items.length + '</span></summary>' + rows + '</details>';
+    }).join('');
+  }
+
+  function bindRiskClicks(host, prefix) {
+    host.onclick = (e) => {
+      const row = e.target.closest('.risk');
+      if (!row) return;
+      state.openRisk = state.openRisk === row.dataset.key ? '' : row.dataset.key;
+      if (prefix === 'r') renderRisks(); else renderOrphans();
+    };
+  }
+
+  function renderRisks() {
+    const rules = [];
+    D.risks.forEach(f => { if (rules.indexOf(f.id) < 0) rules.push(f.id); });
+    const sevChips = SEV.map(s => '<button type="button" class="chip' + (state.sev.has(s) ? ' on' : '') + '" data-sev="' + s + '">' + s + '</button>').join('');
+    const ruleChips = rules.map(id => '<button type="button" class="chip' + (state.rule === id ? ' on' : '') + '" data-rule="' + esc(id) + '">' + esc(id) + '</button>').join('');
+    el('view-risks').innerHTML =
+      '<h1>Risks</h1>' +
+      '<div class="toolbar">' +
+        '<input type="search" id="risk-q" placeholder="Search risks" value="' + esc(state.riskQ) + '">' +
+        sevChips +
+        '<button type="button" class="chip' + (state.preset === 'preset' ? ' on' : '') + '" data-preset="preset">preset</button>' +
+        '<button type="button" class="chip' + (state.preset === 'custom' ? ' on' : '') + '" data-preset="custom">non-preset</button>' +
+      '</div>' +
+      '<div class="toolbar">' + ruleChips + '</div>' +
+      '<div id="risk-list"></div>';
+    const list = el('risk-list');
+    renderRiskList(list, filteredRisks(), 'r');
+    bindRiskClicks(list, 'r');
+    el('risk-q').oninput = (e) => { state.riskQ = e.target.value; renderRisks(); el('risk-q').focus(); el('risk-q').setSelectionRange(state.riskQ.length, state.riskQ.length); };
+    el('view-risks').onclick = (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      if (chip.dataset.sev) {
+        if (state.sev.has(chip.dataset.sev)) state.sev.delete(chip.dataset.sev); else state.sev.add(chip.dataset.sev);
+        renderRisks();
+      } else if (chip.dataset.rule) {
+        state.rule = state.rule === chip.dataset.rule ? '' : chip.dataset.rule;
+        renderRisks();
+      } else if (chip.dataset.preset) {
+        state.preset = state.preset === chip.dataset.preset ? '' : chip.dataset.preset;
+        renderRisks();
       }
-      document.querySelectorAll('.tab').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
-          document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
-          btn.classList.add('active');
-          var id = btn.getAttribute('data-tab');
-          var panel = document.getElementById(id);
-          if (panel) panel.classList.add('active');
-        });
+    };
+  }
+
+  function renderBroadest() {
+    const rows = D.broadest.map(b =>
+      '<tr><td class="mono" title="' + esc(b.role) + '">' + esc(b.role) + (b.preset ? ' <span class="tag">preset</span>' : '') + '</td>' +
+      '<td class="numc">' + b.users + '</td><td class="numc">' + b.resources + '</td>' +
+      '<td class="numc">' + b.nodes + '</td><td class="numc">' + b.apps + '</td>' +
+      '<td class="numc">' + b.kube + '</td><td class="numc">' + b.dbs + '</td>' +
+      '<td class="numc">' + b.desktops + '</td>' +
+      '<td title="' + esc(b.summary) + '">' + esc(b.summary) + '</td></tr>'
+    ).join('');
+    el('view-broadest').innerHTML =
+      '<h1>Broadest roles</h1><p class="sub">Roles ranked by distinct resources in the access matrix.</p>' +
+      '<div class="table-wrap"><table>' +
+      '<colgroup><col style="width:16%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:6%"><col style="width:8%"><col></colgroup>' +
+      '<thead><tr><th>Role</th><th class="numc">Users</th><th class="numc">Resources</th><th class="numc">Nodes</th><th class="numc">Apps</th><th class="numc">Kube</th><th class="numc">DB</th><th class="numc">Desktop</th><th>Summary</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function userSummary(ui) {
+    const k = userKind[ui];
+    const roles = {};
+    const logins = new Set(), groups = new Set();
+    userGrants[ui].forEach(i => {
+      const g = D.grants[i];
+      roles[D.roleNames[g[1]]] = true;
+      const a = D.accessDict[g[3]] || '';
+      a.split('; ').forEach(p => {
+        if (p.indexOf('logins: ') === 0) p.slice(8).split(', ').forEach(x => x && logins.add(x));
+        if (p.indexOf('k8s_groups: ') === 0) p.slice(12).split(', ').forEach(x => x && groups.add(x));
       });
-    })();
+    });
+    const kinds = KINDS.filter(x => k[x]).map(x => KIND_LABEL[x] + ' ' + k[x]).join(' · ');
+    return {
+      kinds: kinds || 'no grants',
+      logins: [...logins].slice(0, 6).join(', '),
+      groups: [...groups].slice(0, 6).join(', '),
+      roles: Object.keys(roles).join(', '),
+      edges: userGrants[ui].length,
+      priv: privGrants(ui)
+    };
+  }
+
+  function pageSlice(items, page) {
+    const start = page * PAGE;
+    return items.slice(start, start + PAGE);
+  }
+  function pager(id, page, total) {
+    const pages = Math.max(1, Math.ceil(total / PAGE));
+    return '<div class="pager" data-pager="' + id + '"><button class="btn" type="button" data-dir="-1">Prev</button>' +
+      '<span>' + (page + 1) + ' / ' + pages + ' · ' + total + '</span>' +
+      '<button class="btn" type="button" data-dir="1">Next</button></div>';
+  }
+
+  function heatmap() {
+    const users = D.userNames;
+    const maxShow = Math.min(users.length, 60);
+    let head = '<tr><th class="lab"></th>';
+    const cols = state.heat === 'role' ? D.roleNames : KINDS;
+    cols.forEach(c => { head += '<th title="' + esc(state.heat === 'role' ? c : KIND_LABEL[c]) + '">' + esc((state.heat === 'role' ? c : KIND_LABEL[c]).slice(0, 8)) + '</th>'; });
+    head += '</tr>';
+    let body = '';
+    let max = 1;
+    for (let u = 0; u < maxShow; u++) {
+        cols.forEach((c, ci) => {
+        const v = state.heat === 'role' ? ((userRoleGrant[u] && userRoleGrant[u][ci]) || 0) : (userKind[u][c] || 0);
+        if (v > max) max = v;
+      });
+    }
+    for (let u = 0; u < maxShow; u++) {
+      body += '<tr><td class="lab mono" title="' + esc(users[u]) + '">' + esc(users[u]) + '</td>';
+        cols.forEach((c, ci) => {
+        const v = state.heat === 'role' ? ((userRoleGrant[u] && userRoleGrant[u][ci]) || 0) : (userKind[u][c] || 0);
+        let lvl = 0;
+        if (v > 0) lvl = 1 + Math.min(3, Math.floor(3 * v / max));
+        body += '<td><span class="cell l' + lvl + '" title="' + esc(users[u] + ' → ' + (state.heat === 'role' ? c : KIND_LABEL[c]) + ': ' + v) + '"></span></td>';
+      });
+      body += '</tr>';
+    }
+    const note = users.length > maxShow ? '<p class="sub">Heatmap shows first ' + maxShow + ' users of ' + users.length + '.</p>' : '';
+    return note + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+
+  function renderUsers() {
+    const q = state.userQ.toLowerCase();
+    const items = [];
+    D.userNames.forEach((name, i) => {
+      if (q && name.toLowerCase().indexOf(q) < 0) return;
+      items.push(i);
+    });
+    if (state.userPage * PAGE >= items.length) state.userPage = 0;
+    const slice = pageSlice(items, state.userPage);
+    const rows = slice.map(i => {
+      const s = userSummary(i);
+      return '<div class="list-row' + (state.selUser === i ? ' sel' : '') + '" data-i="' + i + '">' +
+        '<span class="mono" title="' + esc(D.userNames[i]) + '">' + esc(D.userNames[i]) + '</span>' +
+        '<span title="' + esc(s.kinds) + '">' + esc(s.kinds) + '</span>' +
+        '<span class="numc">' + s.edges + '</span></div>';
+    }).join('') || '<div class="empty">No users</div>';
+
+    let detail = '<div class="panel detail"><h3>Select a user</h3><p class="sub">Compact what-can: counts per kind, logins, groups, granting roles.</p></div>';
+    if (state.selUser >= 0) {
+      const i = state.selUser, s = userSummary(i);
+      const roleNames = (D.userRoles[i] || []).map(id => D.roleNames[id]).join(', ');
+      detail = '<div class="panel detail"><h3 class="mono">' + esc(D.userNames[i]) + '</h3>' +
+        '<dl class="kv"><dt>Roles</dt><dd class="mono">' + esc(roleNames || '—') + '</dd>' +
+        '<dt>Grants</dt><dd>' + s.edges + ' edges, ' + s.priv + ' privileged</dd>' +
+        '<dt>Kinds</dt><dd>' + esc(s.kinds) + '</dd>' +
+        '<dt>Logins</dt><dd class="mono">' + esc(s.logins || '—') + '</dd>' +
+        '<dt>Groups</dt><dd class="mono">' + esc(s.groups || '—') + '</dd>' +
+        '<dt>Via</dt><dd class="mono">' + esc(s.roles || '—') + '</dd></dl></div>';
+    }
+
+    el('view-users').innerHTML =
+      '<h1>Users</h1>' +
+      '<div class="toolbar"><input type="search" id="user-q" placeholder="Search users" value="' + esc(state.userQ) + '">' +
+      '<button type="button" class="chip' + (state.heat === 'kind' ? ' on' : '') + '" data-heat="kind">heatmap user × kind</button>' +
+      '<button type="button" class="chip' + (state.heat === 'role' ? ' on' : '') + '" data-heat="role">heatmap user × role</button></div>' +
+      '<div class="panel" style="margin-bottom:8px"><h2>Access heatmap</h2>' + heatmap() + '</div>' +
+      '<div class="split-main"><div class="panel" style="padding:0"><div id="user-list">' + rows + '</div>' + pager('user', state.userPage, items.length) + '</div>' + detail + '</div>';
+
+    el('user-q').oninput = (e) => { state.userQ = e.target.value; state.userPage = 0; renderUsers(); const qel = el('user-q'); qel.focus(); qel.setSelectionRange(state.userQ.length, state.userQ.length); };
+    el('user-list').onclick = (e) => {
+      const row = e.target.closest('.list-row');
+      if (!row) return;
+      state.selUser = +row.dataset.i;
+      renderUsers();
+    };
+    el('view-users').querySelector('[data-pager="user"]').onclick = (e) => {
+      const b = e.target.closest('[data-dir]'); if (!b) return;
+      const pages = Math.max(1, Math.ceil(items.length / PAGE));
+      state.userPage = (state.userPage + (+b.dataset.dir) + pages) % pages;
+      renderUsers();
+    };
+    el('view-users').querySelectorAll('[data-heat]').forEach(btn => {
+      btn.onclick = () => { state.heat = btn.dataset.heat; renderUsers(); };
+    });
+  }
+
+  function resSummary(si) {
+    const users = [...resUsers[si]];
+    const roles = new Set();
+    D.grants.forEach(g => { if (g[2] === si) roles.add(g[1]); });
+    return { users: users.length, roles: roles.size, userNames: users.map(i => D.userNames[i]) };
+  }
+
+  function renderResources() {
+    const q = state.resQ.toLowerCase();
+    const items = [];
+    D.resName.forEach((name, i) => {
+      const hay = (name + ' ' + (D.resId[i] || '') + ' ' + D.resKind[i]).toLowerCase();
+      if (q && hay.indexOf(q) < 0) return;
+      items.push(i);
+    });
+    if (state.resPage * PAGE >= items.length) state.resPage = 0;
+    const slice = pageSlice(items, state.resPage);
+    const rows = slice.map(i => {
+      const s = resSummary(i);
+      return '<div class="list-row' + (state.selRes === i ? ' sel' : '') + '" data-i="' + i + '">' +
+        '<span class="mono" title="' + esc(D.resName[i]) + '">' + esc(D.resName[i]) + '</span>' +
+        '<span>' + esc(KIND_LABEL[D.resKind[i]] || D.resKind[i]) + ' · ' + s.users + ' users</span>' +
+        '<span class="numc">' + s.users + '</span></div>';
+    }).join('') || '<div class="empty">No resources</div>';
+    let detail = '<div class="panel detail"><h3>Select a resource</h3></div>';
+    if (state.selRes >= 0) {
+      const i = state.selRes, s = resSummary(i);
+      const id = D.resId[i] ? '<dt>UUID</dt><dd class="mono">' + esc(D.resId[i]) + '</dd>' : '';
+      detail = '<div class="panel detail"><h3 class="mono">' + esc(D.resName[i]) + '</h3><dl class="kv">' +
+        '<dt>Kind</dt><dd>' + esc(KIND_LABEL[D.resKind[i]] || D.resKind[i]) + '</dd>' + id +
+        '<dt>Users</dt><dd>' + s.users + '</dd><dt>Roles</dt><dd>' + s.roles + '</dd>' +
+        '<dt>Who</dt><dd class="mono">' + esc(s.userNames.slice(0, 20).join(', ') + (s.userNames.length > 20 ? ' +' + (s.userNames.length - 20) : '')) + '</dd></dl></div>';
+    }
+    el('view-resources').innerHTML =
+      '<h1>Resources</h1><p class="sub">Nodes and desktops show hostnames. UUID stays in the detail panel when it differs.</p>' +
+      '<div class="toolbar"><input type="search" id="res-q" placeholder="Search hostname, name, kind" value="' + esc(state.resQ) + '"></div>' +
+      '<div class="split-main"><div class="panel" style="padding:0"><div id="res-list">' + rows + '</div>' + pager('res', state.resPage, items.length) + '</div>' + detail + '</div>';
+    el('res-q').oninput = (e) => { state.resQ = e.target.value; state.resPage = 0; renderResources(); const qel = el('res-q'); qel.focus(); qel.setSelectionRange(state.resQ.length, state.resQ.length); };
+    el('res-list').onclick = (e) => {
+      const row = e.target.closest('.list-row'); if (!row) return;
+      state.selRes = +row.dataset.i; renderResources();
+    };
+    el('view-resources').querySelector('[data-pager="res"]').onclick = (e) => {
+      const b = e.target.closest('[data-dir]'); if (!b) return;
+      const pages = Math.max(1, Math.ceil(items.length / PAGE));
+      state.resPage = (state.resPage + (+b.dataset.dir) + pages) % pages;
+      renderResources();
+    };
+  }
+
+  function renderRoles() {
+    const q = state.roleQ.toLowerCase();
+    const items = [];
+    D.roleNames.forEach((name, i) => {
+      if (q && name.toLowerCase().indexOf(q) < 0) return;
+      items.push(i);
+    });
+    if (state.rolePage * PAGE >= items.length) state.rolePage = 0;
+    const slice = pageSlice(items, state.rolePage);
+    const rows = slice.map(i => {
+      return '<div class="list-row' + (state.selRole === i ? ' sel' : '') + '" data-i="' + i + '">' +
+        '<span class="mono" title="' + esc(D.roleNames[i]) + '">' + esc(D.roleNames[i]) + (D.rolePreset[i] ? ' <span class="tag">preset</span>' : '') + '</span>' +
+        '<span>' + roleUsers[i].size + ' users · ' + roleRes[i].size + ' resources</span>' +
+        '<span class="numc">' + roleUsers[i].size + '</span></div>';
+    }).join('') || '<div class="empty">No roles</div>';
+    let detail = '<div class="panel detail"><h3>Select a role</h3></div>';
+    if (state.selRole >= 0) {
+      const i = state.selRole;
+      const broad = D.broadest.find(b => b.role === D.roleNames[i]);
+      const users = [...roleUsers[i]].map(u => D.userNames[u]);
+      detail = '<div class="panel detail"><h3 class="mono">' + esc(D.roleNames[i]) + '</h3><dl class="kv">' +
+        '<dt>Preset</dt><dd>' + (D.rolePreset[i] ? 'yes' : 'no') + '</dd>' +
+        '<dt>Users</dt><dd>' + users.length + '</dd>' +
+        '<dt>Resources</dt><dd>' + roleRes[i].size + '</dd>' +
+        '<dt>Summary</dt><dd>' + esc(broad ? broad.summary : '—') + '</dd>' +
+        '<dt>Members</dt><dd class="mono">' + esc(users.slice(0, 24).join(', ') + (users.length > 24 ? ' +' + (users.length - 24) : '')) + '</dd></dl></div>';
+    }
+    el('view-roles').innerHTML =
+      '<h1>Roles</h1>' +
+      '<div class="toolbar"><input type="search" id="role-q" placeholder="Search roles" value="' + esc(state.roleQ) + '"></div>' +
+      '<div class="split-main"><div class="panel" style="padding:0"><div id="role-list">' + rows + '</div>' + pager('role', state.rolePage, items.length) + '</div>' + detail + '</div>';
+    el('role-q').oninput = (e) => { state.roleQ = e.target.value; state.rolePage = 0; renderRoles(); const qel = el('role-q'); qel.focus(); qel.setSelectionRange(state.roleQ.length, state.roleQ.length); };
+    el('role-list').onclick = (e) => {
+      const row = e.target.closest('.list-row'); if (!row) return;
+      state.selRole = +row.dataset.i; renderRoles();
+    };
+    el('view-roles').querySelector('[data-pager="role"]').onclick = (e) => {
+      const b = e.target.closest('[data-dir]'); if (!b) return;
+      const pages = Math.max(1, Math.ceil(items.length / PAGE));
+      state.rolePage = (state.rolePage + (+b.dataset.dir) + pages) % pages;
+      renderRoles();
+    };
+  }
+
+  function renderOrphans() {
+    const q = state.orphanQ.toLowerCase();
+    const items = D.orphans.filter(f => {
+      if (!q) return true;
+      return (f.id + ' ' + f.title + ' ' + f.subject + ' ' + (f.evidence||'')).toLowerCase().indexOf(q) >= 0;
+    });
+    el('view-orphans').innerHTML =
+      '<h1>Orphans</h1>' +
+      '<div class="toolbar"><input type="search" id="orphan-q" placeholder="Search orphans" value="' + esc(state.orphanQ) + '"></div>' +
+      '<div id="orphan-list"></div>';
+    const list = el('orphan-list');
+    renderRiskList(list, items, 'o');
+    bindRiskClicks(list, 'o');
+    el('orphan-q').oninput = (e) => { state.orphanQ = e.target.value; renderOrphans(); const qel = el('orphan-q'); qel.focus(); qel.setSelectionRange(state.orphanQ.length, state.orphanQ.length); };
+  }
+
+  showView('overview');
+})();
   </script>
 </body>
 </html>
