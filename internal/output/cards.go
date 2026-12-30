@@ -15,9 +15,11 @@ var (
 	cardBoxStyle   = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(0, 1).Align(lipgloss.Center)
 )
 
-// SummaryCards prints inventory counts, risk severity cards, and a Hygiene card.
+// SummaryCards prints inventory counts, risk severity cards, Hygiene, and optional Dormant.
 // bySeverity must be risks-only so CRITICAL/HIGH/… match `risks` finding counts.
-func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[analyze.Severity]int, hygiene int) {
+// Pass dormant < 0 to omit the DORMANT card (keeps existing callers unchanged in spirit);
+// pass >= 0 to show it (0 when activity is absent).
+func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[analyze.Severity]int, hygiene int, dormant ...int) {
 	if !o.isHumanSummaryFormat() {
 		return
 	}
@@ -40,6 +42,9 @@ func SummaryCards(o Options, users, roles, resources, edges int, bySeverity map[
 		{"LOW", bySeverity[analyze.SeverityLow], analyze.SeverityLow},
 		{"INFO", bySeverity[analyze.SeverityInfo], analyze.SeverityInfo},
 		{"HYGIENE", hygiene, ""},
+	}
+	if len(dormant) > 0 && dormant[0] >= 0 {
+		cards = append(cards, card{"DORMANT", dormant[0], ""})
 	}
 
 	if !color {

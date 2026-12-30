@@ -11,7 +11,8 @@ import (
 
 // Config holds telehound analysis configuration.
 type Config struct {
-	Risks RiskConfig `yaml:"risks" json:"risks"`
+	Risks   RiskConfig    `yaml:"risks" json:"risks"`
+	Dormant DormantConfig `yaml:"dormant" json:"dormant"`
 }
 
 // RiskConfig tunes security risk detection rules.
@@ -35,6 +36,16 @@ type RiskConfig struct {
 	IgnorePresets bool `yaml:"ignore_presets" json:"ignore_presets"`
 }
 
+// DormantConfig tunes dormant-access analysis (activity window + exclusions).
+type DormantConfig struct {
+	// Window is the default activity lookback when collecting live (e.g. 90d).
+	Window string `yaml:"window" json:"window"`
+	// ExcludeUsers are principals never reported as dormant (plus collector identity).
+	ExcludeUsers []string `yaml:"exclude_users" json:"exclude_users"`
+	// ExcludeRoles are roles skipped for dormant-role / privilege analysis.
+	ExcludeRoles []string `yaml:"exclude_roles" json:"exclude_roles"`
+}
+
 // IgnoreRule suppresses matching findings when fields are set they must match.
 type IgnoreRule struct {
 	ID   string `yaml:"id" json:"id"`
@@ -56,6 +67,9 @@ func DefaultConfig() Config {
 			},
 			EscalationVerbs:        []string{"create", "update", "delete", "upsert", "*"},
 			WildcardLabelsSeverity: "high",
+		},
+		Dormant: DormantConfig{
+			Window: "90d",
 		},
 	}
 }
@@ -87,6 +101,7 @@ func Merge(base, overlay *Config) {
 		return
 	}
 	MergeRiskConfig(&base.Risks, &overlay.Risks)
+	MergeDormantConfig(&base.Dormant, &overlay.Dormant)
 }
 
 // MergeRiskConfig overlays non-empty risk fields onto base.
@@ -125,6 +140,22 @@ func MergeRiskConfig(base, overlay *RiskConfig) {
 	}
 	if overlay.IgnorePresets {
 		base.IgnorePresets = true
+	}
+}
+
+// MergeDormantConfig overlays non-empty dormant fields onto base.
+func MergeDormantConfig(base, overlay *DormantConfig) {
+	if base == nil || overlay == nil {
+		return
+	}
+	if overlay.Window != "" {
+		base.Window = overlay.Window
+	}
+	if len(overlay.ExcludeUsers) > 0 {
+		base.ExcludeUsers = appendUniqueStrings(base.ExcludeUsers, overlay.ExcludeUsers...)
+	}
+	if len(overlay.ExcludeRoles) > 0 {
+		base.ExcludeRoles = appendUniqueStrings(base.ExcludeRoles, overlay.ExcludeRoles...)
 	}
 }
 

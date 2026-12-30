@@ -41,7 +41,7 @@ var riskRuleIDs = []string{
 func validateGlobalFlags(command string) error {
 	formats := grantFormats
 	switch command {
-	case "risks", "orphans", "report":
+	case "risks", "orphans", "dormant", "report":
 		formats = findingFormats
 	}
 	format, err := parseChoice("--format", flagFormat, formats)

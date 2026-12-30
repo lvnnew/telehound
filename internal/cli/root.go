@@ -52,6 +52,7 @@ Examples:
 		newWhatCanCmd(),
 		newRisksCmd(),
 		newOrphansCmd(),
+		newDormantCmd(),
 		newReportCmd(),
 		newUICmd(),
 		newDemoCmd(),
