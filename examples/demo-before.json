@@ -1,0 +1,1511 @@
+{
+  "version": "1",
+  "meta": {
+    "cluster_name": "demo.telehound.local",
+    "proxy_addr": "teleport.demo.telehound.local:443",
+    "teleport_version": "17.5.4",
+    "captured_at": "2025-12-01T12:00:00Z",
+    "tool_version": "telehound-dev",
+    "collector_identity": "scanner-bot"
+  },
+  "users": [
+    {
+      "name": "admin-bot",
+      "roles": [
+        "developer"
+      ],
+      "bot": true,
+      "created_by": "tbot"
+    },
+    {
+      "name": "ci-bot-user",
+      "roles": [
+        "developer"
+      ],
+      "bot": true,
+      "created_by": "tbot"
+    },
+    {
+      "name": "deploy-bot",
+      "roles": [
+        "kube-viewer"
+      ],
+      "bot": true,
+      "created_by": "tbot"
+    },
+    {
+      "name": "scanner-bot",
+      "roles": [
+        "telehound-reader"
+      ],
+      "bot": true,
+      "created_by": "tbot"
+    },
+    {
+      "name": "alice",
+      "roles": [
+        "developer"
+      ],
+      "traits": {
+        "email": [
+          "alice@acme-corp.example"
+        ],
+        "logins": [
+          "alice",
+          "ubuntu"
+        ],
+        "team": [
+          "eng"
+        ]
+      }
+    },
+    {
+      "name": "bob",
+      "roles": [
+        "sre",
+        "access-requester"
+      ],
+      "traits": {
+        "email": [
+          "bob@acme-corp.example"
+        ],
+        "logins": [
+          "bob",
+          "root",
+          "ubuntu"
+        ],
+        "team": [
+          "sre"
+        ]
+      }
+    },
+    {
+      "name": "carol",
+      "roles": [
+        "contractor"
+      ],
+      "traits": {
+        "logins": [
+          "carol"
+        ],
+        "team": [
+          "contractors"
+        ]
+      },
+      "expires": "2026-03-01T00:00:00Z"
+    },
+    {
+      "name": "dave",
+      "roles": [
+        "developer",
+        "kube-viewer"
+      ],
+      "traits": {
+        "email": [
+          "dave@acme-corp.example"
+        ],
+        "logins": [
+          "dave",
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "eve",
+      "roles": [
+        "app-viewer"
+      ],
+      "traits": {
+        "email": [
+          "eve@acme-corp.example"
+        ],
+        "logins": [
+          "eve"
+        ]
+      }
+    },
+    {
+      "name": "frank",
+      "roles": [
+        "db-admin"
+      ],
+      "traits": {
+        "email": [
+          "frank@acme-corp.example"
+        ],
+        "logins": [
+          "frank"
+        ]
+      }
+    },
+    {
+      "name": "grace",
+      "roles": [
+        "auditor"
+      ],
+      "traits": {
+        "email": [
+          "grace@acme-corp.example"
+        ],
+        "logins": [
+          "grace"
+        ]
+      }
+    },
+    {
+      "name": "heidi",
+      "roles": [
+        "windows-admin"
+      ],
+      "traits": {
+        "email": [
+          "heidi@acme-corp.example"
+        ],
+        "logins": [
+          "heidi"
+        ]
+      }
+    },
+    {
+      "name": "ivan",
+      "roles": [
+        "wildcard-admin"
+      ],
+      "traits": {
+        "email": [
+          "ivan@acme-corp.example"
+        ],
+        "logins": [
+          "ivan"
+        ]
+      }
+    },
+    {
+      "name": "judy",
+      "roles": [
+        "developer"
+      ],
+      "traits": {
+        "email": [
+          "judy@acme-corp.example"
+        ],
+        "logins": [
+          "judy",
+          "ubuntu"
+        ],
+        "team": [
+          "platform"
+        ]
+      }
+    },
+    {
+      "name": "kevin",
+      "roles": [
+        "developer"
+      ],
+      "traits": {
+        "email": [
+          "kevin@acme-corp.example"
+        ],
+        "logins": [
+          "kevin",
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "lisa",
+      "roles": [
+        "contractor"
+      ],
+      "traits": {
+        "logins": [
+          "lisa"
+        ],
+        "team": [
+          "contractors"
+        ]
+      }
+    },
+    {
+      "name": "mike",
+      "roles": [
+        "app-viewer",
+        "developer"
+      ],
+      "traits": {
+        "email": [
+          "mike@acme-corp.example"
+        ],
+        "logins": [
+          "mike",
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "nina",
+      "roles": [
+        "telehound-reader"
+      ],
+      "traits": {
+        "email": [
+          "nina@acme-corp.example"
+        ],
+        "logins": [
+          "nina"
+        ]
+      }
+    },
+    {
+      "name": "oscar",
+      "roles": [
+        "admin"
+      ],
+      "traits": {
+        "email": [
+          "oscar@acme-corp.example"
+        ],
+        "logins": [
+          "oscar",
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "pat",
+      "roles": [
+        "developer"
+      ],
+      "traits": {
+        "email": [
+          "pat@acme-corp.example"
+        ],
+        "logins": [
+          "pat",
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "quinn",
+      "roles": [
+        "kube-viewer"
+      ],
+      "traits": {
+        "email": [
+          "quinn@acme-corp.example"
+        ],
+        "logins": [
+          "quinn"
+        ]
+      }
+    },
+    {
+      "name": "rachel",
+      "roles": [
+        "developer"
+      ],
+      "traits": {
+        "email": [
+          "rachel@acme-corp.example"
+        ],
+        "logins": [
+          "rachel",
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "sam",
+      "roles": [
+        "sre"
+      ],
+      "traits": {
+        "email": [
+          "sam@acme-corp.example"
+        ],
+        "logins": [
+          "sam",
+          "root"
+        ]
+      }
+    },
+    {
+      "name": "tina",
+      "roles": [
+        "developer"
+      ],
+      "traits": {
+        "email": [
+          "tina@acme-corp.example"
+        ],
+        "logins": [
+          "tina",
+          "ubuntu"
+        ]
+      }
+    },
+    {
+      "name": "ursula",
+      "roles": [
+        "unused-role"
+      ],
+      "traits": {
+        "logins": [
+          "ursula"
+        ]
+      }
+    },
+    {
+      "name": "victor",
+      "roles": [
+        "contractor"
+      ],
+      "traits": {
+        "logins": [
+          "victor"
+        ]
+      },
+      "expires": "2026-01-15T00:00:00Z"
+    },
+    {
+      "name": "orphan-user",
+      "roles": null,
+      "traits": {
+        "logins": [
+          "orphan"
+        ]
+      }
+    },
+    {
+      "name": "xena",
+      "roles": [
+        "access-requester"
+      ],
+      "traits": {
+        "email": [
+          "xena@acme-corp.example"
+        ],
+        "logins": [
+          "xena"
+        ]
+      }
+    },
+    {
+      "name": "yuri",
+      "roles": [
+        "developer"
+      ],
+      "traits": {
+        "email": [
+          "yuri@acme-corp.example"
+        ],
+        "logins": [
+          "yuri",
+          "ubuntu"
+        ]
+      }
+    }
+  ],
+  "roles": [
+    {
+      "name": "access-requester",
+      "version": "v7",
+      "allow": {
+        "request": {
+          "roles": [
+            "sre",
+            "developer"
+          ]
+        },
+        "review_requests": {
+          "roles": [
+            "sre",
+            "developer"
+          ]
+        }
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "8h0m0s"
+      }
+    },
+    {
+      "name": "admin",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "root",
+          "ubuntu",
+          "{{internal.logins}}"
+        ],
+        "node_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "rules": [
+          {
+            "resources": [
+              "role",
+              "user",
+              "token"
+            ],
+            "verbs": [
+              "create",
+              "update",
+              "delete",
+              "read",
+              "list"
+            ]
+          }
+        ],
+        "request": {},
+        "review_requests": {},
+        "impersonate": {
+          "users": [
+            "*"
+          ],
+          "roles": [
+            "*"
+          ]
+        }
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "12h0m0s"
+      }
+    },
+    {
+      "name": "auditor",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {
+            "resources": [
+              "event",
+              "session",
+              "user",
+              "role"
+            ],
+            "verbs": [
+              "list",
+              "read"
+            ]
+          }
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "4h0m0s"
+      }
+    },
+    {
+      "name": "contractor",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "{{internal.logins}}"
+        ],
+        "node_labels": {
+          "env": [
+            "staging"
+          ],
+          "tier": [
+            "^web$"
+          ]
+        },
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "node_labels": {
+          "env": [
+            "prod"
+          ]
+        },
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "2h0m0s"
+      }
+    },
+    {
+      "name": "developer",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "{{internal.logins}}"
+        ],
+        "node_labels": {
+          "env": [
+            "staging",
+            "dev"
+          ],
+          "owner": [
+            "{{external.team}}",
+            "platform"
+          ]
+        },
+        "kubernetes_labels": {
+          "env": [
+            "staging",
+            "dev"
+          ]
+        },
+        "kubernetes_groups": [
+          "system:view"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "8h0m0s",
+        "forward_agent": true
+      }
+    },
+    {
+      "name": "lonely-role",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "nobody"
+        ],
+        "node_labels": {
+          "env": [
+            "isolated"
+          ]
+        },
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "1h0m0s"
+      }
+    },
+    {
+      "name": "sre",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "root",
+          "ubuntu"
+        ],
+        "node_labels": {
+          "env": [
+            "prod",
+            "staging"
+          ]
+        },
+        "kubernetes_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "db_labels": {
+          "env": [
+            "prod",
+            "staging"
+          ]
+        },
+        "kubernetes_groups": [
+          "system:masters"
+        ],
+        "db_users": [
+          "admin",
+          "postgres"
+        ],
+        "db_names": [
+          "*"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "12h0m0s"
+      }
+    },
+    {
+      "name": "telehound-reader",
+      "version": "v7",
+      "allow": {
+        "rules": [
+          {
+            "resources": [
+              "user",
+              "role",
+              "github",
+              "node",
+              "kube_cluster",
+              "kube_server",
+              "db",
+              "db_server",
+              "app",
+              "app_server",
+              "windows_desktop",
+              "bot",
+              "bot_instance",
+              "cluster_auth_preference",
+              "event"
+            ],
+            "verbs": [
+              "list",
+              "read"
+            ]
+          }
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "rules": [
+          {
+            "resources": [
+              "*"
+            ],
+            "verbs": [
+              "create",
+              "update",
+              "delete"
+            ]
+          }
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "12h0m0s"
+      }
+    },
+    {
+      "name": "unused-role",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "ghost"
+        ],
+        "node_labels": {
+          "env": [
+            "nonexistent"
+          ]
+        },
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "1h0m0s"
+      }
+    },
+    {
+      "name": "wildcard-admin",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "*"
+        ],
+        "node_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "kubernetes_labels": {
+          "*": [
+            "*"
+          ]
+        },
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "24h0m0s"
+      }
+    },
+    {
+      "name": "db-admin",
+      "version": "v7",
+      "allow": {
+        "db_labels": {
+          "engine": [
+            "postgres",
+            "mysql"
+          ]
+        },
+        "db_users": [
+          "*"
+        ],
+        "db_names": [
+          "*"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "4h0m0s"
+      }
+    },
+    {
+      "name": "app-viewer",
+      "version": "v7",
+      "allow": {
+        "app_labels": {
+          "env": [
+            "prod",
+            "staging"
+          ]
+        },
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "2h0m0s"
+      }
+    },
+    {
+      "name": "kube-viewer",
+      "version": "v7",
+      "allow": {
+        "kubernetes_labels": {
+          "env": [
+            "staging",
+            "dev"
+          ]
+        },
+        "kubernetes_groups": [
+          "system:view"
+        ],
+        "kubernetes_users": [
+          "{{external.email}}"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "4h0m0s"
+      }
+    },
+    {
+      "name": "windows-admin",
+      "version": "v7",
+      "allow": {
+        "windows_desktop_labels": {
+          "env": [
+            "prod"
+          ]
+        },
+        "windows_desktop_logins": [
+          "Administrator",
+          "{{internal.logins}}"
+        ],
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "2h0m0s"
+      }
+    },
+    {
+      "name": "github-engineer",
+      "version": "v7",
+      "allow": {
+        "logins": [
+          "{{external.logins}}"
+        ],
+        "node_labels": {
+          "env": [
+            "staging"
+          ]
+        },
+        "request": {},
+        "review_requests": {}
+      },
+      "deny": {
+        "request": {},
+        "review_requests": {}
+      },
+      "options": {
+        "max_session_ttl": "8h0m0s"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "kind": "node",
+      "name": "bastion-01",
+      "labels": {
+        "env": "prod",
+        "tier": "bastion"
+      },
+      "hostname": "bastion-01.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "prod-app-01",
+      "labels": {
+        "env": "prod",
+        "tier": "app"
+      },
+      "hostname": "prod-app-01.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "prod-app-02",
+      "labels": {
+        "env": "prod",
+        "tier": "app"
+      },
+      "hostname": "prod-app-02.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "prod-db-01",
+      "labels": {
+        "env": "prod",
+        "tier": "db"
+      },
+      "hostname": "prod-db-01.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "staging-web-01",
+      "labels": {
+        "env": "staging",
+        "owner": "eng",
+        "tier": "web"
+      },
+      "hostname": "staging-web-01.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "staging-web-02",
+      "labels": {
+        "env": "staging",
+        "owner": "platform",
+        "tier": "web"
+      },
+      "hostname": "staging-web-02.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "staging-api-01",
+      "labels": {
+        "env": "staging",
+        "tier": "api"
+      },
+      "hostname": "staging-api-01.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "dev-sandbox-01",
+      "labels": {
+        "env": "dev",
+        "owner": "platform",
+        "tier": "sandbox"
+      },
+      "hostname": "dev-sandbox-01.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "dev-sandbox-02",
+      "labels": {
+        "env": "dev",
+        "tier": "sandbox"
+      },
+      "hostname": "dev-sandbox-02.demo.telehound.local"
+    },
+    {
+      "kind": "node",
+      "name": "staging-worker-01",
+      "labels": {
+        "env": "staging",
+        "tier": "worker"
+      },
+      "hostname": "staging-worker-01.demo.telehound.local"
+    }
+  ],
+  "kube_clusters": [
+    {
+      "kind": "kube_cluster",
+      "name": "prod-gke",
+      "labels": {
+        "cloud": "gcp",
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "kube_cluster",
+      "name": "prod-eks",
+      "labels": {
+        "cloud": "aws",
+        "env": "prod"
+      }
+    },
+    {
+      "kind": "kube_cluster",
+      "name": "staging-gke",
+      "labels": {
+        "cloud": "gcp",
+        "env": "staging"
+      }
+    },
+    {
+      "kind": "kube_cluster",
+      "name": "dev-local",
+      "labels": {
+        "cloud": "local",
+        "env": "dev"
+      }
+    }
+  ],
+  "databases": [
+    {
+      "kind": "db",
+      "name": "prod-postgres",
+      "labels": {
+        "engine": "postgres",
+        "env": "prod"
+      },
+      "description": "Primary production PostgreSQL",
+      "uri": "prod-postgres.demo.telehound.local:5432",
+      "protocol": "postgres"
+    },
+    {
+      "kind": "db",
+      "name": "prod-mysql",
+      "labels": {
+        "engine": "mysql",
+        "env": "prod"
+      },
+      "description": "Production MySQL analytics",
+      "uri": "prod-mysql.demo.telehound.local:3306",
+      "protocol": "mysql"
+    },
+    {
+      "kind": "db",
+      "name": "staging-postgres",
+      "labels": {
+        "engine": "postgres",
+        "env": "staging"
+      },
+      "description": "Staging PostgreSQL",
+      "uri": "staging-postgres.demo.telehound.local:5432",
+      "protocol": "postgres"
+    },
+    {
+      "kind": "db",
+      "name": "dev-sqlite",
+      "labels": {
+        "engine": "sqlite",
+        "env": "dev"
+      },
+      "description": "Dev ephemeral SQLite proxy",
+      "uri": "dev-sqlite.demo.telehound.local",
+      "protocol": "sqlite"
+    }
+  ],
+  "apps": [
+    {
+      "kind": "app",
+      "name": "jenkins",
+      "labels": {
+        "app": "jenkins",
+        "env": "staging"
+      },
+      "description": "CI controller",
+      "uri": "http://jenkins.demo.telehound.local"
+    },
+    {
+      "kind": "app",
+      "name": "argocd",
+      "labels": {
+        "app": "argocd",
+        "env": "prod"
+      },
+      "description": "GitOps UI",
+      "uri": "https://argocd.demo.telehound.local"
+    }
+  ],
+  "windows_desktops": [
+    {
+      "kind": "windows_desktop",
+      "name": "win-prod-dc-01",
+      "labels": {
+        "env": "prod",
+        "ou": "domain-controllers"
+      },
+      "hostname": "win-prod-dc-01.acme-corp.example"
+    },
+    {
+      "kind": "windows_desktop",
+      "name": "win-prod-rds-01",
+      "labels": {
+        "env": "prod",
+        "ou": "rds"
+      },
+      "hostname": "win-prod-rds-01.acme-corp.example"
+    }
+  ],
+  "bots": [
+    {
+      "name": "ci-bot",
+      "roles": [
+        "developer"
+      ],
+      "status": "active",
+      "expires": "2026-06-01T00:00:00Z"
+    },
+    {
+      "name": "expired-bot",
+      "roles": [
+        "developer"
+      ],
+      "status": "expired",
+      "expires": "2024-01-01T00:00:00Z"
+    },
+    {
+      "name": "inactive-bot",
+      "roles": [
+        "kube-viewer"
+      ],
+      "status": "inactive",
+      "expires": "2026-06-01T00:00:00Z"
+    }
+  ],
+  "tokens": [
+    {
+      "name": "expired-join-token",
+      "roles": [
+        "Node"
+      ],
+      "expiry": "2024-06-01T00:00:00Z",
+      "join_method": "token"
+    },
+    {
+      "name": "valid-node-token",
+      "roles": [
+        "Node"
+      ],
+      "expiry": "2026-12-31T00:00:00Z",
+      "join_method": "token"
+    }
+  ],
+  "github_connectors": [
+    {
+      "name": "acme-github",
+      "teams_to_roles": [
+        {
+          "organization": "acme-corp",
+          "team": "eng",
+          "roles": [
+            "developer"
+          ]
+        },
+        {
+          "organization": "acme-corp",
+          "team": "sre",
+          "roles": [
+            "sre"
+          ]
+        },
+        {
+          "organization": "acme-corp",
+          "team": "platform",
+          "roles": [
+            "github-engineer"
+          ]
+        },
+        {
+          "organization": "acme-corp",
+          "team": "security",
+          "roles": [
+            "auditor"
+          ]
+        }
+      ]
+    }
+  ],
+  "activity": {
+    "window": "30d",
+    "window_days": 90,
+    "from": "2025-09-29T15:30:00Z",
+    "to": "2025-12-28T15:30:00Z",
+    "effective_from": "2025-09-29T15:30:00Z",
+    "log_available_from": "2025-09-29T15:30:00Z",
+    "events_scanned": 1842,
+    "max_events": 500000,
+    "users": [
+      {
+        "user": "alice",
+        "last_login": "2025-12-26T15:30:00Z",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "event_count": 48
+      },
+      {
+        "user": "bob",
+        "last_login": "2025-12-27T15:30:00Z",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "event_count": 120
+      },
+      {
+        "user": "dave",
+        "last_login": "2025-12-23T15:30:00Z",
+        "last_seen": "2025-12-23T15:30:00Z",
+        "event_count": 22
+      },
+      {
+        "user": "eve",
+        "last_login": "2025-12-20T15:30:00Z",
+        "last_seen": "2025-12-20T15:30:00Z",
+        "event_count": 15
+      },
+      {
+        "user": "frank",
+        "last_login": "2025-12-25T15:30:00Z",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "event_count": 40
+      },
+      {
+        "user": "heidi",
+        "last_login": "2025-12-16T15:30:00Z",
+        "last_seen": "2025-12-16T15:30:00Z",
+        "event_count": 9
+      },
+      {
+        "user": "judy",
+        "last_login": "2025-12-24T15:30:00Z",
+        "last_seen": "2025-12-24T15:30:00Z",
+        "event_count": 18
+      },
+      {
+        "user": "kevin",
+        "last_login": "2025-12-22T15:30:00Z",
+        "last_seen": "2025-12-22T15:30:00Z",
+        "event_count": 30
+      },
+      {
+        "user": "mike",
+        "last_login": "2025-12-21T15:30:00Z",
+        "last_seen": "2025-12-21T15:30:00Z",
+        "event_count": 14
+      },
+      {
+        "user": "oscar",
+        "last_login": "2025-12-26T15:30:00Z",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "event_count": 55
+      },
+      {
+        "user": "rachel",
+        "last_login": "2025-12-18T15:30:00Z",
+        "last_seen": "2025-12-18T15:30:00Z",
+        "event_count": 11
+      },
+      {
+        "user": "sam",
+        "last_login": "2025-12-25T15:30:00Z",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "event_count": 44
+      },
+      {
+        "user": "tina",
+        "last_login": "2025-12-14T15:30:00Z",
+        "last_seen": "2025-12-14T15:30:00Z",
+        "event_count": 8
+      },
+      {
+        "user": "wendy",
+        "last_login": "2025-12-19T15:30:00Z",
+        "last_seen": "2025-12-19T15:30:00Z",
+        "event_count": 12
+      },
+      {
+        "user": "yuri",
+        "last_login": "2025-12-24T15:30:00Z",
+        "last_seen": "2025-12-24T15:30:00Z",
+        "event_count": 16
+      },
+      {
+        "user": "ci-bot-user",
+        "last_login": "2025-12-27T15:30:00Z",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "event_count": 200
+      },
+      {
+        "user": "deploy-bot",
+        "last_login": "2025-12-26T15:30:00Z",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "event_count": 90
+      },
+      {
+        "user": "admin-bot",
+        "last_login": "2025-12-23T15:30:00Z",
+        "last_seen": "2025-12-23T15:30:00Z",
+        "event_count": 35
+      }
+    ],
+    "resources": [
+      {
+        "user": "alice",
+        "kind": "node",
+        "name": "staging-web-01",
+        "hostname": "staging-web-01.demo.telehound.local",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "count": 20,
+        "logins": [
+          "alice",
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "alice",
+        "kind": "app",
+        "name": "jenkins",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "count": 8
+      },
+      {
+        "user": "bob",
+        "kind": "node",
+        "name": "prod-db-01",
+        "hostname": "prod-db-01.demo.telehound.local",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "count": 40,
+        "logins": [
+          "bob",
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "bob",
+        "kind": "kube_cluster",
+        "name": "prod-gke",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "count": 35
+      },
+      {
+        "user": "bob",
+        "kind": "db",
+        "name": "prod-postgres",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "count": 12,
+        "logins": [
+          "admin"
+        ]
+      },
+      {
+        "user": "dave",
+        "kind": "node",
+        "name": "dev-sandbox-01",
+        "hostname": "dev-sandbox-01.demo.telehound.local",
+        "last_seen": "2025-12-23T15:30:00Z",
+        "count": 10,
+        "logins": [
+          "dave"
+        ]
+      },
+      {
+        "user": "dave",
+        "kind": "kube_cluster",
+        "name": "dev-local",
+        "last_seen": "2025-12-22T15:30:00Z",
+        "count": 8
+      },
+      {
+        "user": "eve",
+        "kind": "app",
+        "name": "grafana",
+        "last_seen": "2025-12-20T15:30:00Z",
+        "count": 15
+      },
+      {
+        "user": "frank",
+        "kind": "db",
+        "name": "prod-postgres",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "count": 25,
+        "logins": [
+          "admin"
+        ]
+      },
+      {
+        "user": "heidi",
+        "kind": "windows_desktop",
+        "name": "win-prod-rds-01",
+        "hostname": "win-prod-rds-01.acme-corp.example",
+        "last_seen": "2025-12-16T15:30:00Z",
+        "count": 9,
+        "logins": [
+          "Administrator"
+        ]
+      },
+      {
+        "user": "judy",
+        "kind": "node",
+        "name": "staging-api-01",
+        "hostname": "staging-api-01.demo.telehound.local",
+        "last_seen": "2025-12-24T15:30:00Z",
+        "count": 12,
+        "logins": [
+          "judy"
+        ]
+      },
+      {
+        "user": "kevin",
+        "kind": "node",
+        "name": "bastion-01",
+        "hostname": "bastion-01.demo.telehound.local",
+        "last_seen": "2025-12-22T15:30:00Z",
+        "count": 18,
+        "logins": [
+          "kevin"
+        ]
+      },
+      {
+        "user": "mike",
+        "kind": "app",
+        "name": "argocd",
+        "last_seen": "2025-12-21T15:30:00Z",
+        "count": 6
+      },
+      {
+        "user": "oscar",
+        "kind": "node",
+        "name": "prod-app-01",
+        "hostname": "prod-app-01.demo.telehound.local",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "count": 22,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "rachel",
+        "kind": "node",
+        "name": "staging-web-02",
+        "hostname": "staging-web-02.demo.telehound.local",
+        "last_seen": "2025-12-18T15:30:00Z",
+        "count": 7,
+        "logins": [
+          "rachel"
+        ]
+      },
+      {
+        "user": "sam",
+        "kind": "node",
+        "name": "prod-app-02",
+        "hostname": "prod-app-02.demo.telehound.local",
+        "last_seen": "2025-12-25T15:30:00Z",
+        "count": 20,
+        "logins": [
+          "sam"
+        ]
+      },
+      {
+        "user": "tina",
+        "kind": "node",
+        "name": "dev-sandbox-02",
+        "hostname": "dev-sandbox-02.demo.telehound.local",
+        "last_seen": "2025-12-14T15:30:00Z",
+        "count": 5,
+        "logins": [
+          "tina"
+        ]
+      },
+      {
+        "user": "wendy",
+        "kind": "app",
+        "name": "jenkins",
+        "last_seen": "2025-12-19T15:30:00Z",
+        "count": 8
+      },
+      {
+        "user": "yuri",
+        "kind": "node",
+        "name": "staging-worker-01",
+        "hostname": "staging-worker-01.demo.telehound.local",
+        "last_seen": "2025-12-24T15:30:00Z",
+        "count": 9,
+        "logins": [
+          "yuri"
+        ]
+      },
+      {
+        "user": "ci-bot-user",
+        "kind": "node",
+        "name": "staging-web-01",
+        "hostname": "staging-web-01.demo.telehound.local",
+        "last_seen": "2025-12-27T15:30:00Z",
+        "count": 120,
+        "logins": [
+          "ubuntu"
+        ]
+      },
+      {
+        "user": "deploy-bot",
+        "kind": "kube_cluster",
+        "name": "staging-gke",
+        "last_seen": "2025-12-26T15:30:00Z",
+        "count": 80
+      },
+      {
+        "user": "admin-bot",
+        "kind": "node",
+        "name": "prod-app-01",
+        "hostname": "prod-app-01.demo.telehound.local",
+        "last_seen": "2025-12-23T15:30:00Z",
+        "count": 30,
+        "logins": [
+          "ubuntu"
+        ]
+      }
+    ]
+  }
+}

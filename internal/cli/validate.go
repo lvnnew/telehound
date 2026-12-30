@@ -44,6 +44,12 @@ func validateGlobalFlags(command string) error {
 	switch command {
 	case "risks", "orphans", "dormant", "report":
 		formats = findingFormats
+	case "diff":
+		formats = []string{
+			string(output.FormatAuto), "text",
+			string(output.FormatJSON), string(output.FormatCSV), string(output.FormatMarkdown),
+			string(output.FormatCompact), string(output.FormatTable), string(output.FormatTree),
+		}
 	}
 	format, err := parseChoice("--format", flagFormat, formats)
 	if err != nil {

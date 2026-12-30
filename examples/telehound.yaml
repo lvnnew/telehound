@@ -65,3 +65,9 @@ dormant:
   # exclude_users: []
   # exclude_roles: []
   # include_bots: false  # bots excluded by default (often API-only, no session events)
+
+# Notifications (diff --notify). Secrets come from the environment only — never put
+# tokens in this file. See docs/notifications.md.
+#   TELEHOUND_TELEGRAM_TOKEN / TELEHOUND_TELEGRAM_CHAT_ID
+#   TELEHOUND_SLACK_WEBHOOK
+#   TELEHOUND_WEBHOOK_URL [/ TELEHOUND_WEBHOOK_SECRET]

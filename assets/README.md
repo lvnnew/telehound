@@ -12,3 +12,5 @@
 | `social-preview.png` | GitHub social preview (1280×640) |
 
 Regenerate GIF: `vhs docs/demo.tape`
+
+Regenerate dormant CLI shot: `telehound dormant -s examples/demo.json` (capture terminal). HTML dormant pages: open `report.html#dormant` in dark/light theme.
