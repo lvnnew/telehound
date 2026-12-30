@@ -10,25 +10,30 @@ import (
 	thclient "github.com/lvnnew/telehound/internal/client"
 	"github.com/lvnnew/telehound/internal/collector"
 	"github.com/lvnnew/telehound/internal/output"
+	"github.com/lvnnew/telehound/internal/snapshot"
 	"github.com/lvnnew/telehound/internal/version"
 )
 
 func newScanCmd() *cobra.Command {
 	var (
-		identity   string
-		profile    string
-		profileDir string
-		proxy      string
-		authServer string
-		insecure   bool
-		outPath    string
+		identity        string
+		profile         string
+		profileDir      string
+		proxy           string
+		authServer      string
+		insecure        bool
+		outPath         string
+		activity        string
+		maxEvents       int
+		activityTimeout string
 	)
 
 	cmd := &cobra.Command{
 		Use:   "scan",
 		Short: "Connect to a live Teleport cluster and write a snapshot",
 		Example: `  telehound scan --identity ./identity.pem --out snapshot.json
-  telehound scan --profile my-cluster --proxy teleport.example.com:443 -o snapshot.json`,
+  telehound scan --profile my-cluster --proxy teleport.example.com:443 -o snapshot.json
+  telehound scan --identity ./identity.pem --activity 90d -o snapshot.json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if outPath == "" {
 				outPath = "snapshot.json"
@@ -63,6 +68,25 @@ func newScanCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if activity != "" {
+				win, norm, err := snapshot.ParseWindow(activity)
+				if err != nil {
+					return err
+				}
+				budget, err := parseActivityTimeout(activityTimeout)
+				if err != nil {
+					return err
+				}
+				if err := c.CollectActivity(ctx, snap, collector.ActivityOptions{
+					Window:     win,
+					WindowStr:  norm,
+					MaxEvents:  maxEvents,
+					TimeBudget: budget,
+					Progress:   os.Stdout,
+				}); err != nil {
+					return err
+				}
+			}
 			if err := snap.Save(outPath); err != nil {
 				return fmt.Errorf("write snapshot: %w", err)
 			}
@@ -83,6 +107,9 @@ func newScanCmd() *cobra.Command {
 	cmd.Flags().StringVar(&authServer, "auth-server", "", "Teleport auth server address")
 	cmd.Flags().BoolVar(&insecure, "insecure", false, "skip TLS verification for proxy discovery")
 	cmd.Flags().StringVarP(&outPath, "out", "o", "snapshot.json", "output snapshot JSON path")
+	cmd.Flags().StringVar(&activity, "activity", "", "collect audit-log activity aggregates for window (e.g. 90d, 30d, 12w, 720h); opt-in")
+	cmd.Flags().IntVar(&maxEvents, "max-events", 500000, "cap audit events scanned with --activity (marks partial when hit)")
+	cmd.Flags().StringVar(&activityTimeout, "activity-timeout", "2m", "wall-clock budget for --activity SearchEvents (e.g. 2m, 90s); marks partial on exceed")
 
 	return cmd
 }

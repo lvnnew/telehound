@@ -10,6 +10,7 @@ type keyMap struct {
 	Tab2    key.Binding
 	Tab3    key.Binding
 	Tab4    key.Binding
+	Tab5    key.Binding
 	Filter  key.Binding
 	Enter   key.Binding
 }
@@ -44,6 +45,10 @@ func defaultKeyMap() keyMap {
 			key.WithKeys("4"),
 			key.WithHelp("4", "orphans"),
 		),
+		Tab5: key.NewBinding(
+			key.WithKeys("5"),
+			key.WithHelp("5", "dormant"),
+		),
 		Filter: key.NewBinding(
 			key.WithKeys("/"),
 			key.WithHelp("/", "filter"),
@@ -61,7 +66,7 @@ func (k keyMap) ShortHelp() []key.Binding {
 
 func (k keyMap) FullHelp() [][]key.Binding {
 	return [][]key.Binding{
-		{k.Filter, k.TabNext, k.Tab1, k.Tab2, k.Tab3, k.Tab4},
+		{k.Filter, k.TabNext, k.Tab1, k.Tab2, k.Tab3, k.Tab4, k.Tab5},
 		{k.Help, k.Quit},
 	}
 }

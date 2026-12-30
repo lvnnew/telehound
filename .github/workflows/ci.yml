@@ -29,3 +29,15 @@ jobs:
         uses: golangci/golangci-lint-action@v6
         with:
           version: v1.64.8
+
+      - name: build windows/amd64
+        run: |
+          mkdir -p dist
+          GOOS=windows GOARCH=amd64 go build -o dist/telehound-windows-amd64.exe ./cmd/telehound
+
+      - name: upload windows/amd64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telehound-windows-amd64
+          path: dist/telehound-windows-amd64.exe
+          if-no-files-found: error

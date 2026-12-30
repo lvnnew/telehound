@@ -2,6 +2,20 @@
 
 All notable changes to telehound are documented in this file.
 
+## [0.3.0] — unreleased
+
+### Dormant access
+
+- `scan --activity 90d` (also `30d` / `12w` / `720h`): SearchEvents aggregates only — last seen, counts, logins; no raw events/IPs/commands/URLs; app usage from `app.session.start`; DB keyed by `db_service` only
+- Collection: newest-first (all fetched events count toward `--max-events`), separate `kube.request` event+time share, `--activity-timeout` (default 2m) with per-call deadlines → **partial**; cheap post-scan coverage probe; first-page permission denied fails clearly; repeated next key → partial
+- Usage filters: exec/sftp/scp count unless event code `…E`/`…F`; kube 404 counts; `port` contributes user activity
+- `telehound dormant`: order user→role→privilege; dormant-role holder names (exclude fully dormant users); dormant-privilege “Unused privileged access” with proper plurals, kube collapsed per role (`--full` lists clusters), skips pairs already in dormant-role; `--kind`, `--full`, `--include-bots`; separate **DORMANT** card; `--fail-on-dormant`; live default 90d
+- Bots excluded from dormancy by default (API-only often emits no session events)
+- Coverage: partial / short audit log availability → low confidence (INFO); clear messages for missing `event` permission
+- `what-can` / `who-can` show last used or **never in \<window\>** when activity exists; text `report` includes compact dormant section; HTML Dormant page + TUI view; summary cards wrap to terminal width
+- Config: `dormant.window` / `exclude_users` / `exclude_roles` / `include_bots` in `telehound.yaml`
+- Demo/scale fixtures include realistic activity; docs: [docs/dormant.md](docs/dormant.md)
+
 ## [0.2.2] — 2026-12-30
 
 ### Polish

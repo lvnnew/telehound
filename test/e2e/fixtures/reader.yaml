@@ -16,7 +16,7 @@ spec:
     windows_desktop_labels:
       '*': ['*']
     rules:
-      - resources: [user, role, node, kube_cluster, kube_server, db, db_server, app, app_server, windows_desktop, bot, bot_instance, github, cluster_auth_preference, token]
+      - resources: [user, role, node, kube_cluster, kube_server, db, db_server, app, app_server, windows_desktop, bot, bot_instance, github, cluster_auth_preference, token, event]
         verbs: [list, read]
   deny:
     rules:

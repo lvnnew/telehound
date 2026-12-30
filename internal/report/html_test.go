@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lvnnew/telehound/internal/analyze"
 	"github.com/lvnnew/telehound/internal/config"
@@ -20,7 +21,8 @@ func TestWriteHTMLDashboardCompact(t *testing.T) {
 	grants := eval.AccessMatrixDisplay()
 	risks := analyze.FindRisks(snap, config.DefaultConfig().Risks, eval)
 	orphans := analyze.FindOrphans(snap, eval)
-	data := BuildReportData(snap, grants, risks, orphans)
+	dormant := analyze.FindDormant(snap, eval, config.DefaultConfig())
+	data := BuildReportData(snap, grants, risks, orphans, dormant)
 	if data.AccessEdges != len(grants) {
 		t.Fatalf("edges %d != grants %d", data.AccessEdges, len(grants))
 	}
@@ -38,7 +40,7 @@ func TestWriteHTMLDashboardCompact(t *testing.T) {
 	if strings.Contains(html, "access-matrix") {
 		t.Fatal("legacy access matrix markup still present")
 	}
-	for _, h := range []string{"Overview", "Risks", "Broadest roles", "Users", "Resources", "Roles", "Orphans"} {
+	for _, h := range []string{"Overview", "Risks", "Broadest roles", "Users", "Resources", "Roles", "Orphans", "Dormant"} {
 		if !strings.Contains(html, h) {
 			t.Fatalf("missing nav %q", h)
 		}
@@ -69,7 +71,7 @@ func TestTopFixesOneRowPerRule(t *testing.T) {
 	grants := eval.AccessMatrixDisplay()
 	risks := analyze.FindRisks(snap, config.DefaultConfig().Risks, eval)
 	orphans := analyze.FindOrphans(snap, eval)
-	data := BuildReportData(snap, grants, risks, orphans)
+	data := BuildReportData(snap, grants, risks, orphans, analyze.FindDormant(snap, eval, config.DefaultConfig()))
 	if len(data.TopFixes) == 0 {
 		t.Fatal("expected top fixes")
 	}
@@ -130,7 +132,7 @@ func TestRoleAssignedCountsPrincipalsNotOnlyGrants(t *testing.T) {
 	grants := eval.AccessMatrixDisplay()
 	risks := analyze.FindRisks(snap, config.DefaultConfig().Risks, eval)
 	orphans := analyze.FindOrphans(snap, eval)
-	data := BuildReportData(snap, grants, risks, orphans)
+	data := BuildReportData(snap, grants, risks, orphans, analyze.FindDormant(snap, eval, config.DefaultConfig()))
 	idx := -1
 	for i, name := range data.RoleNames {
 		if name == "unused-role" {
@@ -168,7 +170,7 @@ func TestWriteHTMLScaleSize(t *testing.T) {
 	}
 	risks := analyze.FindRisks(snap, config.DefaultConfig().Risks, eval)
 	orphans := analyze.FindOrphans(snap, eval)
-	data := BuildReportData(snap, grants, risks, orphans)
+	data := BuildReportData(snap, grants, risks, orphans, analyze.FindDormant(snap, eval, config.DefaultConfig()))
 	var buf bytes.Buffer
 	if err := WriteHTML(&buf, data); err != nil {
 		t.Fatal(err)
@@ -220,7 +222,7 @@ func TestHTMLReportIncludesBotImpersonationGrants(t *testing.T) {
 	}
 	eval := &rbac.Evaluator{Snap: snap}
 	grants := eval.AccessMatrixDisplay()
-	data := BuildReportData(snap, grants, nil, nil)
+	data := BuildReportData(snap, grants, nil, nil, analyze.DormantResult{})
 	var botIdx = -1
 	for i, name := range data.UserNames {
 		if name == "bot-ci" {
@@ -246,4 +248,112 @@ func TestHTMLReportIncludesBotImpersonationGrants(t *testing.T) {
 	if !saw {
 		t.Fatal("expected bot grants in HTML payload")
 	}
+}
+
+func TestDormantReportPageAndLastUsed(t *testing.T) {
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	from := now.AddDate(0, 0, -90)
+	last := now.AddDate(0, 0, -2)
+	snap := &snapshot.Snapshot{
+		Version: snapshot.SchemaVersion,
+		Meta:    snapshot.Meta{ClusterName: "lab", CapturedAt: now, CollectorIdentity: "scanner-bot"},
+		Users: []snapshot.User{
+			{Name: "alice", Roles: []string{"dev"}},
+			{Name: "dave", Roles: []string{"dev"}},  // active elsewhere, unused role
+			{Name: "carol", Roles: []string{"dev"}}, // fully dormant
+			{Name: "scanner-bot", Roles: []string{"dev"}, Bot: true},
+		},
+		Roles: []snapshot.Role{{
+			Name: "dev",
+			Allow: snapshot.RoleConditions{
+				Logins:     []string{"ubuntu"},
+				NodeLabels: map[string][]string{"env": {"dev"}},
+			},
+		}},
+		Nodes: []snapshot.Resource{
+			{Kind: "node", Name: "uuid-dev-1", Hostname: "dev-1", Labels: map[string]string{"env": "dev"}},
+		},
+		Activity: &snapshot.Activity{
+			Window: "90d", WindowDays: 90, From: from, To: now, EffectiveFrom: from, LogAvailableFrom: from,
+			Users: []snapshot.UserActivity{
+				{User: "alice", LastSeen: &last, EventCount: 3},
+				{User: "dave", LastSeen: &last, EventCount: 1},
+			},
+			Resources: []snapshot.ResourceActivity{
+				{User: "alice", Kind: "node", Name: "uuid-dev-1", Hostname: "dev-1", LastSeen: last, Count: 3, Logins: []string{"ubuntu"}},
+				{User: "dave", Kind: "app", Name: "grafana", LastSeen: last, Count: 1},
+			},
+		},
+	}
+	eval := &rbac.Evaluator{Snap: snap}
+	grants := eval.AccessMatrixDisplay()
+	dormant := analyze.FindDormant(snap, eval, config.DefaultConfig())
+	data := BuildReportData(snap, grants, nil, nil, dormant)
+	if !data.Dormant.HasActivity {
+		t.Fatal("expected dormant activity in report payload")
+	}
+	if data.Dormant.Users < 1 || data.Dormant.Roles < 1 {
+		t.Fatalf("headline counts users=%d roles=%d findings=%d", data.Dormant.Users, data.Dormant.Roles, len(data.Dormant.Findings))
+	}
+	if data.Dormant.Window != "90d" {
+		t.Fatalf("window %q", data.Dormant.Window)
+	}
+	alice := indexOf(data.UserNames, "alice")
+	if alice < 0 || alice >= len(data.UserLast) || data.UserLast[alice] == "" {
+		t.Fatalf("alice last-used missing: names=%v last=%v", data.UserNames, data.UserLast)
+	}
+	if len(data.ResLast) == 0 || data.ResLast[0] == "" {
+		t.Fatalf("resource last-used missing: %v names=%v", data.ResLast, data.ResName)
+	}
+	var buf bytes.Buffer
+	if err := WriteHTML(&buf, data); err != nil {
+		t.Fatal(err)
+	}
+	html := buf.String()
+	for _, want := range []string{"Dormant", "Filter user", "Filter role", "Findings by rule", "coverage window", `"hasActivity":true`} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("HTML missing %q", want)
+		}
+	}
+}
+
+func TestDormantReportNoActivityHint(t *testing.T) {
+	snap := &snapshot.Snapshot{
+		Version: snapshot.SchemaVersion,
+		Meta:    snapshot.Meta{ClusterName: "lab"},
+		Users:   []snapshot.User{{Name: "alice", Roles: []string{"dev"}}},
+		Roles: []snapshot.Role{{
+			Name: "dev",
+			Allow: snapshot.RoleConditions{
+				Logins:     []string{"alice"},
+				NodeLabels: map[string][]string{"env": {"dev"}},
+			},
+		}},
+		Nodes: []snapshot.Resource{{Kind: "node", Name: "dev-1", Hostname: "dev-1", Labels: map[string]string{"env": "dev"}}},
+	}
+	eval := &rbac.Evaluator{Snap: snap}
+	data := BuildReportData(snap, eval.AccessMatrixDisplay(), nil, nil, analyze.FindDormant(snap, eval, config.DefaultConfig()))
+	if data.Dormant.HasActivity {
+		t.Fatal("expected no activity")
+	}
+	if len(data.UserLast) != 0 || len(data.ResLast) != 0 {
+		t.Fatal("last-used should be omitted without activity")
+	}
+	var buf bytes.Buffer
+	if err := WriteHTML(&buf, data); err != nil {
+		t.Fatal(err)
+	}
+	html := buf.String()
+	if !strings.Contains(html, "No activity data") {
+		t.Fatal("expected one-line no-activity hint")
+	}
+}
+
+func indexOf(ss []string, want string) int {
+	for i, s := range ss {
+		if s == want {
+			return i
+		}
+	}
+	return -1
 }

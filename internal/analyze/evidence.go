@@ -23,6 +23,9 @@ var ruleFixes = map[string]string{
 	RuleRolelessUser:         "assign least-privilege roles or disable the account",
 	RuleStaleBot:             "renew or remove the expired/inactive bot identity",
 	RuleExpiredToken:         "delete or rotate the expired provisioning token",
+	RuleDormantUser:          "remove unused roles or disable the account if access is no longer needed",
+	RuleDormantRole:          "remove the role from unused holders or confirm the grant is still required",
+	RuleDormantPrivilege:     "remove unused privileged logins/groups from the role or user traits",
 }
 
 func fixFor(ruleID string) string {

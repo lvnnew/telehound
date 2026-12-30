@@ -90,6 +90,10 @@ func clusterFindings(snap *snapshot.Snapshot, eval *rbac.Evaluator) ([]analyze.F
 // printSummary prints inventory cards plus risk-only severity counts and a Hygiene card.
 // Severity numbers match `risks`; Hygiene is the orphan/hygiene finding count.
 func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, _ []analyze.Finding) {
+	printSummaryWithDormant(snap, eval, -1)
+}
+
+func printSummaryWithDormant(snap *snapshot.Snapshot, eval *rbac.Evaluator, dormantCount int) {
 	o := outputOpts()
 	cfg, err := loadRiskConfig()
 	var risks, orphans []analyze.Finding
@@ -98,6 +102,19 @@ func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, _ []analyze.Fin
 		orphans = analyze.FindOrphans(snap, eval)
 	}
 	edges := len(eval.AccessMatrixDisplay())
+	if dormantCount >= 0 {
+		output.SummaryCards(
+			o,
+			len(snap.Users),
+			len(snap.Roles),
+			resourceCount(snap),
+			edges,
+			output.CountSeverities(risks),
+			len(orphans),
+			dormantCount,
+		)
+		return
+	}
 	output.SummaryCards(
 		o,
 		len(snap.Users),

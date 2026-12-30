@@ -43,7 +43,9 @@ telehound risks --snapshot examples/demo.json --fail-on high
 
 ```bash
 telehound scan --identity ./identity.pem --proxy teleport.example.com:443 -o snapshot.json
+telehound scan --identity ./identity.pem --activity 90d -o snapshot.json   # + audit aggregates
 telehound risks --snapshot snapshot.json --fail-on high
+telehound dormant --snapshot snapshot.json
 ```
 
 Auth & role YAML: [docs/auth.md](docs/auth.md) · [deploy/telehound-reader.yaml](deploy/telehound-reader.yaml)
@@ -52,11 +54,12 @@ Auth & role YAML: [docs/auth.md](docs/auth.md) · [deploy/telehound-reader.yaml]
 
 | Command | Description |
 |---------|-------------|
-| `scan` | Collect a cluster snapshot |
+| `scan` | Collect a cluster snapshot (`--activity 90d` for audit aggregates) |
 | `who-can RESOURCE` | Who can access a resource (compact by default; `--full` for tree) |
 | `what-can USER` | What a user can access (compact by default; `--full` for tree) |
 | `risks` | Security findings with severity pills |
 | `orphans` | Unused roles, stale bots, expired tokens |
+| `dormant` | Unused grants from audit activity (separate from risks) |
 | `report` | Summary + optional `--html` / `-o` |
 | `ui` | Interactive TUI |
 | `demo` | Showcase; `--ui` opens the explorer |
@@ -64,12 +67,12 @@ Auth & role YAML: [docs/auth.md](docs/auth.md) · [deploy/telehound-reader.yaml]
 
 Persistent flags: `--snapshot/-s`, `--config/-c`, `--format auto|compact|tree|table|json|csv|markdown`, `--fail-on`, `--wide`, `--no-color` / `NO_COLOR`, `--verbose/-v`.
 
-Command flags: `who-can` / `what-can` — `--full`, `--kind`, `--match`, `--by` (`who-can` also `--login`); `risks` — `--summary`, `--rule`, `--subject`; `report` — `--html` / `-o`; `demo` / `ui` as above. `who-can` and `what-can` default to compact summaries.
+Command flags: `who-can` / `what-can` — `--full`, `--kind`, `--match`, `--by` (`who-can` also `--login`); `risks` — `--summary`, `--rule`, `--subject`; `dormant` — `--summary`, `--user`, `--role`, `--kind`, `--full`, `--include-bots`, `--by`, `--fail-on-dormant`; `scan` — `--activity`, `--max-events`; `report` — `--html` / `-o`; `demo` / `ui` as above. `who-can` and `what-can` default to compact summaries.
 
 ## Docs
 
 - [Site](https://lvnnew.github.io/telehound/) · [Authentication](docs/auth.md) · [Configuration](docs/configuration.md) · [CI gating](docs/ci-gating.md)
-- [Risk rules](docs/risk-rules.md) · [FAQ](docs/faq.md) · [Changelog](CHANGELOG.md)
+- [Risk rules](docs/risk-rules.md) · [Dormant access](docs/dormant.md) · [FAQ](docs/faq.md) · [Changelog](CHANGELOG.md)
 
 ## License
 

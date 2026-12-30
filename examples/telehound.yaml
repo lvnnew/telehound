@@ -58,3 +58,10 @@ risks:
   # Disable entire rule categories by stable rule id.
   # disabled_rules:
   #   - wildcard-login
+
+# Dormant access (requires scan --activity). See docs/dormant.md.
+dormant:
+  window: 90d
+  # exclude_users: []
+  # exclude_roles: []
+  # include_bots: false  # bots excluded by default (often API-only, no session events)

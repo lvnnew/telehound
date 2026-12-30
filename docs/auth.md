@@ -17,6 +17,8 @@ Read-only role: [deploy/telehound-reader.yaml](../deploy/telehound-reader.yaml) 
 
 If scan connects but nodes/apps are empty, the identity role is missing label selectors; add them as in the shipped YAML.
 
+For dormant access (`scan --activity` / `dormant` live), the role must allow `event` **list** and **read**. Missing permission fails with an actionable error — see [dormant.md](dormant.md).
+
 Self-signed / lab clusters: `--insecure` (or connect with `--auth-server host:3025 --insecure`).
 
 ## tsh profile (interactive)

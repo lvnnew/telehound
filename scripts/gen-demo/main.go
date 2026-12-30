@@ -259,6 +259,8 @@ func main() {
 			},
 		},
 	}
+	s.Meta.CollectorIdentity = "scanner-bot"
+	s.Activity = demoActivity(captured)
 
 	outPath := filepath.Join("examples", "demo.json")
 	if err := s.Save(outPath); err != nil {
@@ -276,5 +278,65 @@ func main() {
 		"kube_clusters": len(s.KubeClusters), "databases": len(s.Databases),
 		"apps": len(s.Apps), "windows_desktops": len(s.WindowsDesktops),
 		"bots": len(s.Bots), "tokens": len(s.Tokens),
+		"activity_users": len(s.Activity.Users), "activity_resources": len(s.Activity.Resources),
 	})
+}
+
+func ptrTime(t time.Time) *time.Time { return &t }
+
+// demoActivity invents realistic usage for a subset of principals so dormant
+// findings are visible without raw audit events.
+func demoActivity(captured time.Time) *snapshot.Activity {
+	from := captured.Add(-90 * 24 * time.Hour)
+	act := &snapshot.Activity{
+		Window: "90d", WindowDays: 90, From: from, To: captured,
+		EffectiveFrom: from, LogAvailableFrom: from,
+		EventsScanned: 1842, MaxEvents: 500000,
+	}
+	type ua struct {
+		user string
+		days int
+		n    int
+	}
+	users := []ua{
+		{"alice", 2, 48}, {"bob", 1, 120}, {"dave", 5, 22}, {"eve", 8, 15},
+		{"frank", 3, 40}, {"heidi", 12, 9}, {"judy", 4, 18}, {"kevin", 6, 30},
+		{"mike", 7, 14}, {"oscar", 2, 55}, {"rachel", 10, 11}, {"sam", 3, 44},
+		{"tina", 14, 8}, {"wendy", 9, 12}, {"yuri", 4, 16}, {"ci-bot-user", 1, 200},
+		{"deploy-bot", 2, 90}, {"admin-bot", 5, 35},
+	}
+	for _, u := range users {
+		ls := captured.Add(-time.Duration(u.days) * 24 * time.Hour)
+		act.Users = append(act.Users, snapshot.UserActivity{
+			User: u.user, LastSeen: ptrTime(ls), LastLogin: ptrTime(ls), EventCount: u.n,
+		})
+	}
+	// carol, lisa, victor, ursula, quinn, pat, nina, grace, xena, orphan-user: no activity → dormant
+
+	res := []snapshot.ResourceActivity{
+		{User: "alice", Kind: "node", Name: "staging-web-01", Hostname: "staging-web-01.demo.telehound.local", LastSeen: captured.Add(-2 * 24 * time.Hour), Count: 20, Logins: []string{"alice", "ubuntu"}},
+		{User: "alice", Kind: "app", Name: "jenkins", LastSeen: captured.Add(-3 * 24 * time.Hour), Count: 8},
+		{User: "bob", Kind: "node", Name: "prod-db-01", Hostname: "prod-db-01.demo.telehound.local", LastSeen: captured.Add(-1 * 24 * time.Hour), Count: 40, Logins: []string{"bob", "ubuntu"}},
+		{User: "bob", Kind: "kube_cluster", Name: "prod-gke", LastSeen: captured.Add(-1 * 24 * time.Hour), Count: 35},
+		{User: "bob", Kind: "db", Name: "prod-postgres", LastSeen: captured.Add(-2 * 24 * time.Hour), Count: 12, Logins: []string{"admin"}},
+		{User: "dave", Kind: "node", Name: "dev-sandbox-01", Hostname: "dev-sandbox-01.demo.telehound.local", LastSeen: captured.Add(-5 * 24 * time.Hour), Count: 10, Logins: []string{"dave"}},
+		{User: "dave", Kind: "kube_cluster", Name: "dev-local", LastSeen: captured.Add(-6 * 24 * time.Hour), Count: 8},
+		{User: "eve", Kind: "app", Name: "grafana", LastSeen: captured.Add(-8 * 24 * time.Hour), Count: 15},
+		{User: "frank", Kind: "db", Name: "prod-postgres", LastSeen: captured.Add(-3 * 24 * time.Hour), Count: 25, Logins: []string{"admin"}},
+		{User: "heidi", Kind: "windows_desktop", Name: "win-prod-rds-01", Hostname: "win-prod-rds-01.acme-corp.example", LastSeen: captured.Add(-12 * 24 * time.Hour), Count: 9, Logins: []string{"Administrator"}},
+		{User: "judy", Kind: "node", Name: "staging-api-01", Hostname: "staging-api-01.demo.telehound.local", LastSeen: captured.Add(-4 * 24 * time.Hour), Count: 12, Logins: []string{"judy"}},
+		{User: "kevin", Kind: "node", Name: "bastion-01", Hostname: "bastion-01.demo.telehound.local", LastSeen: captured.Add(-6 * 24 * time.Hour), Count: 18, Logins: []string{"kevin"}},
+		{User: "mike", Kind: "app", Name: "argocd", LastSeen: captured.Add(-7 * 24 * time.Hour), Count: 6},
+		{User: "oscar", Kind: "node", Name: "prod-app-01", Hostname: "prod-app-01.demo.telehound.local", LastSeen: captured.Add(-2 * 24 * time.Hour), Count: 22, Logins: []string{"ubuntu"}},
+		{User: "rachel", Kind: "node", Name: "staging-web-02", Hostname: "staging-web-02.demo.telehound.local", LastSeen: captured.Add(-10 * 24 * time.Hour), Count: 7, Logins: []string{"rachel"}},
+		{User: "sam", Kind: "node", Name: "prod-app-02", Hostname: "prod-app-02.demo.telehound.local", LastSeen: captured.Add(-3 * 24 * time.Hour), Count: 20, Logins: []string{"sam"}},
+		{User: "tina", Kind: "node", Name: "dev-sandbox-02", Hostname: "dev-sandbox-02.demo.telehound.local", LastSeen: captured.Add(-14 * 24 * time.Hour), Count: 5, Logins: []string{"tina"}},
+		{User: "wendy", Kind: "app", Name: "jenkins", LastSeen: captured.Add(-9 * 24 * time.Hour), Count: 8},
+		{User: "yuri", Kind: "node", Name: "staging-worker-01", Hostname: "staging-worker-01.demo.telehound.local", LastSeen: captured.Add(-4 * 24 * time.Hour), Count: 9, Logins: []string{"yuri"}},
+		{User: "ci-bot-user", Kind: "node", Name: "staging-web-01", Hostname: "staging-web-01.demo.telehound.local", LastSeen: captured.Add(-1 * 24 * time.Hour), Count: 120, Logins: []string{"ubuntu"}},
+		{User: "deploy-bot", Kind: "kube_cluster", Name: "staging-gke", LastSeen: captured.Add(-2 * 24 * time.Hour), Count: 80},
+		{User: "admin-bot", Kind: "node", Name: "prod-app-01", Hostname: "prod-app-01.demo.telehound.local", LastSeen: captured.Add(-5 * 24 * time.Hour), Count: 30, Logins: []string{"ubuntu"}},
+	}
+	act.Resources = res
+	return act
 }

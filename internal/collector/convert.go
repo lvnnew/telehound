@@ -129,13 +129,20 @@ func convertUser(u types.User) snapshot.User {
 		t := exp.UTC()
 		expires = &t
 	}
+	created := u.GetCreatedBy()
+	var createdAt *time.Time
+	if !created.Time.IsZero() {
+		t := created.Time.UTC()
+		createdAt = &t
+	}
 	return snapshot.User{
 		Name:      u.GetName(),
 		Roles:     append([]string(nil), u.GetRoles()...),
 		Traits:    copyTraitMap(u.GetTraits()),
 		Bot:       u.IsBot(),
 		Expires:   expires,
-		CreatedBy: u.GetCreatedBy().User.Name,
+		CreatedBy: created.User.Name,
+		CreatedAt: createdAt,
 	}
 }
 

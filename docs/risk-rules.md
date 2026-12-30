@@ -44,6 +44,16 @@ Rule-based risks on **unassigned presets** (not assigned to any user/bot and not
 | `stale-bot` | medium / low | Expired bot identity is **medium**. Status `inactive` / `disabled` / `stopped` / `suspended` is **low**. Live Teleport Bot APIs do not expose a lifecycle status today, so collector fills `user_name` (and expires when present) and leaves `status` empty — inactive stale-bot is only available when a snapshot already carries a real status. Old snapshots that stored the bot user name in `status` are migrated to `user_name` on load |
 | `expired-token` | low | Join or provisioning token past expiry in snapshot metadata |
 
+## Dormant access (separate from risks)
+
+Requires snapshot `activity` from `scan --activity` (see [dormant.md](dormant.md)). Findings use a **DORMANT** card and do not change security `--fail-on` on other commands.
+
+| Rule ID | Default severity | Meaning |
+|---------|------------------|---------|
+| `dormant-role` | low (info if coverage partial/short) | Role unused by N of M **active** holders (fully dormant users are only `dormant-user`) |
+| `dormant-user` | low (info if coverage partial/short) | Principal with grants and no activity in the window (bots excluded by default) |
+| `dormant-privilege` | low (info if coverage partial/short) | Aggregated by role+privilege: unused privileged login on that role’s resources, or privileged kube access to a cluster never used |
+
 ## Ignore, disable, override
 
 **Disable a rule category:**

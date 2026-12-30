@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/lvnnew/telehound/internal/analyze"
 	"github.com/lvnnew/telehound/internal/rbac"
@@ -26,6 +27,11 @@ func renderUserDetail(snap *snapshot.Snapshot, eval *rbac.Evaluator, user string
 		if u.Bot {
 			b.WriteString("Type: machine user (bot)\n")
 		}
+	}
+	if last := userLastUsed(snap, user); last != "" {
+		_, _ = fmt.Fprintf(&b, "Last used: %s\n", last)
+	}
+	if u != nil {
 		if len(u.Traits) > 0 {
 			b.WriteString("\nTraits:\n")
 			keys := sortedKeys(u.Traits)
@@ -73,6 +79,12 @@ func renderResourceDetail(eval *rbac.Evaluator, kind rbac.ResourceKind, name str
 	_, _ = fmt.Fprintf(&b, "%s\n\n", detailTitleStyle.Render(fmt.Sprintf("Resource: %s/%s", kind, shown)))
 
 	grants := eval.WhoCan(kind, name)
+	if eval != nil && eval.Snap != nil {
+		if last := resourceLastUsed(eval.Snap, string(kind), name); last != "" {
+			_, _ = fmt.Fprintf(&b, "Last used: %s\n\n", last)
+		}
+	}
+
 	_, _ = fmt.Fprintf(&b, "%s\n\n", detailTitleStyle.Render(fmt.Sprintf("Who can access (%d)", len(grants))))
 	if len(grants) == 0 {
 		b.WriteString("(no matching grants)\n")
@@ -94,6 +106,76 @@ func renderResourceDetail(eval *rbac.Evaluator, kind rbac.ResourceKind, name str
 		_, _ = fmt.Fprintf(&b, "• %s  role=%s  %s\n", user, g.Role, grantAccessSummary(g))
 	}
 	return b.String()
+}
+
+func renderDormantDetail(res analyze.DormantResult, f *analyze.Finding) string {
+	var b strings.Builder
+	if note := dormantCoverageNote(res); note != "" && (res.Partial || res.CoverageShort || !res.HasActivity) {
+		_, _ = fmt.Fprintf(&b, "%s\n\n", note)
+	} else if res.HasActivity && res.Window != "" {
+		_, _ = fmt.Fprintf(&b, "activity window %s\n\n", res.Window)
+	}
+	if f == nil {
+		if !res.HasActivity {
+			b.WriteString("Collect activity with: telehound scan --activity 90d\n")
+		} else if len(res.Findings) == 0 {
+			b.WriteString("No dormant findings in this window.\n")
+		}
+		return b.String()
+	}
+	b.WriteString(renderFindingDetail(f))
+	return b.String()
+}
+
+func userLastUsed(snap *snapshot.Snapshot, user string) string {
+	if snap == nil || snap.Activity == nil {
+		return ""
+	}
+	idx := snapshot.IndexActivity(snap.Activity)
+	if u, ok := idx.Users[user]; ok {
+		if u.LastSeen != nil {
+			return u.LastSeen.UTC().Format(time.RFC3339)
+		}
+		if u.LastLogin != nil {
+			return u.LastLogin.UTC().Format(time.RFC3339)
+		}
+	}
+	var max time.Time
+	for _, r := range snap.Activity.Resources {
+		if r.User == user && r.LastSeen.After(max) {
+			max = r.LastSeen
+		}
+	}
+	if max.IsZero() {
+		return "unused in window"
+	}
+	return max.UTC().Format(time.RFC3339)
+}
+
+func resourceLastUsed(snap *snapshot.Snapshot, kind, name string) string {
+	if snap == nil || snap.Activity == nil {
+		return ""
+	}
+	host := ""
+	if res, ok := snap.ResourceByKindName(kind, name); ok {
+		host = res.Hostname
+	}
+	var max time.Time
+	for _, r := range snap.Activity.Resources {
+		if r.Kind != kind {
+			continue
+		}
+		if r.Name != name && (host == "" || !strings.EqualFold(r.Hostname, host)) && !strings.EqualFold(r.Name, host) {
+			continue
+		}
+		if r.LastSeen.After(max) {
+			max = r.LastSeen
+		}
+	}
+	if max.IsZero() {
+		return "unused in window"
+	}
+	return max.UTC().Format(time.RFC3339)
 }
 
 func renderFindingDetail(f *analyze.Finding) string {
