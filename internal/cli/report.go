@@ -13,12 +13,14 @@ import (
 
 func newReportCmd() *cobra.Command {
 	var htmlPath string
+	var outPath string
 
 	cmd := &cobra.Command{
 		Use:   "report",
 		Short: "Full access and risk report",
 		Example: `  telehound report --snapshot examples/demo.json
-  telehound report --snapshot examples/demo.json --html report.html`,
+  telehound report --snapshot examples/demo.json --html report.html
+  telehound report --snapshot examples/demo.json -o report.html`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			snap, err := loadSnapshot(true)
 			if err != nil {
@@ -49,6 +51,9 @@ func newReportCmd() *cobra.Command {
 				}
 			}
 
+			if htmlPath == "" {
+				htmlPath = outPath
+			}
 			if htmlPath != "" {
 				data := report.BuildReportData(snap, grants, risks, orphans)
 				f, err := os.Create(htmlPath)
@@ -69,5 +74,6 @@ func newReportCmd() *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&htmlPath, "html", "", "write self-contained HTML report to path")
+	cmd.Flags().StringVarP(&outPath, "out", "o", "", "alias for --html")
 	return cmd
 }

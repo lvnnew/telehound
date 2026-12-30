@@ -225,6 +225,29 @@
       <div class="card sev-medium"><div class="num">{{index .SeverityCounts "medium"}}</div><div class="lbl">Medium</div></div>
     </div>
 
+    <section id="broadest">
+      <h2>Broadest roles</h2>
+      {{if not .BroadestRoles}}<p class="text-muted">No role grants.</p>{{else}}
+      <table>
+        <thead><tr><th>Role</th><th>Users</th><th>Resources</th><th>Nodes</th><th>Apps</th><th>Kube</th><th>DB</th><th>Desktops</th></tr></thead>
+        <tbody>
+        {{range .BroadestRoles}}
+          <tr>
+            <td class="mono">{{.Role}}{{if .Preset}} <span class="text-muted">(preset)</span>{{end}}</td>
+            <td>{{.Users}}</td>
+            <td>{{.Resources}}</td>
+            <td>{{.Nodes}}</td>
+            <td>{{.Apps}}</td>
+            <td>{{.Kube}}</td>
+            <td>{{.DBs}}</td>
+            <td>{{.Desktops}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+      {{end}}
+    </section>
+
     <section id="risks">
       <h2>Security risks</h2>
       {{if not .Risks}}<p class="text-muted">No risk findings.</p>{{else}}

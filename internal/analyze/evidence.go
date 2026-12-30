@@ -7,15 +7,17 @@ import (
 )
 
 var ruleFixes = map[string]string{
-	RuleDangerousLogin:     "remove dangerous logins or restrict node/desktop labels",
-	RuleSystemMasters:      "remove system:masters from kubernetes_groups",
-	RuleDangerousKubeGroup: "remove dangerous kubernetes_groups or scope kubernetes_labels",
-	RulePrivEscalation:     "remove create/update/delete/upsert on access-granting resources",
-	RuleImpersonate:        "narrow impersonate users/roles; avoid wildcards",
-	RuleSelfApproval:       "split request and review roles so the same role cannot self-approve",
-	RuleWildcardLabels:     "replace *:* with specific labels (keep only for inventory list/read)",
-	RuleWildcardDBUsers:    "replace db_users: ['*'] with explicit database users",
-	RuleWildcardLogin:      "replace logins: ['*'] with explicit SSH/Windows logins",
+	RuleDangerousLogin:       "remove dangerous logins or restrict node/desktop labels",
+	RuleSystemMasters:        "remove system:masters from kubernetes_groups",
+	RuleDangerousKubeGroup:   "remove dangerous kubernetes_groups or scope kubernetes_labels",
+	RulePrivEscalation:       "remove create/update/delete/upsert on access-granting resources",
+	RuleImpersonate:          "narrow impersonate users/roles; avoid wildcards",
+	RuleSelfApproval:         "split request and review roles so the same role cannot self-approve",
+	RuleWildcardLabels:       "replace *:* with specific labels (keep only for inventory list/read)",
+	RuleWildcardDBUsers:      "replace db_users: ['*'] with explicit database users",
+	RuleWildcardLogin:        "replace logins: ['*'] with explicit SSH/Windows logins",
+	RuleShadowedRoles:        "remove the redundant role from users who already hold the covering role",
+	RuleBroadPrivilegedGrant: "narrow selectors or remove privileged logins/groups from the broad role",
 }
 
 func fixFor(ruleID string) string {

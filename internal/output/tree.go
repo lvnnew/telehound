@@ -36,6 +36,12 @@ type grantUserNode struct {
 
 // PrintGrantTree renders grants grouped by user → role → resource.
 func PrintGrantTree(o Options, grants []rbac.Grant, title string) {
+	PrintGrantTreeDisplay(o, grants, title, nil, true)
+}
+
+// PrintGrantTreeDisplay is like PrintGrantTree but can rewrite resource names.
+// When full is false and display is set, node UUIDs become hostnames.
+func PrintGrantTreeDisplay(o Options, grants []rbac.Grant, title string, display func(kind, name string) string, full bool) {
 	w := o.writer()
 	color := o.ColorEnabled()
 	if title != "" {
@@ -55,7 +61,11 @@ func PrintGrantTree(o Options, grants []rbac.Grant, title string) {
 		if userMap[g.User][g.Role] == nil {
 			userMap[g.User][g.Role] = make(map[grantResKey]*grantResNode)
 		}
-		k := grantResKey{kind: string(g.ResourceKind), name: g.ResourceName}
+		name := g.ResourceName
+		if !full && display != nil {
+			name = display(string(g.ResourceKind), g.ResourceName)
+		}
+		k := grantResKey{kind: string(g.ResourceKind), name: name}
 		acc := formatGrantAccess(g)
 		via := strings.TrimSpace(g.Via)
 		if existing, ok := userMap[g.User][g.Role][k]; ok {

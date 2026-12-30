@@ -53,7 +53,7 @@ func renderUserDetail(snap *snapshot.Snapshot, eval *rbac.Evaluator, user string
 	for _, kind := range kinds {
 		_, _ = fmt.Fprintf(&b, "%s\n", titleStyle.Render(kind))
 		for _, g := range byKind[kind] {
-			_, _ = fmt.Fprintf(&b, "  • %s  role=%s  %s\n", g.ResourceName, g.Role, grantAccessSummary(g))
+			_, _ = fmt.Fprintf(&b, "  • %s  role=%s  %s\n", snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName), g.Role, grantAccessSummary(g))
 		}
 		b.WriteString("\n")
 	}
@@ -62,7 +62,11 @@ func renderUserDetail(snap *snapshot.Snapshot, eval *rbac.Evaluator, user string
 
 func renderResourceDetail(eval *rbac.Evaluator, kind rbac.ResourceKind, name string) string {
 	var b strings.Builder
-	_, _ = fmt.Fprintf(&b, "%s\n\n", detailTitleStyle.Render(fmt.Sprintf("Resource: %s/%s", kind, name)))
+	shown := name
+	if eval != nil && eval.Snap != nil {
+		shown = eval.Snap.DisplayNameFor(string(kind), name)
+	}
+	_, _ = fmt.Fprintf(&b, "%s\n\n", detailTitleStyle.Render(fmt.Sprintf("Resource: %s/%s", kind, shown)))
 
 	grants := eval.WhoCan(kind, name)
 	_, _ = fmt.Fprintf(&b, "%s\n\n", detailTitleStyle.Render(fmt.Sprintf("Who can access (%d)", len(grants))))
@@ -91,7 +95,9 @@ func renderFindingDetail(f *analyze.Finding) string {
 	var b strings.Builder
 	_, _ = fmt.Fprintf(&b, "%s %s\n\n", severityBadge(string(f.Severity)), detailTitleStyle.Render(f.Title))
 	_, _ = fmt.Fprintf(&b, "ID: %s\n", f.ID)
-	if f.Description != "" {
+	if f.EvidenceSummary != "" {
+		_, _ = fmt.Fprintf(&b, "\n%s\n", f.EvidenceSummary)
+	} else if f.Description != "" {
 		_, _ = fmt.Fprintf(&b, "\n%s\n", f.Description)
 	}
 	subj := findingSubject(*f)

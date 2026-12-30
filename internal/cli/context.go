@@ -85,10 +85,15 @@ func clusterFindings(snap *snapshot.Snapshot, eval *rbac.Evaluator) ([]analyze.F
 	return all, nil
 }
 
-func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, findings []analyze.Finding) {
+// printSummary always uses cluster-wide risk+orphan findings so cards match across commands.
+func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, _ []analyze.Finding) {
 	o := outputOpts()
-	if findings == nil {
-		findings = []analyze.Finding{}
+	all, err := clusterFindings(snap, eval)
+	if err != nil {
+		all = nil
+	}
+	if all == nil {
+		all = []analyze.Finding{}
 	}
 	edges := len(eval.AccessMatrix())
 	output.SummaryCards(
@@ -97,7 +102,7 @@ func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, findings []anal
 		len(snap.Roles),
 		resourceCount(snap),
 		edges,
-		output.CountSeverities(findings),
+		output.CountSeverities(all),
 	)
 }
 
@@ -145,7 +150,7 @@ func normalizeKind(s string) rbac.ResourceKind {
 		return rbac.ResourceDB
 	case "app", "application":
 		return rbac.ResourceApp
-	case "windows", "windows_desktop", "win":
+	case "windows", "windows_desktop", "win", "desktop":
 		return rbac.ResourceWindowsDesktop
 	default:
 		return rbac.ResourceKind(s)
@@ -153,13 +158,11 @@ func normalizeKind(s string) rbac.ResourceKind {
 }
 
 func findResourcesByName(snap *snapshot.Snapshot, name string) []snapshot.Resource {
-	var out []snapshot.Resource
-	for _, res := range append(append(append(append(snap.Nodes, snap.KubeClusters...), snap.Databases...), snap.Apps...), snap.WindowsDesktops...) {
-		if res.Name == name || strings.EqualFold(res.Name, name) {
-			out = append(out, res)
-		}
-	}
-	return out
+	return snap.LookupResources("", name)
+}
+
+func findResourcesByKindName(snap *snapshot.Snapshot, kind rbac.ResourceKind, name string) []snapshot.Resource {
+	return snap.LookupResources(string(kind), name)
 }
 
 func grantAccessSummary(g rbac.Grant) string {
@@ -313,31 +316,88 @@ func emitFindings(findings []analyze.Finding, title string) error {
 }
 
 func emitGrants(grants []rbac.Grant, title string) error {
+	return emitGrantOutput(nil, grants, title, true, "", "", "role", false)
+}
+
+func emitWhatCan(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by string) error {
+	return emitGrantOutput(snap, grants, title, full, kind, match, by, false)
+}
+
+func emitWhoCan(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by string) error {
+	return emitGrantOutput(snap, grants, title, full, kind, match, by, true)
+}
+
+func emitGrantOutput(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by string, who bool) error {
 	o := outputOpts()
 	w := os.Stdout
+	// json/csv stay complete and keep internal resource names.
 	switch o.Format {
 	case output.FormatJSON:
 		return output.WriteJSON(w, map[string]any{"title": title, "grants": grantsToJSON(grants)})
 	case output.FormatCSV:
 		rows := grantTableRows(grants)
 		return output.WriteCSV(w, []string{"user", "role", "kind", "resource", "access"}, rows)
+	}
+
+	filtered := grants
+	if snap != nil {
+		k := rbac.ResourceKind("")
+		if kind != "" {
+			k = normalizeKind(kind)
+		}
+		filtered = output.FilterGrants(snap, grants, k, match)
+	}
+
+	switch o.Format {
 	case output.FormatMarkdown:
 		_, _ = fmt.Fprintf(w, "### %s\n\n", title)
-		return output.WriteMarkdownTable(w, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
-	default:
-		eff := output.EffectiveGrantFormat(o.Format)
-		switch eff {
-		case output.FormatTree:
-			output.PrintGrantTree(o, grants, title)
-			return nil
-		case output.FormatTable:
-			_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
-			output.PrintBorderedTable(o, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(grants))
-			return nil
-		default:
-			return fmt.Errorf("unsupported format %q for grants", o.Format)
-		}
+		return output.WriteMarkdownTable(w, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRows(filtered))
 	}
+
+	eff := output.EffectiveGrantFormat(o.Format)
+	if full || o.Format == output.FormatTree {
+		eff = output.FormatTree
+	}
+	display := func(kind, name string) string {
+		if snap == nil {
+			return name
+		}
+		return snap.DisplayNameFor(kind, name)
+	}
+	switch eff {
+	case output.FormatTree:
+		output.PrintGrantTreeDisplay(o, filtered, title, display, full)
+		return nil
+	case output.FormatTable:
+		_, _ = fmt.Fprintf(w, "\n%s\n\n", title)
+		output.PrintBorderedTable(o, []string{"User", "Role", "Kind", "Resource", "Access"}, grantTableRowsDisplay(snap, filtered, full))
+		return nil
+	case output.FormatCompact:
+		q := output.GrantQuery{Match: match, By: by, Full: full, WhoCan: who, Snap: snap}
+		if kind != "" {
+			q.Kind = normalizeKind(kind)
+		}
+		if who {
+			output.PrintWhoCanCompact(o, q, filtered, title)
+		} else {
+			output.PrintWhatCanCompact(o, q, "", filtered, title)
+		}
+		return nil
+	default:
+		return fmt.Errorf("unsupported format %q for grants", o.Format)
+	}
+}
+
+func grantTableRowsDisplay(snap *snapshot.Snapshot, grants []rbac.Grant, full bool) [][]string {
+	rows := make([][]string, len(grants))
+	for i, g := range grants {
+		name := g.ResourceName
+		if !full && snap != nil {
+			name = snap.DisplayNameFor(string(g.ResourceKind), g.ResourceName)
+		}
+		rows[i] = []string{g.User, g.Role, string(g.ResourceKind), name, grantAccessSummary(g)}
+	}
+	return rows
 }
 
 func grantTableRows(grants []rbac.Grant) [][]string {

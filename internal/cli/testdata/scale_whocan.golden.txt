@@ -1,0 +1,13 @@
+Who can access node/prod-node-01.example
+
+Effective access
+  users 36 · logins: root,ubuntu
+
+role access  [preset]  31 users  login root
+  matching: *:* wildcard
+  users: user-01, user-02, user-03, user-04, user-05 +26 more
+
+role ssh-prod-web  36 users  login ubuntu
+  matching: all selector keys matched
+  users: user-01, user-02, user-03, user-04, user-05 +31 more
+

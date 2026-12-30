@@ -1,9 +1,12 @@
 package output
 
-// EffectiveGrantFormat resolves auto/tree/table for grant commands.
+// EffectiveGrantFormat resolves auto/tree/table/compact for grant commands.
+// Auto defaults to compact summaries; use --full or --format tree for the grant tree.
 func EffectiveGrantFormat(f Format) Format {
 	switch f {
-	case FormatAuto, FormatTree:
+	case FormatAuto, FormatCompact:
+		return FormatCompact
+	case FormatTree:
 		return FormatTree
 	case FormatTable:
 		return FormatTable

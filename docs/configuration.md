@@ -37,15 +37,17 @@ risks:
 ## Output format
 
 ```bash
-telehound what-can bob -s examples/demo.json          # tree (auto)
-telehound what-can bob -s examples/demo.json --format table
+telehound what-can bob -s examples/demo.json          # compact summary (auto)
+telehound what-can bob -s examples/demo.json --full   # full grant tree
+telehound what-can bob -s examples/demo.json --kind node --match 'prod-*'
+telehound who-can node/prod-db-01 -s examples/demo.json
 telehound risks -s examples/demo.json --format json
 ```
 
 | `--format` | Use case |
 |------------|----------|
-| `auto` | Tree for who-can/what-can; bordered table elsewhere |
-| `tree` | Access grant tree with *why* |
+| `auto` | Compact summary for who-can/what-can; bordered table elsewhere |
+| `tree` | Full access grant tree with *why* (`--full` on what-can/who-can) |
 | `table` | Bordered lipgloss table + severity pills |
 | `json` / `csv` / `markdown` | Machine formats (no summary cards) |
 
@@ -55,6 +57,7 @@ telehound risks -s examples/demo.json --format json
 
 ```bash
 telehound report --snapshot examples/demo.json --html report.html
+telehound report --snapshot examples/demo.json -o report.html
 ```
 
 Self-contained HTML with risk summary, hygiene findings, and access matrix.
