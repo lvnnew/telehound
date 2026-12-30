@@ -1,0 +1,207 @@
+package diff
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+	"time"
+
+	"github.com/lvnnew/telehound/internal/output"
+)
+
+// RenderText writes a compact human-readable diff.
+func RenderText(w io.Writer, res Result, opts Options, noColor bool) error {
+	_, _ = fmt.Fprintf(w, "DIFF  %s\n", res.Cluster)
+	_, _ = fmt.Fprintf(w, "  %s  →  %s\n", formatTime(res.OldTime), formatTime(res.NewTime))
+	for _, warn := range res.Warnings {
+		_, _ = fmt.Fprintf(w, "  warning: %s\n", warn)
+	}
+	s := res.Summary
+	_, _ = fmt.Fprintf(w, "  %s", summaryLine(s))
+	_, _ = fmt.Fprintln(w)
+
+	if opts.Summary {
+		return nil
+	}
+	if !res.HasChange {
+		_, _ = fmt.Fprintln(w, "No changes.")
+		return nil
+	}
+
+	groups := groupForDisplay(res.Changes)
+	for _, g := range groups {
+		_, _ = fmt.Fprintf(w, "\n%s\n", g.title)
+		for _, c := range g.changes {
+			prefix := "  · "
+			if c.Privileged {
+				if noColor {
+					prefix = "  ! "
+				} else {
+					prefix = "  \033[1;31m!\033[0m "
+				}
+			}
+			_, _ = fmt.Fprintf(w, "%s%s\n", prefix, c.Title)
+			if opts.Full && c.Detail != "" {
+				for _, line := range strings.Split(c.Detail, "\n") {
+					_, _ = fmt.Fprintf(w, "      %s\n", line)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// RenderMarkdown writes a markdown diff report.
+func RenderMarkdown(w io.Writer, res Result, opts Options) error {
+	_, _ = fmt.Fprintf(w, "# Diff: %s\n\n", res.Cluster)
+	_, _ = fmt.Fprintf(w, "%s → %s\n\n", formatTime(res.OldTime), formatTime(res.NewTime))
+	for _, warn := range res.Warnings {
+		_, _ = fmt.Fprintf(w, "> warning: %s\n\n", warn)
+	}
+	_, _ = fmt.Fprintf(w, "%s\n\n", summaryLine(res.Summary))
+	if opts.Summary || !res.HasChange {
+		if !res.HasChange {
+			_, _ = fmt.Fprintln(w, "No changes.")
+		}
+		return nil
+	}
+	groups := groupForDisplay(res.Changes)
+	for _, g := range groups {
+		_, _ = fmt.Fprintf(w, "## %s\n\n", g.title)
+		for _, c := range g.changes {
+			mark := "-"
+			if c.Privileged {
+				mark = "- **!**"
+			}
+			_, _ = fmt.Fprintf(w, "%s %s\n", mark, c.Title)
+			if opts.Full && c.Detail != "" {
+				_, _ = fmt.Fprintf(w, "\n  ```\n  %s\n  ```\n", c.Detail)
+			}
+		}
+		_, _ = fmt.Fprintln(w)
+	}
+	return nil
+}
+
+// RenderJSON writes the full Result as JSON.
+func RenderJSON(w io.Writer, res Result) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(res)
+}
+
+// RenderCSV writes a flat CSV of changes.
+func RenderCSV(w io.Writer, res Result) error {
+	cw := csv.NewWriter(w)
+	_ = cw.Write([]string{"kind", "cause", "privileged", "severity", "title", "user", "role", "resource_kind", "resource", "count"})
+	for _, c := range res.Changes {
+		priv := "false"
+		if c.Privileged {
+			priv = "true"
+		}
+		_ = cw.Write([]string{
+			c.Kind, c.Cause, priv, c.Severity, c.Title,
+			c.User, c.Role, c.ResourceKind, c.Resource, fmt.Sprintf("%d", c.Count),
+		})
+	}
+	cw.Flush()
+	return cw.Error()
+}
+
+func formatTime(t time.Time) string {
+	if t.IsZero() {
+		return "(unknown)"
+	}
+	return t.UTC().Format("2006-01-02 15:04 UTC")
+}
+
+func summaryLine(s Summary) string {
+	parts := []string{}
+	if s.PrivilegedGained > 0 {
+		parts = append(parts, output.Plural(s.PrivilegedGained, "privileged gain", "privileged gains"))
+	}
+	if s.AccessGained > 0 {
+		parts = append(parts, output.Plural(s.AccessGained, "access gain", "access gains"))
+	}
+	if s.AccessLost > 0 {
+		parts = append(parts, output.Plural(s.AccessLost, "access loss", "access losses"))
+	}
+	if s.UsersAdded+s.UsersRemoved > 0 {
+		parts = append(parts, fmt.Sprintf("users +%d/-%d", s.UsersAdded, s.UsersRemoved))
+	}
+	if s.RolesAdded+s.RolesRemoved+s.RolesChanged > 0 {
+		parts = append(parts, fmt.Sprintf("roles +%d/-%d/~%d", s.RolesAdded, s.RolesRemoved, s.RolesChanged))
+	}
+	if s.ResourcesAdded+s.ResourcesRemoved > 0 {
+		parts = append(parts, fmt.Sprintf("resources +%d/-%d", s.ResourcesAdded, s.ResourcesRemoved))
+	}
+	if s.FindingsNew+s.FindingsResolved > 0 {
+		parts = append(parts, fmt.Sprintf("findings +%d/-%d", s.FindingsNew, s.FindingsResolved))
+	}
+	if len(parts) == 0 {
+		return "no changes"
+	}
+	return strings.Join(parts, " · ") + fmt.Sprintf("  (%d total)", s.Total)
+}
+
+type displayGroup struct {
+	title   string
+	changes []Change
+}
+
+func groupForDisplay(changes []Change) []displayGroup {
+	order := []struct {
+		title string
+		match func(Change) bool
+	}{
+		{"Privileged gains", func(c Change) bool {
+			return c.Privileged && (c.Kind == KindAccessGained || c.Kind == KindRoleAdded || c.Kind == KindRoleChanged || c.Kind == KindFindingNew)
+		}},
+		{"Access gained", func(c Change) bool { return c.Kind == KindAccessGained && !c.Privileged }},
+		{"Access lost", func(c Change) bool { return c.Kind == KindAccessLost }},
+		{"Users", func(c Change) bool {
+			return c.Kind == KindUserAdded || c.Kind == KindUserRemoved || c.Kind == KindUserChanged
+		}},
+		{"Roles", func(c Change) bool {
+			return (c.Kind == KindRoleAdded || c.Kind == KindRoleRemoved || c.Kind == KindRoleChanged) && !c.Privileged
+		}},
+		{"Resources", func(c Change) bool {
+			return c.Kind == KindResourceAdded || c.Kind == KindResourceRemoved
+		}},
+		{"Bots", func(c Change) bool {
+			return c.Kind == KindBotAdded || c.Kind == KindBotRemoved || c.Kind == KindBotChanged
+		}},
+		{"Findings", func(c Change) bool {
+			return (c.Kind == KindFindingNew || c.Kind == KindFindingResolved) && !c.Privileged
+		}},
+	}
+	seen := make([]bool, len(changes))
+	var groups []displayGroup
+	for _, o := range order {
+		var list []Change
+		for i, c := range changes {
+			if seen[i] {
+				continue
+			}
+			if o.match(c) {
+				list = append(list, c)
+				seen[i] = true
+			}
+		}
+		if len(list) > 0 {
+			groups = append(groups, displayGroup{title: o.title, changes: list})
+		}
+	}
+	var rest []Change
+	for i, c := range changes {
+		if !seen[i] {
+			rest = append(rest, c)
+		}
+	}
+	if len(rest) > 0 {
+		groups = append(groups, displayGroup{title: "Other", changes: rest})
+	}
+	return groups
+}

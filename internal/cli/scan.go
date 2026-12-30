@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 
@@ -9,6 +10,7 @@ import (
 
 	thclient "github.com/lvnnew/telehound/internal/client"
 	"github.com/lvnnew/telehound/internal/collector"
+	"github.com/lvnnew/telehound/internal/diff"
 	"github.com/lvnnew/telehound/internal/output"
 	"github.com/lvnnew/telehound/internal/snapshot"
 	"github.com/lvnnew/telehound/internal/version"
@@ -23,6 +25,8 @@ func newScanCmd() *cobra.Command {
 		authServer      string
 		insecure        bool
 		outPath         string
+		snapshotDir     string
+		keep            int
 		activity        string
 		maxEvents       int
 		activityTimeout string
@@ -33,8 +37,12 @@ func newScanCmd() *cobra.Command {
 		Short: "Connect to a live Teleport cluster and write a snapshot",
 		Example: `  telehound scan --identity ./identity.pem --out snapshot.json
   telehound scan --profile my-cluster --proxy teleport.example.com:443 -o snapshot.json
-  telehound scan --identity ./identity.pem --activity 90d -o snapshot.json`,
+  telehound scan --identity ./identity.pem --activity 90d -o snapshot.json
+  telehound scan --identity ./identity.pem --snapshot-dir ./snapshots --keep 14`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if snapshotDir != "" && cmd.Flags().Changed("out") {
+				return fmt.Errorf("--snapshot-dir cannot be combined with --out/-o")
+			}
 			if outPath == "" {
 				outPath = "snapshot.json"
 			}
@@ -87,6 +95,30 @@ func newScanCmd() *cobra.Command {
 					return err
 				}
 			}
+			if snapshotDir != "" {
+				if err := snap.Validate(); err != nil {
+					return err
+				}
+				data, err := json.MarshalIndent(snap, "", "  ")
+				if err != nil {
+					return err
+				}
+				path, pruned, err := diff.WriteTimestamped(snapshotDir, data, keep)
+				if err != nil {
+					return fmt.Errorf("write snapshot dir: %w", err)
+				}
+				if flagVerbose {
+					_, _ = fmt.Fprintf(os.Stdout, "wrote snapshot to %s (%s, %s)", path,
+						output.Plural(len(snap.Users), "user", "users"), output.Plural(len(snap.Roles), "role", "roles"))
+					if pruned > 0 {
+						_, _ = fmt.Fprintf(os.Stdout, "; pruned %d old snapshot(s)", pruned)
+					}
+					_, _ = fmt.Fprintln(os.Stdout)
+				} else {
+					_, _ = fmt.Fprintf(os.Stdout, "wrote %s\n", path)
+				}
+				return nil
+			}
 			if err := snap.Save(outPath); err != nil {
 				return fmt.Errorf("write snapshot: %w", err)
 			}
@@ -107,6 +139,8 @@ func newScanCmd() *cobra.Command {
 	cmd.Flags().StringVar(&authServer, "auth-server", "", "Teleport auth server address")
 	cmd.Flags().BoolVar(&insecure, "insecure", false, "skip TLS verification for proxy discovery")
 	cmd.Flags().StringVarP(&outPath, "out", "o", "snapshot.json", "output snapshot JSON path")
+	cmd.Flags().StringVar(&snapshotDir, "snapshot-dir", "", "write a timestamped telehound-YYYYMMDD-HHMMSS.json into DIR")
+	cmd.Flags().IntVar(&keep, "keep", 0, "with --snapshot-dir, keep only N newest managed snapshots (prune older)")
 	cmd.Flags().StringVar(&activity, "activity", "", "collect audit-log activity aggregates for window (e.g. 90d, 30d, 12w, 720h); opt-in")
 	cmd.Flags().IntVar(&maxEvents, "max-events", 500000, "cap audit events scanned with --activity (marks partial when hit)")
 	cmd.Flags().StringVar(&activityTimeout, "activity-timeout", "2m", "wall-clock budget for --activity SearchEvents (e.g. 2m, 90s); marks partial on exceed")

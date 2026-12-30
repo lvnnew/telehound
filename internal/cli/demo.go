@@ -14,13 +14,17 @@ import (
 )
 
 func newDemoCmd() *cobra.Command {
-	var openUI bool
+	var openUI, showDiff bool
 	cmd := &cobra.Command{
 		Use:   "demo",
 		Short: "Run showcase commands against the demo snapshot",
 		Example: `  telehound demo
-  telehound demo --ui`,
+  telehound demo --ui
+  telehound demo --diff`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if openUI && showDiff {
+				return fmt.Errorf("--ui and --diff cannot be combined")
+			}
 			if openUI {
 				if !term.IsTerminal(int(os.Stdin.Fd())) {
 					return fmt.Errorf("telehound demo --ui requires an interactive terminal (stdin is not a TTY)\n\nTry: telehound report --snapshot examples/demo.json --html report.html")
@@ -42,6 +46,28 @@ func newDemoCmd() *cobra.Command {
 			exe, err := os.Executable()
 			if err != nil {
 				return err
+			}
+			if showDiff {
+				before := resolveDemoBefore()
+				if before == "" {
+					return fmt.Errorf("demo-before snapshot not found; expected %s", snapshot.DemoBeforePath())
+				}
+				_, _ = fmt.Fprintf(os.Stdout, "\n═══ demo: diff ═══\n")
+				c := exec.Command(exe, "diff", before, path)
+				c.Stdout = os.Stdout
+				c.Stderr = os.Stderr
+				if err := c.Run(); err != nil {
+					return fmt.Errorf("demo step diff: %w", err)
+				}
+				_, _ = fmt.Fprintf(os.Stdout, "\n═══ demo: notify (dry-run) ═══\n")
+				c = exec.Command(exe, "diff", before, path, "--notify", "webhook", "--dry-run", "--summary")
+				c.Stdout = os.Stdout
+				c.Stderr = os.Stderr
+				c.Env = append(os.Environ(), "TELEHOUND_WEBHOOK_URL=https://example.invalid/hook")
+				if err := c.Run(); err != nil {
+					return fmt.Errorf("demo step notify: %w", err)
+				}
+				return nil
 			}
 			showcase := []struct {
 				name string
@@ -65,6 +91,7 @@ func newDemoCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&openUI, "ui", false, "open interactive TUI on the embedded demo snapshot")
+	cmd.Flags().BoolVar(&showDiff, "diff", false, "show snapshot diff + dry-run notification against demo-before")
 	return cmd
 }
 
@@ -77,10 +104,18 @@ func loadDemoSnapshot() (*snapshot.Snapshot, error) {
 }
 
 func resolveDemoSnapshot() string {
+	return resolveSnapshotFile(snapshot.DemoPath(), snapshot.LoadDemo, "telehound-demo.json")
+}
+
+func resolveDemoBefore() string {
+	return resolveSnapshotFile(snapshot.DemoBeforePath(), snapshot.LoadDemoBefore, "telehound-demo-before.json")
+}
+
+func resolveSnapshotFile(rel string, embedLoad func() (*snapshot.Snapshot, error), tmpName string) string {
 	cwd, _ := os.Getwd()
 	candidates := []string{
-		snapshot.DemoPath(),
-		filepath.Join(cwd, snapshot.DemoPath()),
+		rel,
+		filepath.Join(cwd, rel),
 	}
 	for _, p := range candidates {
 		if _, err := os.Stat(p); err == nil {
@@ -88,12 +123,11 @@ func resolveDemoSnapshot() string {
 			return abs
 		}
 	}
-	// Fallback: materialize embedded demo to temp file
-	snap, err := snapshot.LoadDemo()
+	snap, err := embedLoad()
 	if err != nil {
 		return ""
 	}
-	tmp := filepath.Join(os.TempDir(), "telehound-demo.json")
+	tmp := filepath.Join(os.TempDir(), tmpName)
 	if err := snap.Save(tmp); err != nil {
 		return ""
 	}

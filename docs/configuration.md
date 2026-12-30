@@ -45,6 +45,15 @@ dormant:
 
 See [dormant.md](dormant.md).
 
+## Diff & notifications
+
+```bash
+telehound diff old.json new.json --html diff.html
+telehound diff --latest ./snapshots --notify slack --notify-on privileged
+```
+
+Notification secrets are environment variables only (`TELEHOUND_SLACK_WEBHOOK`, `TELEHOUND_TELEGRAM_*`, `TELEHOUND_WEBHOOK_URL`). See [diff.md](diff.md) and [notifications.md](notifications.md).
+
 ## Output format
 
 ```bash
