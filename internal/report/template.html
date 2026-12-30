@@ -229,16 +229,16 @@
       <h2>Security risks</h2>
       {{if not .Risks}}<p class="text-muted">No risk findings.</p>{{else}}
       <table>
-        <thead><tr><th>Severity</th><th>Rule</th><th>Title</th><th>Subject</th>{{if $.HasRiskEvidence}}<th>Evidence</th>{{end}}<th>Details</th></tr></thead>
+        <thead><tr><th>Severity</th><th>Rule</th><th>Title</th><th>Subject</th>{{if $.HasRiskEvidence}}<th>Evidence</th>{{end}}<th>Fix</th></tr></thead>
         <tbody>
         {{range .Risks}}
           <tr>
             <td><span class="badge badge-{{.Severity}}">{{.Severity}}</span></td>
             <td class="mono">{{.ID}}</td>
-            <td>{{.Title}}</td>
+            <td>{{.Title}}{{if .Tags}} <span class="text-muted">({{.Tags}})</span>{{end}}</td>
             <td>{{if .User}}{{.User}}{{else if .Role}}{{.Role}}{{else}}{{.Resource}}{{end}}</td>
             {{if $.HasRiskEvidence}}<td class="mono">{{.Evidence}}</td>{{end}}
-            <td>{{.Description}}</td>
+            <td>{{.Fix}}</td>
           </tr>
         {{end}}
         </tbody>

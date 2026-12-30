@@ -1,6 +1,10 @@
 package analyze
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lvnnew/telehound/internal/config"
@@ -66,7 +70,6 @@ func TestFindRisksDangerousLogin(t *testing.T) {
 	snap := riskTestSnap()
 	ev := &rbac.Evaluator{Snap: snap}
 	cfg := config.DefaultConfig().Risks
-	// Exclude wildcard '*' so only root is dangerous for this test.
 	cfg.DangerousLogins = []string{"root"}
 
 	findings := FindRisks(snap, cfg, ev)
@@ -74,8 +77,11 @@ func TestFindRisksDangerousLogin(t *testing.T) {
 	for _, f := range findings {
 		if f.ID == RuleDangerousLogin && f.User == "alice" {
 			found = true
-			if f.Role != "ssh-root" {
-				t.Fatalf("role %q", f.Role)
+			if !strings.Contains(f.EvidenceSummary, "root") {
+				t.Fatalf("evidence %q", f.EvidenceSummary)
+			}
+			if !strings.Contains(f.EvidenceSummary, "ssh-root") {
+				t.Fatalf("expected role in evidence %q", f.EvidenceSummary)
 			}
 		}
 	}
@@ -107,6 +113,12 @@ func TestFindRisksPrivEscalation(t *testing.T) {
 	for _, f := range findings {
 		if f.ID == RulePrivEscalation && f.Role == "editor" {
 			found = true
+			if !f.HasTag(TagPreset) {
+				t.Fatal("editor should be tagged preset")
+			}
+			if !strings.Contains(f.EvidenceSummary, "role") {
+				t.Fatalf("evidence %q", f.EvidenceSummary)
+			}
 		}
 	}
 	if !found {
@@ -159,5 +171,220 @@ func TestFindRisksDisabledRule(t *testing.T) {
 		if f.ID == RuleSelfApproval {
 			t.Fatal("self-approval should be disabled")
 		}
+	}
+}
+
+func TestPrivEscalationIgnoresListReadOnly(t *testing.T) {
+	snap := &snapshot.Snapshot{
+		Version: snapshot.SchemaVersion,
+		Meta:    snapshot.Meta{ClusterName: "t"},
+		Roles: []snapshot.Role{
+			{
+				Name: "metrics-reader",
+				Allow: snapshot.RoleConditions{
+					Rules: []snapshot.Rule{
+						{Resources: []string{"role", "user", "token", "*"}, Verbs: []string{"list", "read"}},
+					},
+				},
+			},
+		},
+	}
+	findings := FindRisks(snap, config.DefaultConfig().Risks, &rbac.Evaluator{Snap: snap})
+	for _, f := range findings {
+		if f.ID == RulePrivEscalation {
+			t.Fatalf("list/read-only role must not escalate: %+v", f)
+		}
+	}
+}
+
+func loadNoiseFixture(t *testing.T) *snapshot.Snapshot {
+	t.Helper()
+	path := filepath.Join("testdata", "noise_cluster.json")
+	snap, err := snapshot.Load(path)
+	if err != nil {
+		t.Fatalf("load fixture: %v", err)
+	}
+	return snap
+}
+
+func TestNoiseFixtureAggregationAndFP(t *testing.T) {
+	snap := loadNoiseFixture(t)
+	ev := &rbac.Evaluator{Snap: snap}
+	findings := FindRisks(snap, config.DefaultConfig().Risks, ev)
+
+	// dangerous-login: one row per user (alice has root via 2 roles × many nodes)
+	var aliceDL int
+	for _, f := range findings {
+		if f.ID == RuleDangerousLogin && f.User == "alice" {
+			aliceDL++
+			if f.Count < 8 {
+				t.Fatalf("alice expected many node hits, count=%d evidence=%q", f.Count, f.EvidenceSummary)
+			}
+			if !strings.Contains(f.EvidenceSummary, "root") || !strings.Contains(f.EvidenceSummary, "sre") {
+				t.Fatalf("evidence missing detail: %q", f.EvidenceSummary)
+			}
+			if f.Count > 3 && !strings.Contains(f.EvidenceSummary, "+") {
+				t.Fatalf("expected top-N truncation marker in evidence: %q", f.EvidenceSummary)
+			}
+			if f.Fix == "" {
+				t.Fatal("expected fix hint")
+			}
+		}
+	}
+	if aliceDL != 1 {
+		t.Fatalf("want 1 dangerous-login for alice, got %d", aliceDL)
+	}
+
+	// editor: one priv-escalation row, preset tagged
+	var editorPE int
+	for _, f := range findings {
+		if f.ID == RulePrivEscalation && f.Role == "editor" {
+			editorPE++
+			if !f.HasTag(TagPreset) {
+				t.Fatal("editor should be preset")
+			}
+			if f.Count < 2 {
+				t.Fatalf("editor should aggregate multiple rules, count=%d", f.Count)
+			}
+			if !strings.Contains(f.EvidenceSummary, "role") {
+				t.Fatalf("evidence %q", f.EvidenceSummary)
+			}
+		}
+	}
+	if editorPE != 1 {
+		t.Fatalf("want 1 priv-escalation for editor, got %d", editorPE)
+	}
+
+	// app-reader list/read only: no priv-escalation
+	for _, f := range findings {
+		if f.ID == RulePrivEscalation && f.Role == "app-reader" {
+			t.Fatalf("app-reader must not priv-escalate: %+v", f)
+		}
+	}
+
+	// telehound-reader: wildcard-labels suppressed by built-in ignore
+	for _, f := range findings {
+		if f.ID == RuleWildcardLabels && f.Role == "telehound-reader" {
+			t.Fatalf("telehound-reader wildcard should be ignored: %+v", f)
+		}
+	}
+
+	// access preset wildcard: info, not high
+	var accessWL *Finding
+	for i := range findings {
+		if findings[i].ID == RuleWildcardLabels && findings[i].Role == "access" {
+			accessWL = &findings[i]
+		}
+	}
+	if accessWL == nil {
+		t.Fatal("expected wildcard-labels on access preset")
+	}
+	if accessWL.Severity != SeverityInfo {
+		t.Fatalf("access wildcard severity %s, want info", accessWL.Severity)
+	}
+	if !accessWL.HasTag(TagPreset) {
+		t.Fatal("access should be tagged preset")
+	}
+
+	// list-access-request-resources: info + preset
+	var listAR *Finding
+	for i := range findings {
+		if findings[i].ID == RuleWildcardLabels && findings[i].Role == "list-access-request-resources" {
+			listAR = &findings[i]
+		}
+	}
+	if listAR == nil {
+		t.Fatal("expected wildcard on list-access-request-resources")
+	}
+	if listAR.Severity != SeverityInfo || !listAR.HasTag(TagPreset) {
+		t.Fatalf("list-access-request-resources: sev=%s tags=%v", listAR.Severity, listAR.Tags)
+	}
+
+	// app-reader wildcard without interactive grants: info
+	var appReaderWL *Finding
+	for i := range findings {
+		if findings[i].ID == RuleWildcardLabels && findings[i].Role == "app-reader" {
+			appReaderWL = &findings[i]
+		}
+	}
+	if appReaderWL == nil {
+		t.Fatal("expected wildcard on app-reader")
+	}
+	if appReaderWL.Severity != SeverityInfo {
+		t.Fatalf("app-reader wildcard sev %s want info", appReaderWL.Severity)
+	}
+
+	// bot-deploy in-scope impersonate suppressed; bot-wild flagged
+	for _, f := range findings {
+		if f.ID == RuleImpersonate && f.Role == "bot-deploy" {
+			t.Fatalf("in-scope bot impersonate should be suppressed: %+v", f)
+		}
+	}
+	var wild *Finding
+	for i := range findings {
+		if findings[i].ID == RuleImpersonate && findings[i].Role == "bot-wild" {
+			wild = &findings[i]
+		}
+	}
+	if wild == nil {
+		t.Fatal("bot-wild wildcard impersonate should be flagged")
+	}
+	if !wild.HasTag(TagBot) {
+		t.Fatal("bot-wild should have bot tag")
+	}
+
+	// terraform-provider: priv-escalation with preset tag
+	var tf *Finding
+	for i := range findings {
+		if findings[i].ID == RulePrivEscalation && findings[i].Role == "terraform-provider" {
+			tf = &findings[i]
+		}
+	}
+	if tf == nil || !tf.HasTag(TagPreset) {
+		t.Fatalf("terraform-provider priv-escalation preset missing: %+v", tf)
+	}
+}
+
+func TestNoiseFixtureGolden(t *testing.T) {
+	snap := loadNoiseFixture(t)
+	findings := FindRisks(snap, config.DefaultConfig().Risks, &rbac.Evaluator{Snap: snap})
+	var b strings.Builder
+	for _, f := range findings {
+		fmt.Fprintf(&b, "%s\t%s\t%s\t%s\n", f.Severity, f.ID, f.Subject(), f.EvidenceSummary)
+	}
+	got := b.String()
+	wantPath := filepath.Join("testdata", "noise_risks.golden.txt")
+	wantBytes, err := os.ReadFile(wantPath)
+	if err != nil {
+		t.Fatalf("read golden: %v", err)
+	}
+	want := string(wantBytes)
+	if got != want {
+		t.Fatalf("golden mismatch\n--- got ---\n%s--- want ---\n%s", got, want)
+	}
+}
+
+func TestIgnorePresets(t *testing.T) {
+	snap := loadNoiseFixture(t)
+	cfg := config.DefaultConfig().Risks
+	cfg.IgnorePresets = true
+	findings := FindRisks(snap, cfg, &rbac.Evaluator{Snap: snap})
+	for _, f := range findings {
+		if f.HasTag(TagPreset) {
+			t.Fatalf("ignore_presets left %s on %s", f.ID, f.Subject())
+		}
+	}
+}
+
+func TestFilterAndSummarize(t *testing.T) {
+	snap := loadNoiseFixture(t)
+	findings := FindRisks(snap, config.DefaultConfig().Risks, &rbac.Evaluator{Snap: snap})
+	filtered := FilterFindings(findings, RuleDangerousLogin, "alice")
+	if len(filtered) != 1 {
+		t.Fatalf("filter got %d", len(filtered))
+	}
+	sum := SummarizeByRule(findings)
+	if len(sum) == 0 {
+		t.Fatal("empty summary")
 	}
 }

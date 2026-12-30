@@ -31,6 +31,8 @@ type RiskConfig struct {
 	WildcardLabelsSeverity string `yaml:"wildcard_labels_severity" json:"wildcard_labels_severity"`
 	// Enable/disable rule ids.
 	DisabledRules []string `yaml:"disabled_rules" json:"disabled_rules"`
+	// When true, suppress findings tagged as Teleport presets.
+	IgnorePresets bool `yaml:"ignore_presets" json:"ignore_presets"`
 }
 
 // IgnoreRule suppresses matching findings when fields are set they must match.
@@ -49,10 +51,10 @@ func DefaultConfig() Config {
 				"system:masters",
 			},
 			EscalationResources: []string{
-				"role", "user", "token", "github", "oidc", "saml",
-				"cluster_auth_preference", "trusted_cluster",
+				"role", "user", "token", "bot", "github", "oidc", "saml",
+				"cluster_auth_preference", "trusted_cluster", "access_list",
 			},
-			EscalationVerbs:        []string{"create", "update", "delete", "*"},
+			EscalationVerbs:        []string{"create", "update", "delete", "upsert", "*"},
 			WildcardLabelsSeverity: "high",
 		},
 	}
@@ -120,6 +122,9 @@ func MergeRiskConfig(base, overlay *RiskConfig) {
 	}
 	if len(overlay.DisabledRules) > 0 {
 		base.DisabledRules = appendUniqueStrings(base.DisabledRules, overlay.DisabledRules...)
+	}
+	if overlay.IgnorePresets {
+		base.IgnorePresets = true
 	}
 }
 

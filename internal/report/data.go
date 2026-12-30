@@ -2,6 +2,7 @@ package report
 
 import (
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/lvnnew/telehound/internal/analyze"
@@ -42,6 +43,9 @@ type FindingView struct {
 	Resource    string
 	Kind        string
 	Evidence    string
+	Fix         string
+	Tags        string
+	Count       int
 }
 
 // GrantView is a matrix row.
@@ -136,6 +140,10 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 func toFindingViews(in []analyze.Finding) []FindingView {
 	out := make([]FindingView, len(in))
 	for i, f := range in {
+		ev := f.EvidenceSummary
+		if ev == "" {
+			ev = formatEvidence(f.Evidence)
+		}
 		out[i] = FindingView{
 			ID:          f.ID,
 			Severity:    string(f.Severity),
@@ -145,7 +153,10 @@ func toFindingViews(in []analyze.Finding) []FindingView {
 			Role:        f.Role,
 			Resource:    f.Resource,
 			Kind:        f.ResourceKind,
-			Evidence:    formatEvidence(f.Evidence),
+			Evidence:    ev,
+			Fix:         f.Fix,
+			Tags:        strings.Join(f.Tags, ", "),
+			Count:       f.Count,
 		}
 	}
 	return out
