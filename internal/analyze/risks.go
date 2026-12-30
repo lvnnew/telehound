@@ -369,11 +369,6 @@ func findPrivEscalation(ctx riskContext, snap *snapshot.Snapshot) []Finding {
 	return out
 }
 
-func ruleEscalates(rule snapshot.Rule, resources, verbs map[string]struct{}) bool {
-	res, vs := ruleEscalationMatches(rule, resources, verbs)
-	return len(res) > 0 && len(vs) > 0
-}
-
 func ruleEscalationMatches(rule snapshot.Rule, resources, verbs map[string]struct{}) (matchedRes, matchedVerbs []string) {
 	if len(rule.Resources) == 0 || len(rule.Verbs) == 0 {
 		return nil, nil
