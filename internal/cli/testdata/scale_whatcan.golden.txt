@@ -3,6 +3,7 @@ Effective access
   logins: root,ubuntu
   k8s groups: admins,view
   broadest role: access  [preset] (356 resources)
+  last used: 2026-12-28
 
 What user-01 can access
 
