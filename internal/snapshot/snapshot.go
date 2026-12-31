@@ -79,21 +79,21 @@ type Role struct {
 }
 
 type RoleConditions struct {
-	Logins               []string               `json:"logins,omitempty"`
-	NodeLabels           map[string][]string    `json:"node_labels,omitempty"`
-	KubernetesLabels     map[string][]string    `json:"kubernetes_labels,omitempty"`
-	DatabaseLabels       map[string][]string    `json:"db_labels,omitempty"`
-	AppLabels            map[string][]string    `json:"app_labels,omitempty"`
-	WindowsDesktopLabels map[string][]string    `json:"windows_desktop_labels,omitempty"`
-	ClusterLabels        map[string][]string    `json:"cluster_labels,omitempty"`
+	Logins               []string            `json:"logins,omitempty"`
+	NodeLabels           map[string][]string `json:"node_labels,omitempty"`
+	KubernetesLabels     map[string][]string `json:"kubernetes_labels,omitempty"`
+	DatabaseLabels       map[string][]string `json:"db_labels,omitempty"`
+	AppLabels            map[string][]string `json:"app_labels,omitempty"`
+	WindowsDesktopLabels map[string][]string `json:"windows_desktop_labels,omitempty"`
+	ClusterLabels        map[string][]string `json:"cluster_labels,omitempty"`
 	// *_labels_expression: Teleport predicate language over resource labels.
 	// Omitted in older snapshots; empty means unset.
-	NodeLabelsExpression           string `json:"node_labels_expression,omitempty"`
-	KubernetesLabelsExpression     string `json:"kubernetes_labels_expression,omitempty"`
-	DatabaseLabelsExpression       string `json:"db_labels_expression,omitempty"`
-	AppLabelsExpression            string `json:"app_labels_expression,omitempty"`
-	WindowsDesktopLabelsExpression string `json:"windows_desktop_labels_expression,omitempty"`
-	ClusterLabelsExpression        string `json:"cluster_labels_expression,omitempty"`
+	NodeLabelsExpression           string                 `json:"node_labels_expression,omitempty"`
+	KubernetesLabelsExpression     string                 `json:"kubernetes_labels_expression,omitempty"`
+	DatabaseLabelsExpression       string                 `json:"db_labels_expression,omitempty"`
+	AppLabelsExpression            string                 `json:"app_labels_expression,omitempty"`
+	WindowsDesktopLabelsExpression string                 `json:"windows_desktop_labels_expression,omitempty"`
+	ClusterLabelsExpression        string                 `json:"cluster_labels_expression,omitempty"`
 	KubernetesGroups               []string               `json:"kubernetes_groups,omitempty"`
 	KubernetesUsers                []string               `json:"kubernetes_users,omitempty"`
 	DatabaseUsers                  []string               `json:"db_users,omitempty"`

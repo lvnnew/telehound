@@ -23,6 +23,16 @@ var (
 	flagVerbose  bool
 )
 
+func resetCLIFlags() {
+	flagSnapshot = ""
+	flagConfig = ""
+	flagFormat = "auto"
+	flagFailOn = ""
+	flagNoColor = false
+	flagWide = false
+	flagVerbose = false
+}
+
 func outputOpts() output.Options {
 	return output.Options{
 		Format:  output.Format(flagFormat),
