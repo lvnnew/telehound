@@ -12,7 +12,11 @@ All notable changes to telehound are documented in this file.
 - Collect Teleport locks into the snapshot; show in inventory/diff/HTML; mark affected grants `[locked]`; missing `list` on `lock` is a soft warning; `telehound-reader` includes `lock`
 - AccessMatrix hot path: per-user effective-role cache + name indexes (benchmark `BenchmarkAccessMatrix_500x2000`)
 - Diff leftovers: humanized causes/kinds, distinct badge colors, ordinary bot role counts as access gain, read-only rules not labeled “admin rules”, demo HTML writes to `--output-dir` (cwd default) not `/tmp`
-- Old snapshots still load; diffing a pre-expression snapshot against a new one suppresses expression-only churn (compat warning)
+- Old snapshots still load; diffing a pre-expression / pre-locks snapshot against a new one suppresses expression-only and lock-only churn (compat warnings)
+- `*_labels_expression` evaluator supports Teleport CE 17/18 predicate surface verified live: `contains`, `contains_any`, `contains_all`, `regexp.match`, `regexp.replace`, `labels_matching`, `email.local`, `strings.upper`/`lower`, `user.spec.traits`, `labels`, `==`/`!=`/`&&`/`||`/`!`. Teleport-rejected forms (`equals`, `hasPrefix`, `is_subset`, `set`, `exists`, `split`, `user.metadata.name`, trait indexing) stay unevaluable.
+- Expression warnings are one per role/side/kind (scan, CLI, JSON, HTML); unevaluable deny is fail-closed and marked uncertain; those roles are not flagged unused-role
+- `system-masters` / `dangerous-kube-group` account for the same role’s deny `kubernetes_groups`
+- Access matrix shares evaluation across users with identical effective roles; `what-can` avoids building the full cluster matrix; summary edge counts use a cheap path
 
 ### Snapshot diff & notifications
 

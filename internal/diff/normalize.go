@@ -85,17 +85,23 @@ func clearCondExpressions(c *snapshot.RoleConditions) {
 	c.ClusterLabelsExpression = ""
 }
 
-// compatNormalizePair avoids false floods when diffing a pre-expression
-// snapshot against one that newly collects *_labels_expression.
+// compatNormalizePair avoids false floods when diffing a pre-expression /
+// pre-locks snapshot against one that newly collects those fields.
 func compatNormalizePair(oldSnap, newSnap *snapshot.Snapshot) string {
-	if snapshotHasLabelExpressions(oldSnap) {
-		return ""
+	var parts []string
+	if !snapshotHasLabelExpressions(oldSnap) && snapshotHasLabelExpressions(newSnap) {
+		clearLabelExpressions(newSnap)
+		parts = append(parts, "old snapshot has no labels_expression fields; ignoring newly collected expressions to avoid false role/access churn")
 	}
-	if !snapshotHasLabelExpressions(newSnap) {
-		return ""
+	if !snapshotHasLocks(oldSnap) && snapshotHasLocks(newSnap) {
+		newSnap.Locks = nil
+		parts = append(parts, "old snapshot has no locks; ignoring newly collected locks to avoid false lock churn")
 	}
-	clearLabelExpressions(newSnap)
-	return "old snapshot has no labels_expression fields; ignoring newly collected expressions to avoid false role/access churn"
+	return strings.Join(parts, "; ")
+}
+
+func snapshotHasLocks(s *snapshot.Snapshot) bool {
+	return s != nil && len(s.Locks) > 0
 }
 
 func toolVersionWarning(old, new *snapshot.Snapshot) string {

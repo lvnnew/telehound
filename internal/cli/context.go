@@ -119,19 +119,30 @@ func clusterFindings(snap *snapshot.Snapshot, eval *rbac.Evaluator) ([]analyze.F
 
 // printSummary prints inventory cards plus risk-only severity counts and a Hygiene card.
 // Severity numbers match `risks`; Hygiene is the orphan/hygiene finding count.
-func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, _ []analyze.Finding) {
-	printSummaryWithDormant(snap, eval, -1)
+func printSummary(snap *snapshot.Snapshot, eval *rbac.Evaluator, findings []analyze.Finding) {
+	printSummaryWithDormantFindings(snap, eval, findings, -1)
 }
 
 func printSummaryWithDormant(snap *snapshot.Snapshot, eval *rbac.Evaluator, dormantCount int) {
+	printSummaryWithDormantFindings(snap, eval, nil, dormantCount)
+}
+
+func printSummaryWithDormantFindings(snap *snapshot.Snapshot, eval *rbac.Evaluator, precomputed []analyze.Finding, dormantCount int) {
 	o := outputOpts()
-	cfg, err := loadRiskConfig()
 	var risks, orphans []analyze.Finding
-	if err == nil {
+	if precomputed != nil {
+		for _, f := range precomputed {
+			if analyze.IsHygieneFinding(f.ID) {
+				orphans = append(orphans, f)
+			} else {
+				risks = append(risks, f)
+			}
+		}
+	} else if cfg, err := loadRiskConfig(); err == nil {
 		risks = analyze.FindRisks(snap, cfg.Risks, eval)
 		orphans = analyze.FindOrphans(snap, eval)
 	}
-	edges := len(eval.AccessMatrixDisplay())
+	edges := eval.AccessEdgeCount()
 	mergeEvalWarnings(snap, eval)
 	if dormantCount >= 0 {
 		output.SummaryCards(
@@ -327,6 +338,9 @@ type grantJSON struct {
 	ResourceName string `json:"resource_name"`
 	Access       string `json:"access"`
 	Via          string `json:"via,omitempty"`
+	Denied       bool   `json:"denied,omitempty"`
+	Uncertain    bool   `json:"uncertain,omitempty"`
+	DenyReason   string `json:"deny_reason,omitempty"`
 }
 
 func grantsToJSON(grants []rbac.Grant) []grantJSON {
@@ -339,6 +353,9 @@ func grantsToJSON(grants []rbac.Grant) []grantJSON {
 			ResourceName: g.ResourceName,
 			Access:       grantAccessSummary(g),
 			Via:          g.Via,
+			Denied:       g.Denied,
+			Uncertain:    g.Uncertain,
+			DenyReason:   g.DenyReason,
 		}
 	}
 	return out
@@ -391,7 +408,11 @@ func emitGrantOutput(snap *snapshot.Snapshot, grants []rbac.Grant, title string,
 	// json/csv stay complete and keep internal resource names.
 	switch o.Format {
 	case output.FormatJSON:
-		return output.WriteJSON(w, map[string]any{"title": title, "grants": grantsToJSON(grants)})
+		payload := map[string]any{"title": title, "grants": grantsToJSON(grants)}
+		if snap != nil && len(snap.Warnings) > 0 {
+			payload["warnings"] = snap.Warnings
+		}
+		return output.WriteJSON(w, payload)
 	case output.FormatCSV:
 		rows := grantTableRows(grants)
 		return output.WriteCSV(w, []string{"user", "role", "kind", "resource", "access"}, rows)
