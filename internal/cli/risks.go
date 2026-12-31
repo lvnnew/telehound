@@ -41,8 +41,10 @@ func newRisksCmd() *cobra.Command {
 			}
 			eval := newEvaluator(snap)
 			findings := analyze.FindRisks(snap, cfg.Risks, eval)
+			orphans := analyze.FindOrphans(snap, eval)
+			all := append(append([]analyze.Finding{}, findings...), orphans...)
+			printSummary(snap, eval, all)
 			findings = analyze.FilterFindings(findings, rule, flagSubject)
-			printSummary(snap, eval, findings)
 			if flagSummary {
 				if err := emitRiskSummary(findings); err != nil {
 					return err

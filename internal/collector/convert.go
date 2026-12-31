@@ -1,6 +1,7 @@
 package collector
 
 import (
+	"strings"
 	"time"
 
 	machineidv1 "github.com/gravitational/teleport/api/gen/proto/go/teleport/machineid/v1"
@@ -98,19 +99,25 @@ func convertRoleConditions(r types.Role, rct types.RoleConditionType) snapshot.R
 	}
 
 	return snapshot.RoleConditions{
-		Logins:               append([]string(nil), rc.Logins...),
-		NodeLabels:           labelsToSnapshot(r.GetNodeLabels(rct)),
-		KubernetesLabels:     labelsToSnapshot(r.GetKubernetesLabels(rct)),
-		DatabaseLabels:       labelsToSnapshot(r.GetDatabaseLabels(rct)),
-		AppLabels:            labelsToSnapshot(r.GetAppLabels(rct)),
-		WindowsDesktopLabels: labelsToSnapshot(r.GetWindowsDesktopLabels(rct)),
-		ClusterLabels:        labelsToSnapshot(r.GetClusterLabels(rct)),
-		KubernetesGroups:     append([]string(nil), r.GetKubeGroups(rct)...),
-		KubernetesUsers:      append([]string(nil), r.GetKubeUsers(rct)...),
-		DatabaseUsers:        append([]string(nil), r.GetDatabaseUsers(rct)...),
-		DatabaseNames:        append([]string(nil), r.GetDatabaseNames(rct)...),
-		WindowsDesktopLogins: append([]string(nil), rc.WindowsDesktopLogins...),
-		Rules:                rules,
+		Logins:                         append([]string(nil), rc.Logins...),
+		NodeLabels:                     labelsToSnapshot(r.GetNodeLabels(rct)),
+		KubernetesLabels:               labelsToSnapshot(r.GetKubernetesLabels(rct)),
+		DatabaseLabels:                 labelsToSnapshot(r.GetDatabaseLabels(rct)),
+		AppLabels:                      labelsToSnapshot(r.GetAppLabels(rct)),
+		WindowsDesktopLabels:           labelsToSnapshot(r.GetWindowsDesktopLabels(rct)),
+		ClusterLabels:                  labelsToSnapshot(r.GetClusterLabels(rct)),
+		NodeLabelsExpression:           labelExpression(r, rct, types.KindNode),
+		KubernetesLabelsExpression:     labelExpression(r, rct, types.KindKubernetesCluster),
+		DatabaseLabelsExpression:       labelExpression(r, rct, types.KindDatabase),
+		AppLabelsExpression:            labelExpression(r, rct, types.KindApp),
+		WindowsDesktopLabelsExpression: labelExpression(r, rct, types.KindWindowsDesktop),
+		ClusterLabelsExpression:        labelExpression(r, rct, types.KindRemoteCluster),
+		KubernetesGroups:               append([]string(nil), r.GetKubeGroups(rct)...),
+		KubernetesUsers:                append([]string(nil), r.GetKubeUsers(rct)...),
+		DatabaseUsers:                  append([]string(nil), r.GetDatabaseUsers(rct)...),
+		DatabaseNames:                  append([]string(nil), r.GetDatabaseNames(rct)...),
+		WindowsDesktopLogins:           append([]string(nil), rc.WindowsDesktopLogins...),
+		Rules:                          rules,
 		Request: snapshot.RequestConditions{
 			Roles:         append([]string(nil), req.Roles...),
 			ClaimsToRoles: claims,
@@ -121,6 +128,14 @@ func convertRoleConditions(r types.Role, rct types.RoleConditionType) snapshot.R
 		},
 		Impersonate: impersonate,
 	}
+}
+
+func labelExpression(r types.Role, rct types.RoleConditionType, kind string) string {
+	lm, err := r.GetLabelMatchers(rct, kind)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(lm.Expression)
 }
 
 func convertUser(u types.User) snapshot.User {
@@ -258,4 +273,31 @@ func convertToken(t types.ProvisionToken) snapshot.Token {
 		JoinMethod: string(t.GetJoinMethod()),
 		BotName:    t.GetBotName(),
 	}
+}
+
+func convertLock(l types.Lock) snapshot.Lock {
+	if l == nil {
+		return snapshot.Lock{}
+	}
+	t := l.Target()
+	out := snapshot.Lock{
+		Name:    l.GetName(),
+		Message: l.Message(),
+		Targets: snapshot.LockTarget{
+			User:           t.User,
+			Role:           t.Role,
+			Login:          t.Login,
+			Node:           t.Node,
+			MFADevice:      t.MFADevice,
+			WindowsDesktop: t.WindowsDesktop,
+			AccessRequest:  t.AccessRequest,
+			Device:         t.Device,
+			ServerID:       t.ServerID,
+		},
+	}
+	if exp := l.LockExpiry(); exp != nil && !exp.IsZero() {
+		u := exp.UTC()
+		out.Expires = &u
+	}
+	return out
 }

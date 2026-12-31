@@ -57,7 +57,7 @@ func WriteHTML(w io.Writer, res Result, opts Options) error {
 		for _, c := range g.changes {
 			hc := htmlChange{
 				Kind:       c.Kind,
-				Cause:      c.Cause,
+				Cause:      HumanizeCause(c.Cause),
 				Privileged: c.Privileged,
 				Severity:   c.Severity,
 				Title:      c.Title,

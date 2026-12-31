@@ -50,6 +50,17 @@ type ReportData struct {
 	AccessDict      []string       `json:"accessDict"`
 	Grants          [][4]int       `json:"grants"`
 	KindTotals      map[string]int `json:"kindTotals"`
+	Locks           []LockJSON     `json:"locks,omitempty"`
+	Warnings        []string       `json:"warnings,omitempty"`
+}
+
+// LockJSON is one lock row for the HTML dashboard.
+type LockJSON struct {
+	Name    string `json:"name"`
+	Targets string `json:"targets"`
+	Message string `json:"message,omitempty"`
+	Expires string `json:"expires,omitempty"`
+	InForce bool   `json:"inForce"`
 }
 
 // DormantJSON is the dormant-access slice of the dashboard.
@@ -152,15 +163,54 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	}
 
 	data.TopFixes = topFixes(risks, 5)
-	// Broadest ranking stays on assigned roles only (no bot-impersonation noise).
-	assigned := (&rbac.Evaluator{Snap: snap}).AccessMatrix()
-	data.Broadest = broadestJSON(snap, assigned, risks)
-	data.Charts = buildCharts(snap, grants, risks)
-	packGraph(&data, snap, grants)
+	if len(grants) > 0 {
+		// Broadest ranking stays on assigned roles only (no bot-impersonation noise).
+		assigned := (&rbac.Evaluator{Snap: snap}).AccessMatrix()
+		data.Broadest = broadestJSON(snap, assigned, risks)
+		data.Charts = buildCharts(snap, grants, risks)
+		packGraph(&data, snap, grants)
+	}
 	packRoleAssignments(&data, snap)
 	packLastUsed(&data, snap)
+	packLocks(&data, snap)
+	if len(snap.Warnings) > 0 {
+		data.Warnings = append([]string(nil), snap.Warnings...)
+	}
 	rewriteFindings(&data, snap)
 	return data
+}
+
+// BuildReportDataFromEval builds the HTML payload by streaming assigned grants
+// (plus bot impersonation) without retaining a full Grant matrix in memory.
+func BuildReportDataFromEval(snap *snapshot.Snapshot, eval *rbac.Evaluator, risks, orphans []analyze.Finding, dormant analyze.DormantResult) ReportData {
+	if eval == nil {
+		eval = &rbac.Evaluator{Snap: snap}
+	}
+	data := BuildReportData(snap, nil, risks, orphans, dormant)
+	packGraphFromEval(&data, snap, eval, risks)
+	// Role assignment tables need RoleNames filled by packGraphFromEval first.
+	packRoleAssignments(&data, snap)
+	return data
+}
+
+func packLocks(data *ReportData, snap *snapshot.Snapshot) {
+	if snap == nil || len(snap.Locks) == 0 {
+		return
+	}
+	now := time.Now().UTC()
+	data.Locks = make([]LockJSON, 0, len(snap.Locks))
+	for _, l := range snap.Locks {
+		item := LockJSON{
+			Name:    l.Name,
+			Targets: l.Targets.Summary(),
+			Message: l.Message,
+			InForce: l.InForce(now),
+		}
+		if l.Expires != nil && !l.Expires.IsZero() {
+			item.Expires = formatTime(*l.Expires)
+		}
+		data.Locks = append(data.Locks, item)
+	}
 }
 
 func toDormantJSON(res analyze.DormantResult) DormantJSON {
@@ -461,13 +511,163 @@ func grantPrivileged(g rbac.Grant) bool {
 }
 
 func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
-	userIdx := map[string]int{}
+	userIdx, roleIdx, resIdx, intern := initGraphIndexes(data, snap)
+	data.Grants = make([][4]int, 0, len(grants))
+	for _, g := range grants {
+		appendGraphGrant(data, userIdx, roleIdx, resIdx, intern, g)
+	}
+}
+
+func packGraphFromEval(data *ReportData, snap *snapshot.Snapshot, eval *rbac.Evaluator, risks []analyze.Finding) {
+	userIdx, roleIdx, resIdx, intern := initGraphIndexes(data, snap)
+	privCount := map[string]int{}
+	for _, name := range data.UserNames {
+		privCount[name] = 0
+	}
+	type broadAcc struct {
+		users                         map[string]struct{}
+		res                           map[string]struct{}
+		nodes, apps, kube, dbs, desks map[string]struct{}
+	}
+	byRole := map[string]*broadAcc{}
+	roleByName := map[string]snapshot.Role{}
+	for _, r := range snap.Roles {
+		roleByName[r.Name] = r
+	}
+	ensureBroad := func(role string) *broadAcc {
+		a := byRole[role]
+		if a == nil {
+			a = &broadAcc{
+				users: map[string]struct{}{},
+				res:   map[string]struct{}{},
+				nodes: map[string]struct{}{},
+				apps:  map[string]struct{}{},
+				kube:  map[string]struct{}{},
+				dbs:   map[string]struct{}{},
+				desks: map[string]struct{}{},
+			}
+			byRole[role] = a
+		}
+		return a
+	}
+	addStats := func(g rbac.Grant) {
+		if g.Denied || g.Uncertain {
+			return
+		}
+		if grantPrivileged(g) {
+			privCount[g.User]++
+		}
+		if r, ok := roleByName[g.Role]; ok && analyze.RoleIsListReadOnly(r) {
+			return
+		}
+		a := ensureBroad(g.Role)
+		a.users[g.User] = struct{}{}
+		a.res[string(g.ResourceKind)+"/"+g.ResourceName] = struct{}{}
+		switch g.ResourceKind {
+		case rbac.ResourceNode:
+			a.nodes[g.ResourceName] = struct{}{}
+		case rbac.ResourceApp:
+			a.apps[g.ResourceName] = struct{}{}
+		case rbac.ResourceKubeCluster:
+			a.kube[g.ResourceName] = struct{}{}
+		case rbac.ResourceDB:
+			a.dbs[g.ResourceName] = struct{}{}
+		case rbac.ResourceWindowsDesktop:
+			a.desks[g.ResourceName] = struct{}{}
+		}
+	}
+
+	data.Grants = data.Grants[:0]
+	if data.Grants == nil {
+		data.Grants = [][4]int{}
+	}
+	eval.EachAssignedGrant(func(g rbac.Grant) bool {
+		appendGraphGrant(data, userIdx, roleIdx, resIdx, intern, g)
+		addStats(g)
+		return true
+	})
+	// Bot impersonation edges (not in EachAssignedGrant).
+	seen := map[string]struct{}{}
+	for _, u := range snap.Users {
+		seen[u.Name] = struct{}{}
+	}
+	for _, b := range snap.Bots {
+		principal := b.PrincipalName()
+		if principal == "" {
+			continue
+		}
+		if _, ok := seen[principal]; ok {
+			continue
+		}
+		if _, ok := seen[b.Name]; ok {
+			continue
+		}
+		for _, res := range append(append(append(append(append([]snapshot.Resource{}, snap.Nodes...), snap.KubeClusters...), snap.Databases...), snap.Apps...), snap.WindowsDesktops...) {
+			for _, g := range eval.CanAccess(principal, res).Grants {
+				appendGraphGrant(data, userIdx, roleIdx, resIdx, intern, g)
+				addStats(g)
+			}
+		}
+		seen[principal] = struct{}{}
+	}
+
+	data.AccessEdges = len(data.Grants)
+	data.Charts = buildChartsFromPriv(snap, risks, privCount)
+
+	ranked := make([]analyze.BroadestRole, 0, len(byRole))
+	for role, a := range byRole {
+		ranked = append(ranked, analyze.BroadestRole{
+			Role: role, Users: len(a.users), Resources: len(a.res),
+			Nodes: len(a.nodes), Apps: len(a.apps), Kube: len(a.kube), DBs: len(a.dbs), Desktops: len(a.desks),
+			Preset: func() bool {
+				if r, ok := roleByName[role]; ok {
+					return analyze.IsPresetRole(r)
+				}
+				return analyze.IsTeleportPreset(role)
+			}(),
+		})
+	}
+	sort.Slice(ranked, func(i, j int) bool {
+		if ranked[i].Resources != ranked[j].Resources {
+			return ranked[i].Resources > ranked[j].Resources
+		}
+		if ranked[i].Users != ranked[j].Users {
+			return ranked[i].Users > ranked[j].Users
+		}
+		return ranked[i].Role < ranked[j].Role
+	})
+	priv := map[string][]string{}
+	for _, f := range risks {
+		if f.ID == analyze.RuleBroadPrivilegedGrant && f.Role != "" {
+			priv[f.Role] = append(priv[f.Role], f.EvidenceSummary)
+		}
+	}
+	limit := 12
+	if len(ranked) < limit {
+		limit = len(ranked)
+	}
+	out := make([]BroadestJSON, 0, limit)
+	for i := 0; i < limit; i++ {
+		r := ranked[i]
+		sum := formatBroadestSummary(r.Role, r.Users, r.Resources, priv[r.Role])
+		out = append(out, BroadestJSON{
+			Role: r.Role, Users: r.Users, Resources: r.Resources,
+			Nodes: r.Nodes, Apps: r.Apps, Kube: r.Kube, DBs: r.DBs, Desktops: r.Desktops,
+			Preset: r.Preset, Summary: sum, Access: strings.TrimPrefix(sum, r.Role+": "),
+		})
+	}
+	data.Broadest = out
+}
+
+func initGraphIndexes(data *ReportData, snap *snapshot.Snapshot) (userIdx, roleIdx, resIdx map[string]int, intern func(string) int) {
+	userIdx = map[string]int{}
+	data.UserNames = data.UserNames[:0]
+	data.UserIsBot = data.UserIsBot[:0]
 	for _, u := range snap.Users {
 		userIdx[u.Name] = len(data.UserNames)
 		data.UserNames = append(data.UserNames, u.Name)
 		data.UserIsBot = append(data.UserIsBot, u.Bot)
 	}
-	// Bot principals that are not already listed as users (Machine ID access).
 	for _, b := range snap.Bots {
 		principal := b.PrincipalName()
 		if principal == "" {
@@ -483,7 +683,9 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 		data.UserNames = append(data.UserNames, principal)
 		data.UserIsBot = append(data.UserIsBot, true)
 	}
-	roleIdx := map[string]int{}
+	roleIdx = map[string]int{}
+	data.RoleNames = data.RoleNames[:0]
+	data.RolePreset = data.RolePreset[:0]
 	for _, r := range snap.Roles {
 		if _, ok := roleIdx[r.Name]; ok {
 			continue
@@ -516,7 +718,10 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 		}
 	}
 
-	resIdx := map[string]int{}
+	resIdx = map[string]int{}
+	data.ResKind = data.ResKind[:0]
+	data.ResName = data.ResName[:0]
+	data.ResID = data.ResID[:0]
 	addRes := func(kind string, list []snapshot.Resource) {
 		for _, r := range list {
 			key := kind + "\x00" + r.Name
@@ -540,7 +745,8 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 	addRes("windows_desktop", snap.WindowsDesktops)
 
 	accessIdx := map[string]int{}
-	intern := func(s string) int {
+	data.AccessDict = data.AccessDict[:0]
+	intern = func(s string) int {
 		if i, ok := accessIdx[s]; ok {
 			return i
 		}
@@ -549,17 +755,45 @@ func packGraph(data *ReportData, snap *snapshot.Snapshot, grants []rbac.Grant) {
 		data.AccessDict = append(data.AccessDict, s)
 		return i
 	}
+	return userIdx, roleIdx, resIdx, intern
+}
 
-	data.Grants = make([][4]int, 0, len(grants))
-	for _, g := range grants {
-		ui, okU := userIdx[g.User]
-		ri, okR := roleIdx[g.Role]
-		si, okS := resIdx[string(g.ResourceKind)+"\x00"+g.ResourceName]
-		if !okU || !okR || !okS {
-			continue
-		}
-		data.Grants = append(data.Grants, [4]int{ui, ri, si, intern(grantAccessString(g))})
+func appendGraphGrant(data *ReportData, userIdx, roleIdx, resIdx map[string]int, intern func(string) int, g rbac.Grant) {
+	ui, okU := userIdx[g.User]
+	ri, okR := roleIdx[g.Role]
+	si, okS := resIdx[string(g.ResourceKind)+"\x00"+g.ResourceName]
+	if !okU || !okR || !okS {
+		return
 	}
+	data.Grants = append(data.Grants, [4]int{ui, ri, si, intern(grantAccessString(g))})
+}
+
+func buildChartsFromPriv(snap *snapshot.Snapshot, risks []analyze.Finding, privCount map[string]int) ChartJSON {
+	base := buildCharts(snap, nil, risks)
+	buckets := []struct {
+		name string
+		min  int
+		max  int
+	}{
+		{"0", 0, 0},
+		{"1–5", 1, 5},
+		{"6–20", 6, 20},
+		{"21+", 21, 1 << 30},
+	}
+	usersByPriv := make([]NameCount, len(buckets))
+	for i, b := range buckets {
+		usersByPriv[i].Name = b.name
+	}
+	for _, n := range privCount {
+		for i, b := range buckets {
+			if n >= b.min && n <= b.max {
+				usersByPriv[i].Count++
+				break
+			}
+		}
+	}
+	base.UsersByPriv = usersByPriv
+	return base
 }
 
 func packRoleAssignments(data *ReportData, snap *snapshot.Snapshot) {
@@ -648,6 +882,12 @@ func grantAccessString(g rbac.Grant) string {
 	}
 	if strings.Contains(g.Via, "via bot impersonation") {
 		parts = append(parts, "via bot impersonation")
+	}
+	if g.Locked {
+		parts = append(parts, "locked")
+	}
+	if g.Uncertain || g.Denied {
+		parts = append(parts, "uncertain")
 	}
 	if len(parts) == 0 {
 		return "allowed"

@@ -26,6 +26,9 @@ func Compare(oldSnap, newSnap *snapshot.Snapshot, opts Options) (Result, error) 
 	normalizeSnapshot(newSnap)
 
 	var warnings []string
+	if w := compatNormalizePair(oldSnap, newSnap); w != "" {
+		warnings = append(warnings, w)
+	}
 	if oldSnap.Meta.ClusterName != newSnap.Meta.ClusterName {
 		if !opts.Force {
 			return Result{}, fmt.Errorf("cluster mismatch: old=%q new=%q (pass --force to compare anyway)",
@@ -53,8 +56,9 @@ func Compare(oldSnap, newSnap *snapshot.Snapshot, opts Options) (Result, error) 
 		}
 	}
 
-	oldEdges := buildEdges(oldSnap, logins, kube)
-	newEdges := buildEdges(newSnap, logins, kube)
+	skipUsers := usersUnchangedAccessInputs(oldSnap, newSnap)
+	oldEdges := buildEdges(oldSnap, logins, kube, skipUsers)
+	newEdges := buildEdges(newSnap, logins, kube, skipUsers)
 
 	access := diffAccess(oldSnap, newSnap, oldEdges, newEdges, opts, logins, kube)
 	access = enrichAndSynthesizeAssignments(oldSnap, newSnap, access, opts, logins, kube, escRes, escVerbs)
@@ -281,6 +285,12 @@ func summarize(changes []Change) Summary {
 			s.FindingsChanged++
 		case KindFindingResolved:
 			s.FindingsResolved++
+		case KindLockAdded:
+			s.LocksAdded++
+		case KindLockRemoved:
+			s.LocksRemoved++
+		case KindLockChanged:
+			s.LocksChanged++
 		}
 	}
 	return s

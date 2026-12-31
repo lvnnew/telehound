@@ -184,6 +184,9 @@ func treeLines(users []grantUserNode, color bool) []string {
 
 func formatGrantAccess(g rbac.Grant) string {
 	var parts []string
+	if g.Locked {
+		parts = append(parts, "LOCKED:"+strings.Join(g.LockNames, ","))
+	}
 	if len(g.Logins) > 0 {
 		parts = append(parts, "logins: "+strings.Join(g.Logins, ", "))
 	}

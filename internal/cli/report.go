@@ -36,15 +36,15 @@ func newReportCmd() *cobra.Command {
 			risks := analyze.FindRisks(snap, cfg.Risks, eval)
 			orphans := analyze.FindOrphans(snap, eval)
 			dormant := analyze.FindDormant(snap, eval, cfg)
-			// Display matrix includes bot impersonation; risks stay on AccessMatrix().
-			grants := eval.AccessMatrixDisplay()
+			mergeEvalWarnings(snap, eval)
 			allFindings := append(append([]analyze.Finding{}, risks...), orphans...)
 
 			if htmlPath == "" {
 				htmlPath = outPath
 			}
 			if htmlPath != "" {
-				data := report.BuildReportData(snap, grants, risks, orphans, dormant)
+				// Stream grants into the HTML payload — avoid retaining the full matrix.
+				data := report.BuildReportDataFromEval(snap, eval, risks, orphans, dormant)
 				f, err := os.Create(htmlPath)
 				if err != nil {
 					return fmt.Errorf("create html report: %w", err)
@@ -64,6 +64,8 @@ func newReportCmd() *cobra.Command {
 				_, _ = fmt.Fprintf(os.Stdout, "✓ HTML report written to %s (%s)\n", htmlPath, size)
 				return checkFailOn(allFindings)
 			}
+			// Terminal path still materializes display grants for --full / edge count.
+			grants := eval.AccessMatrixDisplay()
 
 			dormantCount := -1
 			if dormant.HasActivity {

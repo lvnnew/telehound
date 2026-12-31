@@ -459,6 +459,26 @@
     }).join('') + '</div>';
   }
 
+  function locksPanel() {
+    const locks = D.locks || [];
+    if (!locks.length) return '';
+    const rows = locks.map(l =>
+      '<tr><td class="mono" title="' + esc(l.name) + '">' + esc(l.name) + '</td>' +
+      '<td class="wrap" title="' + esc(l.targets || '') + '">' + esc(l.targets || '—') + '</td>' +
+      '<td>' + (l.inForce ? 'in force' : 'expired') + '</td>' +
+      '<td class="mono">' + esc(l.expires || '—') + '</td>' +
+      '<td class="wrap" title="' + esc(l.message || '') + '">' + esc(l.message || '—') + '</td></tr>'
+    ).join('');
+    return '<div class="panel"><h2>Locks</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Targets</th><th>State</th><th>Expires</th><th>Message</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+
+  function warningsPanel() {
+    const warns = D.warnings || [];
+    if (!warns.length) return '';
+    const rows = warns.map(w => '<li class="wrap">' + esc(w) + '</li>').join('');
+    return '<div class="panel"><h2>Analysis warnings</h2><ul class="warn-list">' + rows + '</ul></div>';
+  }
+
   function renderOverview() {
     let fixes = D.topFixes.map(f =>
       '<tr class="topfix" data-rule="' + esc(f.id) + '" title="' + esc((f.title || '') + ' — open Risks') + '"><td><span class="pill ' + esc(f.severity) + '">' + esc(f.severity) + '</span></td>' +
@@ -473,6 +493,7 @@
     el('view-overview').innerHTML =
       '<h1>Overview</h1>' +
       '<div class="cards" id="ov-cards">' + sevCards(D.severity, true) + '</div>' +
+      warningsPanel() +
       '<div class="grid3">' +
         '<div class="panel"><h2>Risks by rule</h2>' + barChart(D.charts.risksByRule) + '</div>' +
         '<div class="panel"><h2>Resources by kind</h2>' + barChart(D.charts.resourcesByKind) + '</div>' +
@@ -481,7 +502,8 @@
       '<div class="split">' +
         '<div class="panel"><h2>Top 5 things to fix</h2><div class="table-wrap"><table><colgroup><col style="width:88px"><col style="width:24%"><col></colgroup><thead><tr><th>Sev</th><th>Subject</th><th>Fix</th></tr></thead><tbody>' + fixes + '</tbody></table></div></div>' +
         '<div class="panel"><h2>Broadest roles</h2><div class="table-wrap"><table><colgroup><col style="width:34%"><col></colgroup><thead><tr><th>Role</th><th>Access</th></tr></thead><tbody>' + broad + '</tbody></table></div></div>' +
-      '</div>';
+      '</div>' +
+      locksPanel();
     el('ov-cards').onclick = (e) => {
       const hygiene = e.target.closest('[data-view="orphans"]');
       if (hygiene) { showView('orphans'); return; }

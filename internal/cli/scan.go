@@ -12,6 +12,7 @@ import (
 	"github.com/lvnnew/telehound/internal/collector"
 	"github.com/lvnnew/telehound/internal/diff"
 	"github.com/lvnnew/telehound/internal/output"
+	"github.com/lvnnew/telehound/internal/rbac"
 	"github.com/lvnnew/telehound/internal/snapshot"
 	"github.com/lvnnew/telehound/internal/version"
 )
@@ -112,6 +113,13 @@ func newScanCmd() *cobra.Command {
 				}); err != nil {
 					return err
 				}
+			}
+			// Record unevaluable *_labels_expression warnings on the snapshot
+			// (one per role/side/kind) so scan JSON/HTML surfaces hidden access.
+			{
+				ev := &rbac.Evaluator{Snap: snap}
+				ev.ProbeExpressionWarnings()
+				mergeEvalWarnings(snap, ev)
 			}
 			if snapshotDir != "" {
 				if err := snap.Validate(); err != nil {

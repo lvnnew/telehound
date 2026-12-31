@@ -30,3 +30,6 @@ Thumbs.db
 
 # Live e2e Teleport data (secrets / local state)
 test/e2e/data/
+
+# Local agent worktrees
+/wt-*/

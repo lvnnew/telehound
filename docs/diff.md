@@ -12,13 +12,13 @@ telehound diff --latest ./snapshots --exit-code
 ## What it reports
 
 - **Effective access** (core): per-user gains/losses of resources, logins, kube groups, and DB users, with the role and cause when known (`role_assigned`, `role_changed`, `resource_added`, `labels_changed`, `traits_changed`, …).
-- Inventory: users / roles / resources / bots added, removed, or changed (roles include readable field-level deltas for allow/deny/rules/request/review).
+- Inventory: users / roles / resources / bots / **locks** added, removed, or changed (roles include readable field-level deltas for allow/deny/rules/request/review/labels expressions).
 - Risk findings new, changed (severity↑ / new holders), or resolved — matched by stable identity (rule + subject + login/kind), not evidence text.
 - Privileged gains (root, `system:masters`, privilege-escalation rules, requestable privileged roles, impersonate, deny removals that widen privilege) sorted first.
 
-At scale, changes are **grouped by cause**. A new app reachable via several roles is one line. A role assignment is one line with counts and examples. Header counts are disjoint: **privileged gains** are not double-counted under **access gains**.
+At scale, changes are **grouped by cause** (humanized in text/HTML). A new app reachable via several roles is one line. A role assignment is one line with counts and examples. Header counts are disjoint: **privileged gains** are not double-counted under **access gains**. Ordinary (non-privileged) bot role assignments count as access gains.
 
-Nodes recreated with a new UUID but the same hostname are treated as the same node. Ordering, `captured_at`, tool version, activity data, and volatile labels are ignored. Output is deterministic. Older snapshot fields are normalized; differing tool versions warn.
+Nodes recreated with a new UUID but the same hostname are treated as the same node. Ordering, `captured_at`, tool version, activity data, and volatile labels are ignored. Output is deterministic. Older snapshot fields are normalized; differing tool versions warn. Diffing a pre-`labels_expression` or pre-locks snapshot against a new one suppresses expression-only and lock-only churn (compat warnings) so upgrades do not flood false role/access/lock changes.
 
 Snapshots from different clusters are refused unless `--force`. A warning is printed if OLD is newer than NEW.
 

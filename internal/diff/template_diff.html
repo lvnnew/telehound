@@ -72,6 +72,11 @@
       padding: 2px 6px; border-radius: 4px; background: var(--accent-dim); color: var(--accent);
     }
     .pill.priv { background: color-mix(in srgb, var(--priv) 25%, transparent); color: var(--priv); }
+    .pill.gain { background: color-mix(in srgb, var(--gain) 22%, transparent); color: var(--gain); }
+    .pill.loss { background: color-mix(in srgb, var(--loss) 22%, transparent); color: var(--loss); }
+    .pill.finding { background: color-mix(in srgb, var(--high) 22%, transparent); color: var(--high); }
+    .pill.inventory { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); }
+    .card .n.none { font-size: 14px; color: var(--muted); font-weight: 600; }
     .title { flex: 1; min-width: 0; }
     .cause { color: var(--muted); font-size: 11px; margin-top: 2px; }
     .detail { padding: 0 12px 12px 12px; color: var(--muted); white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
@@ -128,19 +133,36 @@
     const s = DATA.summary || {};
     const cards = [
       { n: s.privileged_gained || 0, l: 'Privileged', cls: 'priv' },
-      { n: s.access_gained || 0, l: 'Gained', cls: 'gain' },
-      { n: s.access_lost || 0, l: 'Lost', cls: 'loss' },
-      { n: (s.findings_new || 0), l: 'New findings', cls: '' },
-      { n: (s.roles_added || 0) + (s.roles_removed || 0) + (s.roles_changed || 0), l: 'Roles ±', cls: '' },
-      { n: (s.resources_added || 0) + (s.resources_removed || 0), l: 'Resources ±', cls: '' },
+      { n: s.access_gained || 0, l: 'Access gained', cls: 'gain' },
+      { n: s.access_lost || 0, l: 'Access lost', cls: 'loss' },
+      { n: (s.findings_new || 0), l: 'New findings', cls: 'finding' },
+      { n: (s.roles_added || 0) + (s.roles_removed || 0) + (s.roles_changed || 0), l: 'Roles ±', cls: 'inventory' },
+      { n: (s.resources_added || 0) + (s.resources_removed || 0), l: 'Resources ±', cls: 'inventory' },
       { n: s.total || 0, l: 'Total', cls: '' },
     ];
-    document.getElementById('cards').innerHTML = cards.map(c =>
-      `<div class="card ${c.cls}"><div class="n">${c.n}</div><div class="l">${c.l}</div></div>`
-    ).join('');
+    document.getElementById('cards').innerHTML = cards.filter(c => c.l === 'Total' || c.n > 0).map(c => {
+      const num = c.n > 0 ? c.n : 'none';
+      const numCls = c.n > 0 ? '' : ' none';
+      return `<div class="card ${c.cls}"><div class="n${numCls}">${num}</div><div class="l">${c.l}</div></div>`;
+    }).join('');
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function pillMarkup(c) {
+      if (c.privileged) return '<span class="pill priv">privileged</span>';
+      const k = c.kind || '';
+      if (k === 'access_gained') return '<span class="pill gain">access gained</span>';
+      if (k === 'access_lost') return '<span class="pill loss">access lost</span>';
+      if (k === 'finding_new' || k === 'finding_changed' || k === 'finding_resolved') {
+        const lbl = k === 'finding_new' ? 'finding' : k.replace('finding_', 'finding ');
+        return `<span class="pill finding">${esc(lbl)}</span>`;
+      }
+      if (/^(user_|role_|resource_|bot_)/.test(k)) {
+        return `<span class="pill inventory">${esc(k.replace(/_/g, ' '))}</span>`;
+      }
+      return `<span class="pill">${esc(k.replace(/_/g, ' '))}</span>`;
     }
 
     function matchFilter(c, q, kind, privOnly) {
@@ -170,7 +192,7 @@
         shown += rows.length;
         html += `<section class="group"><h2>${esc(g.title)} <span style="color:var(--muted);font-weight:500">${rows.length}</span></h2>`;
         rows.forEach(c => {
-          const pill = c.privileged ? '<span class="pill priv">priv</span>' : `<span class="pill">${esc(c.kind.replace(/_/g,' '))}</span>`;
+          const pill = pillMarkup(c);
           const cause = c.cause ? `<div class="cause">${esc(c.cause)}</div>` : '';
           const detail = c.detail ? `<div class="detail">${esc(c.detail)}</div>` : '';
           html += `<details class="row ${c.privileged ? 'priv' : ''}"><summary>${pill}<div class="title">${esc(c.title)}${cause}</div></summary>${detail}</details>`;

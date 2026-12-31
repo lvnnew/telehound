@@ -108,34 +108,63 @@ func findShadowedRoles(ctx riskContext, snap *snapshot.Snapshot, eval *rbac.Eval
 	if snap == nil || eval == nil {
 		return nil
 	}
-	// user -> role -> resource -> cover
-	type userRoles map[string]roleCoverMap
-	byUser := map[string]userRoles{}
-	for _, g := range eval.AccessMatrix() {
-		ur := byUser[g.User]
-		if ur == nil {
-			ur = userRoles{}
-			byUser[g.User] = ur
+	// Group users by sorted role-name set so identical assignees share one cover map.
+	type userRoles = map[string]roleCoverMap
+	type cohort struct {
+		users []string
+		roles userRoles
+	}
+	cohorts := map[string]*cohort{}
+	var order []string
+	userKey := map[string]string{}
+	for _, u := range snap.Users {
+		roles := append([]string(nil), u.Roles...)
+		sort.Strings(roles)
+		key := strings.Join(roles, "\x00")
+		userKey[u.Name] = key
+		c, ok := cohorts[key]
+		if !ok {
+			c = &cohort{roles: userRoles{}}
+			cohorts[key] = c
+			order = append(order, key)
 		}
-		rm := ur[g.Role]
+		c.users = append(c.users, u.Name)
+	}
+	eval.EachAssignedGrant(func(g rbac.Grant) bool {
+		if g.Denied || g.Uncertain {
+			return true
+		}
+		key := userKey[g.User]
+		c := cohorts[key]
+		if c == nil {
+			return true
+		}
+		// Only materialize covers once per cohort (first user).
+		if len(c.users) == 0 || g.User != c.users[0] {
+			return true
+		}
+		rm := c.roles[g.Role]
 		if rm == nil {
 			rm = roleCoverMap{}
-			ur[g.Role] = rm
+			c.roles[g.Role] = rm
 		}
 		rk := resourceKey(g.ResourceKind, g.ResourceName)
-		c := rm[rk]
-		if c == nil {
-			c = newGrantCover()
-			rm[rk] = c
+		cover := rm[rk]
+		if cover == nil {
+			cover = newGrantCover()
+			rm[rk] = cover
 		}
-		c.add(g)
-	}
+		cover.add(g)
+		return true
+	})
 
 	// (shadowed, covering) -> users
 	type pair struct{ shadowed, covering string }
 	hits := map[pair][]string{}
 
-	for user, roles := range byUser {
+	for _, key := range order {
+		c := cohorts[key]
+		roles := c.roles
 		names := make([]string, 0, len(roles))
 		for r := range roles {
 			names = append(names, r)
@@ -167,7 +196,7 @@ func findShadowedRoles(ctx riskContext, snap *snapshot.Snapshot, eval *rbac.Eval
 			}
 			if best != "" {
 				p := pair{shadowed: b, covering: best}
-				hits[p] = append(hits[p], user)
+				hits[p] = append(hits[p], c.users...)
 			}
 		}
 	}
@@ -227,10 +256,13 @@ func findBroadPrivilegedGrant(ctx riskContext, snap *snapshot.Snapshot, eval *rb
 	usersHit := map[key]map[string]struct{}{}
 	resHit := map[key]map[string]struct{}{}
 
-	for _, g := range eval.AccessMatrix() {
+	eval.EachAssignedGrant(func(g rbac.Grant) bool {
+		if g.Denied || g.Uncertain {
+			return true
+		}
 		total := kindTotals[g.ResourceKind]
 		if total == 0 {
-			continue
+			return true
 		}
 		var privs []string
 		switch g.ResourceKind {
@@ -256,7 +288,8 @@ func findBroadPrivilegedGrant(ctx riskContext, snap *snapshot.Snapshot, eval *rb
 			usersHit[k][g.User] = struct{}{}
 			resHit[k][g.ResourceName] = struct{}{}
 		}
-	}
+		return true
+	})
 
 	var out []Finding
 	for k, users := range usersHit {

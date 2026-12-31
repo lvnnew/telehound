@@ -26,11 +26,19 @@ type Grant struct {
 	Via              string
 	Denied           bool
 	DenyReason       string
+	Locked           bool
+	LockNames        []string
+	// Uncertain is set when an unevaluable deny expression blocked a would-be
+	// allow (access is shown but not counted as confirmed Effective access).
+	Uncertain bool
 }
 
 // AccessResult is the outcome of CanAccess for one user and resource.
 type AccessResult struct {
-	Allowed  bool
-	Grants   []Grant
-	DeniedBy []string
+	Allowed   bool
+	Uncertain bool
+	Grants    []Grant
+	DeniedBy  []string
+	Locked    bool
+	LockNames []string
 }

@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+
+	"github.com/lvnnew/telehound/internal/analyze"
 )
 
 func newWhatCanCmd() *cobra.Command {
@@ -47,12 +49,25 @@ and, with --full, is also shown in parentheses.`,
 			}
 			grants := eval.WhatCan(user)
 			grants = filterGrantsByKind(grants, kind)
-			findings, err := clusterFindings(snap, eval)
-			if err != nil {
-				return err
+			eval.ProbeExpressionWarnings()
+			mergeEvalWarnings(snap, eval)
+			// Single-user path: do not build the cluster-wide access matrix.
+			// --fail-on still needs findings; otherwise only orphans (cheap) for hygiene card.
+			var findings []analyze.Finding
+			if flagFailOn != "" {
+				var err error
+				findings, err = clusterFindings(snap, eval)
+				if err != nil {
+					return err
+				}
+			} else {
+				findings = analyze.FindOrphans(snap, eval)
+				if findings == nil {
+					findings = []analyze.Finding{} // non-nil so printSummary does not recompute risks
+				}
 			}
 			printSummary(snap, eval, findings)
-			if err := emitWhatCan(snap, grants, fmt.Sprintf("What %s can access", user), flagFull, string(kind), flagMatch, by); err != nil {
+			if err := emitWhatCan(snap, grants, fmt.Sprintf("What %s can access", user), flagFull, string(kind), flagMatch, by, user); err != nil {
 				return err
 			}
 			return checkFailOn(findings)

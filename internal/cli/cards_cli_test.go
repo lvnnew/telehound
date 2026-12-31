@@ -63,20 +63,33 @@ func TestCLISummaryCardsConsistent(t *testing.T) {
 		}
 	})
 	rLine, wLine := firstLine(risksOut), firstLine(whatOut)
-	if rLine == "" || rLine != wLine {
-		t.Fatalf("cards differ\nrisks:    %q\nwhat-can: %q", rLine, wLine)
+	if rLine == "" || wLine == "" {
+		t.Fatalf("empty cards\nrisks:    %q\nwhat-can: %q", rLine, wLine)
 	}
-	if !strings.Contains(rLine, "HYGIENE") {
-		t.Fatalf("expected Hygiene card separate from risk severities: %s", rLine)
+	// Inventory + edges + hygiene must match. what-can skips the cluster-wide
+	// risk matrix (single-user path), so severity counts may be zero there.
+	for _, key := range []string{"Users", "Roles", "Resources", "Edges", "HYGIENE"} {
+		if !strings.Contains(rLine, key) || !strings.Contains(wLine, key) {
+			t.Fatalf("missing %s\nrisks:    %q\nwhat-can: %q", key, rLine, wLine)
+		}
+	}
+	rEdges := cardValue(rLine, "Edges")
+	wEdges := cardValue(wLine, "Edges")
+	if rEdges == "" || rEdges != wEdges {
+		t.Fatalf("edges differ\nrisks:    %q\nwhat-can: %q", rLine, wLine)
 	}
 }
 
-func resetCLIFlags() {
-	flagSnapshot = ""
-	flagConfig = ""
-	flagFormat = "auto"
-	flagFailOn = ""
-	flagNoColor = false
-	flagWide = false
-	flagVerbose = false
+func cardValue(line, key string) string {
+	idx := strings.Index(line, key)
+	if idx < 0 {
+		return ""
+	}
+	// "[Edges 129]" — value is the token after key
+	rest := strings.TrimSpace(line[idx+len(key):])
+	end := strings.IndexAny(rest, "] ")
+	if end < 0 {
+		return rest
+	}
+	return strings.TrimSpace(rest[:end])
 }

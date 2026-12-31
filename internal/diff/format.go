@@ -110,6 +110,94 @@ func RenderCSV(w io.Writer, res Result) error {
 	return cw.Error()
 }
 
+// HumanizeCause turns internal cause codes into short user-facing phrases.
+func HumanizeCause(cause string) string {
+	switch cause {
+	case "":
+		return ""
+	case CauseRoleAssigned:
+		return "Role assigned"
+	case CauseRoleRemoved:
+		return "Role removed"
+	case CauseRoleChanged:
+		return "Role changed"
+	case CauseResourceAdded:
+		return "Resource added"
+	case CauseResourceRemoved:
+		return "Resource removed"
+	case CauseLabelsChanged:
+		return "Labels changed"
+	case CauseTraitsChanged:
+		return "Traits changed"
+	case CauseUnknown:
+		return "Unknown cause"
+	default:
+		return humanizeSnake(cause)
+	}
+}
+
+// HumanizeKind turns internal change kind codes into user-facing labels.
+func HumanizeKind(kind string) string {
+	switch kind {
+	case "":
+		return ""
+	case KindUserAdded:
+		return "User added"
+	case KindUserRemoved:
+		return "User removed"
+	case KindUserChanged:
+		return "User changed"
+	case KindRoleAdded:
+		return "Role added"
+	case KindRoleRemoved:
+		return "Role removed"
+	case KindRoleChanged:
+		return "Role changed"
+	case KindResourceAdded:
+		return "Resource added"
+	case KindResourceRemoved:
+		return "Resource removed"
+	case KindBotAdded:
+		return "Bot added"
+	case KindBotRemoved:
+		return "Bot removed"
+	case KindBotChanged:
+		return "Bot changed"
+	case KindAccessGained:
+		return "Access gained"
+	case KindAccessLost:
+		return "Access lost"
+	case KindFindingNew:
+		return "New finding"
+	case KindFindingChanged:
+		return "Finding changed"
+	case KindFindingResolved:
+		return "Finding resolved"
+	case KindLockAdded:
+		return "Lock added"
+	case KindLockRemoved:
+		return "Lock removed"
+	case KindLockChanged:
+		return "Lock changed"
+	default:
+		return humanizeSnake(kind)
+	}
+}
+
+func humanizeSnake(s string) string {
+	if s == "" {
+		return ""
+	}
+	parts := strings.Split(s, "_")
+	for i, p := range parts {
+		if p == "" {
+			continue
+		}
+		parts[i] = strings.ToUpper(p[:1]) + p[1:]
+	}
+	return strings.Join(parts, " ")
+}
+
 func formatTime(t time.Time) string {
 	if t.IsZero() {
 		return "(unknown)"
@@ -147,6 +235,13 @@ func summaryLine(s Summary) string {
 			parts = append(parts, fmt.Sprintf("bots +%d/−%d/~%d", s.BotsAdded, s.BotsRemoved, s.BotsChanged))
 		} else {
 			parts = append(parts, fmt.Sprintf("bots +%d/−%d", s.BotsAdded, s.BotsRemoved))
+		}
+	}
+	if s.LocksAdded > 0 || s.LocksRemoved > 0 || s.LocksChanged > 0 {
+		if s.LocksChanged > 0 {
+			parts = append(parts, fmt.Sprintf("locks +%d/−%d/~%d", s.LocksAdded, s.LocksRemoved, s.LocksChanged))
+		} else {
+			parts = append(parts, fmt.Sprintf("locks +%d/−%d", s.LocksAdded, s.LocksRemoved))
 		}
 	}
 	if s.FindingsNew > 0 || s.FindingsChanged > 0 || s.FindingsResolved > 0 {
@@ -195,6 +290,9 @@ func groupForDisplay(changes []Change) []displayGroup {
 		}},
 		{"Bots", func(c Change) bool {
 			return !c.Privileged && (c.Kind == KindBotAdded || c.Kind == KindBotRemoved || c.Kind == KindBotChanged)
+		}},
+		{"Locks", func(c Change) bool {
+			return c.Kind == KindLockAdded || c.Kind == KindLockRemoved || c.Kind == KindLockChanged
 		}},
 		{"Findings", func(c Change) bool {
 			return (c.Kind == KindFindingNew || c.Kind == KindFindingChanged || c.Kind == KindFindingResolved) && !c.Privileged

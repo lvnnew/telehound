@@ -191,6 +191,12 @@ func impersonateWithinBotScope(role snapshot.Role, imp *snapshot.ImpersonateCond
 	return true
 }
 
+// RoleIsListReadOnly reports whether role only grants list/read style rules
+// with no interactive logins/groups/db users/impersonate.
+func RoleIsListReadOnly(role snapshot.Role) bool {
+	return roleIsListReadOnly(role)
+}
+
 func roleIsListReadOnly(role snapshot.Role) bool {
 	allow := role.Allow
 	if len(allow.Logins) > 0 || len(allow.WindowsDesktopLogins) > 0 ||

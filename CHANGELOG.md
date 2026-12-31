@@ -4,6 +4,22 @@ All notable changes to telehound are documented in this file.
 
 ## [0.3.0] — unreleased
 
+### Access evaluation (QA fixes)
+
+- Deny blocks match Teleport **OR** semantics: matching deny labels/expression fully blocks the resource even when deny logins/db_users/kube principals are also set; those attribute lists still apply globally and are subtracted from grants (empty grant dropped)
+- Collect and evaluate `*_labels_expression` (allow and deny) with an Apache-2.0 predicate subset; unevaluable **deny** expressions warn loudly and mark access `[uncertain]` (shown separately from confirmed Effective access)
+- `unused-role` expands trait-templated selectors and evaluates trait-dependent expressions per holder (no false positive on `{{external.team}}` / `email.local(traits)`)
+- Collect Teleport locks into the snapshot; show in inventory/diff/HTML; mark affected grants `[locked]`; missing `list` on `lock` is a soft warning; `telehound-reader` includes `lock`
+- AccessMatrix hot path: per-user effective-role cache + name indexes (benchmark `BenchmarkAccessMatrix_500x2000`)
+- Diff leftovers: humanized causes/kinds, distinct badge colors, ordinary bot role counts as access gain, read-only rules not labeled “admin rules”, demo HTML writes to `--output-dir` (cwd default) not `/tmp`
+- Old snapshots still load; diffing a pre-expression / pre-locks snapshot against a new one suppresses expression-only and lock-only churn (compat warnings)
+- `*_labels_expression` evaluator supports Teleport CE 17/18 predicate surface verified live: `contains`, `contains_any`, `contains_all`, `regexp.match`, `regexp.replace`, `labels_matching`, `email.local`, `strings.upper`/`lower`, `user.spec.traits`, `labels`, `==`/`!=`/`&&`/`||`/`!`. Teleport-rejected forms (`equals`, `hasPrefix`, `is_subset`, `set`, `exists`, `split`, `user.metadata.name`, trait indexing) stay unevaluable.
+- Expression warnings are one per role/side/kind (scan, CLI, JSON, HTML); what-can/who-can text prints relevant warnings; what-can JSON scopes warnings to that user’s roles; unevaluable deny is marked `[uncertain]` in who-can/HTML/diff; those roles are not flagged unused-role
+- `system-masters` / `dangerous-kube-group` account for the same role’s deny `kubernetes_groups`
+- Access matrix shares evaluation across users with identical effective roles; `what-can` avoids building the full cluster matrix; summary edge counts use a cheap path
+- Diff reuses shared per-role-set evaluation and skips principals whose roles/traits/role-defs and resource set are unchanged (identical large snapshots finish in seconds)
+- `report --html` avoids per-edge label maps and uses fingerprint-shared display grants to cut peak memory
+
 ### Snapshot diff & notifications
 
 - `telehound diff OLD.json NEW.json`: effective access gains/losses (resources, logins, kube groups, DB users) with role + cause; users/roles/resources/bots inventory; risk findings new/resolved

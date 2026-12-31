@@ -62,6 +62,41 @@ func TestWriteHTMLDashboardCompact(t *testing.T) {
 	}
 }
 
+func TestBuildReportDataIncludesLocks(t *testing.T) {
+	snap, err := snapshot.Load("../../examples/demo.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap.Locks = []snapshot.Lock{{
+		Name:    "hold-mira",
+		Targets: snapshot.LockTarget{User: "mira-solano", Role: "developer"},
+		Message: "offboard",
+	}}
+	eval := &rbac.Evaluator{Snap: snap}
+	grants := eval.AccessMatrixDisplay()
+	risks := analyze.FindRisks(snap, config.DefaultConfig().Risks, eval)
+	orphans := analyze.FindOrphans(snap, eval)
+	dormant := analyze.FindDormant(snap, eval, config.DefaultConfig())
+	data := BuildReportData(snap, grants, risks, orphans, dormant)
+	if len(data.Locks) != 1 || data.Locks[0].Name != "hold-mira" {
+		t.Fatalf("locks=%+v", data.Locks)
+	}
+	if data.Locks[0].Targets != "user=mira-solano role=developer" {
+		t.Fatalf("targets=%q", data.Locks[0].Targets)
+	}
+	var buf bytes.Buffer
+	if err := WriteHTML(&buf, data); err != nil {
+		t.Fatal(err)
+	}
+	html := buf.String()
+	if !strings.Contains(html, `"locks"`) || !strings.Contains(html, "hold-mira") {
+		t.Fatal("html payload should include locks")
+	}
+	if !strings.Contains(html, "Locks") {
+		t.Fatal("html should render a Locks panel hook")
+	}
+}
+
 func TestTopFixesOneRowPerRule(t *testing.T) {
 	snap, err := snapshot.Load("../../examples/demo.json")
 	if err != nil {
