@@ -26,11 +26,15 @@ type Grant struct {
 	Via              string
 	Denied           bool
 	DenyReason       string
+	Locked           bool
+	LockNames        []string
 }
 
 // AccessResult is the outcome of CanAccess for one user and resource.
 type AccessResult struct {
-	Allowed  bool
-	Grants   []Grant
-	DeniedBy []string
+	Allowed   bool
+	Grants    []Grant
+	DeniedBy  []string
+	Locked    bool
+	LockNames []string
 }

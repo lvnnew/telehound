@@ -188,6 +188,19 @@ func traitLookupKeys(expr string) []string {
 	return []string{expr}
 }
 
+// ExpandString expands a single template string. On failure or multi-value
+// expansion, returns the original value unchanged (caller may still evaluate it).
+func ExpandString(value string, traits map[string][]string) string {
+	if value == "" || !strings.Contains(value, "{{") {
+		return value
+	}
+	expanded, err := Expand(value, traits)
+	if err != nil || len(expanded) != 1 {
+		return value
+	}
+	return expanded[0]
+}
+
 // ExpandStrings expands each input string; skips values whose expansion fails with ErrTraitNotFound.
 func ExpandStrings(values []string, traits map[string][]string) []string {
 	var out []string
@@ -225,22 +238,28 @@ func ApplyTraitsToRole(role snapshot.Role, traits map[string][]string) snapshot.
 
 func expandConditions(c snapshot.RoleConditions, traits map[string][]string) snapshot.RoleConditions {
 	return snapshot.RoleConditions{
-		Logins:               ExpandStrings(c.Logins, traits),
-		NodeLabels:           expandLabelMap(c.NodeLabels, traits),
-		KubernetesLabels:     expandLabelMap(c.KubernetesLabels, traits),
-		DatabaseLabels:       expandLabelMap(c.DatabaseLabels, traits),
-		AppLabels:            expandLabelMap(c.AppLabels, traits),
-		WindowsDesktopLabels: expandLabelMap(c.WindowsDesktopLabels, traits),
-		ClusterLabels:        expandLabelMap(c.ClusterLabels, traits),
-		KubernetesGroups:     ExpandStrings(c.KubernetesGroups, traits),
-		KubernetesUsers:      ExpandStrings(c.KubernetesUsers, traits),
-		DatabaseUsers:        ExpandStrings(c.DatabaseUsers, traits),
-		DatabaseNames:        ExpandStrings(c.DatabaseNames, traits),
-		WindowsDesktopLogins: ExpandStrings(c.WindowsDesktopLogins, traits),
-		Rules:                c.Rules,
-		Request:              c.Request,
-		ReviewRequests:       c.ReviewRequests,
-		Impersonate:          c.Impersonate,
+		Logins:                         ExpandStrings(c.Logins, traits),
+		NodeLabels:                     expandLabelMap(c.NodeLabels, traits),
+		KubernetesLabels:               expandLabelMap(c.KubernetesLabels, traits),
+		DatabaseLabels:                 expandLabelMap(c.DatabaseLabels, traits),
+		AppLabels:                      expandLabelMap(c.AppLabels, traits),
+		WindowsDesktopLabels:           expandLabelMap(c.WindowsDesktopLabels, traits),
+		ClusterLabels:                  expandLabelMap(c.ClusterLabels, traits),
+		NodeLabelsExpression:           ExpandString(c.NodeLabelsExpression, traits),
+		KubernetesLabelsExpression:     ExpandString(c.KubernetesLabelsExpression, traits),
+		DatabaseLabelsExpression:       ExpandString(c.DatabaseLabelsExpression, traits),
+		AppLabelsExpression:            ExpandString(c.AppLabelsExpression, traits),
+		WindowsDesktopLabelsExpression: ExpandString(c.WindowsDesktopLabelsExpression, traits),
+		ClusterLabelsExpression:        ExpandString(c.ClusterLabelsExpression, traits),
+		KubernetesGroups:               ExpandStrings(c.KubernetesGroups, traits),
+		KubernetesUsers:                ExpandStrings(c.KubernetesUsers, traits),
+		DatabaseUsers:                  ExpandStrings(c.DatabaseUsers, traits),
+		DatabaseNames:                  ExpandStrings(c.DatabaseNames, traits),
+		WindowsDesktopLogins:           ExpandStrings(c.WindowsDesktopLogins, traits),
+		Rules:                          c.Rules,
+		Request:                        c.Request,
+		ReviewRequests:                 c.ReviewRequests,
+		Impersonate:                    c.Impersonate,
 	}
 }
 

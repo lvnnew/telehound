@@ -22,8 +22,32 @@ type Snapshot struct {
 	Bots             []Bot             `json:"bots,omitempty"`
 	Tokens           []Token           `json:"tokens,omitempty"`
 	GitHubConnectors []GitHubConnector `json:"github_connectors,omitempty"`
+	Locks            []Lock            `json:"locks,omitempty"`
 	Activity         *Activity         `json:"activity,omitempty"`
 	Warnings         []string          `json:"warnings,omitempty"`
+}
+
+// Lock is a Teleport lock targeting a user, role, node, login, or other vector.
+// Omitted in older snapshots (backward compatible). Flat target fields are
+// accepted on unmarshal for early drafts; prefer nested targets.
+type Lock struct {
+	Name    string     `json:"name"`
+	Targets LockTarget `json:"targets"`
+	Message string     `json:"message,omitempty"`
+	Expires *time.Time `json:"expires,omitempty"`
+}
+
+// LockTarget mirrors types.LockTarget fields used for inventory matching.
+type LockTarget struct {
+	User           string `json:"user,omitempty"`
+	Role           string `json:"role,omitempty"`
+	Login          string `json:"login,omitempty"`
+	Node           string `json:"node,omitempty"`
+	MFADevice      string `json:"mfa_device,omitempty"`
+	WindowsDesktop string `json:"windows_desktop,omitempty"`
+	AccessRequest  string `json:"access_request,omitempty"`
+	Device         string `json:"device,omitempty"`
+	ServerID       string `json:"server_id,omitempty"`
 }
 
 type Meta struct {
@@ -62,15 +86,23 @@ type RoleConditions struct {
 	AppLabels            map[string][]string    `json:"app_labels,omitempty"`
 	WindowsDesktopLabels map[string][]string    `json:"windows_desktop_labels,omitempty"`
 	ClusterLabels        map[string][]string    `json:"cluster_labels,omitempty"`
-	KubernetesGroups     []string               `json:"kubernetes_groups,omitempty"`
-	KubernetesUsers      []string               `json:"kubernetes_users,omitempty"`
-	DatabaseUsers        []string               `json:"db_users,omitempty"`
-	DatabaseNames        []string               `json:"db_names,omitempty"`
-	WindowsDesktopLogins []string               `json:"windows_desktop_logins,omitempty"`
-	Rules                []Rule                 `json:"rules,omitempty"`
-	Request              RequestConditions      `json:"request,omitempty"`
-	ReviewRequests       ReviewConditions       `json:"review_requests,omitempty"`
-	Impersonate          *ImpersonateConditions `json:"impersonate,omitempty"`
+	// *_labels_expression: Teleport predicate language over resource labels.
+	// Omitted in older snapshots; empty means unset.
+	NodeLabelsExpression           string `json:"node_labels_expression,omitempty"`
+	KubernetesLabelsExpression     string `json:"kubernetes_labels_expression,omitempty"`
+	DatabaseLabelsExpression       string `json:"db_labels_expression,omitempty"`
+	AppLabelsExpression            string `json:"app_labels_expression,omitempty"`
+	WindowsDesktopLabelsExpression string `json:"windows_desktop_labels_expression,omitempty"`
+	ClusterLabelsExpression        string `json:"cluster_labels_expression,omitempty"`
+	KubernetesGroups               []string               `json:"kubernetes_groups,omitempty"`
+	KubernetesUsers                []string               `json:"kubernetes_users,omitempty"`
+	DatabaseUsers                  []string               `json:"db_users,omitempty"`
+	DatabaseNames                  []string               `json:"db_names,omitempty"`
+	WindowsDesktopLogins           []string               `json:"windows_desktop_logins,omitempty"`
+	Rules                          []Rule                 `json:"rules,omitempty"`
+	Request                        RequestConditions      `json:"request,omitempty"`
+	ReviewRequests                 ReviewConditions       `json:"review_requests,omitempty"`
+	Impersonate                    *ImpersonateConditions `json:"impersonate,omitempty"`
 }
 
 type Rule struct {

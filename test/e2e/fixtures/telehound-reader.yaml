@@ -34,6 +34,7 @@ spec:
           - cluster_auth_preference
           - event
           - token
+          - lock
         verbs:
           - list
           - read

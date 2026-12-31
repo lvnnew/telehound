@@ -50,6 +50,16 @@ type ReportData struct {
 	AccessDict      []string       `json:"accessDict"`
 	Grants          [][4]int       `json:"grants"`
 	KindTotals      map[string]int `json:"kindTotals"`
+	Locks           []LockJSON     `json:"locks,omitempty"`
+}
+
+// LockJSON is one lock row for the HTML dashboard.
+type LockJSON struct {
+	Name    string `json:"name"`
+	Targets string `json:"targets"`
+	Message string `json:"message,omitempty"`
+	Expires string `json:"expires,omitempty"`
+	InForce bool   `json:"inForce"`
 }
 
 // DormantJSON is the dormant-access slice of the dashboard.
@@ -159,8 +169,29 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	packGraph(&data, snap, grants)
 	packRoleAssignments(&data, snap)
 	packLastUsed(&data, snap)
+	packLocks(&data, snap)
 	rewriteFindings(&data, snap)
 	return data
+}
+
+func packLocks(data *ReportData, snap *snapshot.Snapshot) {
+	if snap == nil || len(snap.Locks) == 0 {
+		return
+	}
+	now := time.Now().UTC()
+	data.Locks = make([]LockJSON, 0, len(snap.Locks))
+	for _, l := range snap.Locks {
+		item := LockJSON{
+			Name:    l.Name,
+			Targets: l.Targets.Summary(),
+			Message: l.Message,
+			InForce: l.InForce(now),
+		}
+		if l.Expires != nil && !l.Expires.IsZero() {
+			item.Expires = formatTime(*l.Expires)
+		}
+		data.Locks = append(data.Locks, item)
+	}
 }
 
 func toDormantJSON(res analyze.DormantResult) DormantJSON {
@@ -648,6 +679,9 @@ func grantAccessString(g rbac.Grant) string {
 	}
 	if strings.Contains(g.Via, "via bot impersonation") {
 		parts = append(parts, "via bot impersonation")
+	}
+	if g.Locked {
+		parts = append(parts, "locked")
 	}
 	if len(parts) == 0 {
 		return "allowed"
