@@ -13,13 +13,13 @@ import (
 type Evaluator struct {
 	Snap *snapshot.Snapshot
 
-	mu            sync.Mutex
-	roleIndex     map[string]snapshot.Role
-	userIndex     map[string]snapshot.User
-	botIndex      map[string]snapshot.Bot
-	effCache      map[string][]snapshot.Role // key: userName + "\x00" + joined extras
-	warnOnce      map[string]struct{}
-	Warnings      []string
+	mu        sync.Mutex
+	roleIndex map[string]snapshot.Role
+	userIndex map[string]snapshot.User
+	botIndex  map[string]snapshot.Bot
+	effCache  map[string][]snapshot.Role // key: userName + "\x00" + joined extras
+	warnOnce  map[string]struct{}
+	Warnings  []string
 }
 
 func (e *Evaluator) ensureIndex() {
@@ -236,12 +236,12 @@ func (e *Evaluator) roleDeniesResource(role snapshot.Role, kind ResourceKind, re
 }
 
 type denyAttrs struct {
-	logins           []string
-	windowsLogins    []string
-	kubeGroups       []string
-	kubeUsers        []string
-	dbUsers          []string
-	dbNames          []string
+	logins        []string
+	windowsLogins []string
+	kubeGroups    []string
+	kubeUsers     []string
+	dbUsers       []string
+	dbNames       []string
 }
 
 func (e *Evaluator) collectDenyAttrs(roles []snapshot.Role) denyAttrs {

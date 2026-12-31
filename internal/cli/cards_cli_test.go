@@ -70,13 +70,3 @@ func TestCLISummaryCardsConsistent(t *testing.T) {
 		t.Fatalf("expected Hygiene card separate from risk severities: %s", rLine)
 	}
 }
-
-func resetCLIFlags() {
-	flagSnapshot = ""
-	flagConfig = ""
-	flagFormat = "auto"
-	flagFailOn = ""
-	flagNoColor = false
-	flagWide = false
-	flagVerbose = false
-}

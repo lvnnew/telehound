@@ -46,14 +46,6 @@ func (p *exprParser) skipSpaces() {
 	}
 }
 
-func (p *exprParser) peek() byte {
-	p.skipSpaces()
-	if p.pos >= len(p.s) {
-		return 0
-	}
-	return p.s[p.pos]
-}
-
 func (p *exprParser) consume(prefix string) bool {
 	p.skipSpaces()
 	if strings.HasPrefix(p.s[p.pos:], prefix) {
