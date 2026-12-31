@@ -49,6 +49,8 @@ and, with --full, is also shown in parentheses.`,
 			}
 			grants := eval.WhatCan(user)
 			grants = filterGrantsByKind(grants, kind)
+			eval.ProbeExpressionWarnings()
+			mergeEvalWarnings(snap, eval)
 			// Single-user path: do not build the cluster-wide access matrix.
 			// --fail-on still needs findings; otherwise only orphans (cheap) for hygiene card.
 			var findings []analyze.Finding
@@ -65,7 +67,7 @@ and, with --full, is also shown in parentheses.`,
 				}
 			}
 			printSummary(snap, eval, findings)
-			if err := emitWhatCan(snap, grants, fmt.Sprintf("What %s can access", user), flagFull, string(kind), flagMatch, by); err != nil {
+			if err := emitWhatCan(snap, grants, fmt.Sprintf("What %s can access", user), flagFull, string(kind), flagMatch, by, user); err != nil {
 				return err
 			}
 			return checkFailOn(findings)

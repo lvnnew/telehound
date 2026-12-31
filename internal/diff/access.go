@@ -26,18 +26,34 @@ type edgeDetail struct {
 	dbNames    []string
 	privileged bool
 	privHints  []string
+	uncertain  bool
 }
 
-func buildEdges(snap *snapshot.Snapshot, logins, kube map[string]struct{}) map[edgeKey]edgeDetail {
+// buildEdges streams assigned grants. skipUsers are omitted entirely (caller
+// verified their access inputs and dependencies are unchanged vs the other snap).
+func buildEdges(snap *snapshot.Snapshot, logins, kube map[string]struct{}, skipUsers map[string]struct{}) map[edgeKey]edgeDetail {
 	out := make(map[edgeKey]edgeDetail)
 	if snap == nil {
 		return out
 	}
+	// Identical inventory + stable principals: skip evaluation entirely.
+	if len(skipUsers) > 0 && allUsersSkipped(snap, skipUsers) {
+		return out
+	}
+	byName := indexResourcesByKindName(snap)
 	eval := &rbac.Evaluator{Snap: snap}
-	for _, g := range eval.AccessMatrix() {
-		res, ok := findResource(snap, string(g.ResourceKind), g.ResourceName)
+	eval.EachAssignedGrant(func(g rbac.Grant) bool {
+		if len(skipUsers) > 0 {
+			if _, skip := skipUsers[g.User]; skip {
+				return true
+			}
+		}
+		res, ok := byName[canonicalKind(string(g.ResourceKind))+"\x00"+g.ResourceName]
 		if !ok {
-			continue
+			res, ok = findResource(snap, string(g.ResourceKind), g.ResourceName)
+			if !ok {
+				return true
+			}
 		}
 		key := edgeKey{User: g.User, Role: g.Role, ResKey: resourceKey(res)}
 		priv, hints := grantPrivileged(g, logins, kube)
@@ -52,9 +68,109 @@ func buildEdges(snap *snapshot.Snapshot, logins, kube map[string]struct{}) map[e
 			dbNames:    append([]string(nil), g.DatabaseNames...),
 			privileged: priv,
 			privHints:  hints,
+			uncertain:  g.Uncertain,
+		}
+		return true
+	})
+	return out
+}
+
+func allUsersSkipped(snap *snapshot.Snapshot, skipUsers map[string]struct{}) bool {
+	if snap == nil || len(skipUsers) == 0 {
+		return false
+	}
+	for _, u := range snap.Users {
+		if _, ok := skipUsers[u.Name]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// indexResourcesByKindName maps canonicalKind\x00name → resource for O(1) lookup.
+func indexResourcesByKindName(snap *snapshot.Snapshot) map[string]snapshot.Resource {
+	m := make(map[string]snapshot.Resource)
+	for _, r := range allResources(snap) {
+		m[canonicalKind(r.Kind)+"\x00"+r.Name] = r
+	}
+	return m
+}
+
+// usersUnchangedAccessInputs returns users whose roles, traits, and every
+// held role definition are identical across snaps. Safe to skip their access
+// edge comparison when the resource inventory identity set is also unchanged.
+func usersUnchangedAccessInputs(oldSnap, newSnap *snapshot.Snapshot) map[string]struct{} {
+	out := map[string]struct{}{}
+	if oldSnap == nil || newSnap == nil {
+		return out
+	}
+	oldUsers := indexUsers(oldSnap)
+	newUsers := indexUsers(newSnap)
+	oldRoles := indexRoles(oldSnap)
+	newRoles := indexRoles(newSnap)
+	oldResKeys := resourceIdentitySet(oldSnap)
+	newResKeys := resourceIdentitySet(newSnap)
+	if !stringSetEqual(oldResKeys, newResKeys) {
+		return out // resource set changed — must compare all edges
+	}
+	for name, ou := range oldUsers {
+		nu, ok := newUsers[name]
+		if !ok {
+			continue
+		}
+		if !sameStringSet(ou.Roles, nu.Roles) || !equalTraits(ou.Traits, nu.Traits) {
+			continue
+		}
+		stable := true
+		for _, rn := range ou.Roles {
+			or, oOK := oldRoles[rn]
+			nr, nOK := newRoles[rn]
+			if !oOK || !nOK || !rolesEqual(or, nr) {
+				stable = false
+				break
+			}
+		}
+		if stable {
+			out[name] = struct{}{}
 		}
 	}
 	return out
+}
+
+func resourceIdentitySet(s *snapshot.Snapshot) map[string]struct{} {
+	m := map[string]struct{}{}
+	for _, r := range allResources(s) {
+		m[resourceKey(r)] = struct{}{}
+	}
+	return m
+}
+
+func stringSetEqual(a, b map[string]struct{}) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k := range a {
+		if _, ok := b[k]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func sameStringSet(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	ma := map[string]struct{}{}
+	for _, x := range a {
+		ma[x] = struct{}{}
+	}
+	for _, x := range b {
+		if _, ok := ma[x]; !ok {
+			return false
+		}
+	}
+	return len(ma) == len(b)
 }
 
 func sortedEdgeKeys(m map[edgeKey]edgeDetail) []edgeKey {
@@ -313,6 +429,7 @@ type accessGroup struct {
 	display    string
 	privileged bool
 	privHints  []string
+	uncertain  bool
 	attrs      string
 	users      map[string]struct{}
 	resources  map[string]string // resKey -> display
@@ -356,6 +473,7 @@ func groupAccessDeltas(deltas []accessDelta, opts Options) []Change {
 				display:    d.edge.display,
 				privileged: d.edge.privileged,
 				privHints:  append([]string(nil), d.edge.privHints...),
+				uncertain:  d.edge.uncertain,
 				attrs:      attrKey,
 				users:      map[string]struct{}{},
 				resources:  map[string]string{},
@@ -369,6 +487,9 @@ func groupAccessDeltas(deltas []accessDelta, opts Options) []Change {
 		if d.edge.privileged {
 			g.privileged = true
 			g.privHints = mergeUnique(g.privHints, d.edge.privHints)
+		}
+		if d.edge.uncertain {
+			g.uncertain = true
 		}
 	}
 
@@ -490,6 +611,9 @@ func formatAccessGroupTitle(g *accessGroup, users []string) string {
 	priv := ""
 	if g.privileged && len(g.privHints) > 0 {
 		priv = " [" + strings.Join(g.privHints, ", ") + "]"
+	}
+	if g.uncertain {
+		priv += " [uncertain]"
 	}
 	attrBit := ""
 	if g.attrs != "" {

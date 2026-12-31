@@ -2,6 +2,7 @@ package output
 
 import (
 	"fmt"
+	"io"
 	"path"
 	"sort"
 	"strings"
@@ -188,17 +189,24 @@ func grantViaBot(g rbac.Grant) bool {
 }
 
 func formatWhoCanUser(q GrantQuery, name string, grants []rbac.Grant) string {
+	label := name
 	for _, g := range grants {
 		if g.User == name && grantViaBot(g) {
-			return name + " (bot)"
+			label = name + " (bot)"
+			break
 		}
 	}
-	if q.Snap != nil {
+	if label == name && q.Snap != nil {
 		if _, ok := q.Snap.LookupBot(name); ok {
-			return name + " (bot)"
+			label = name + " (bot)"
 		}
 	}
-	return name
+	for _, g := range grants {
+		if g.User == name && (g.Uncertain || g.Denied) {
+			return label + " [uncertain]"
+		}
+	}
+	return label
 }
 
 func uniqueDisplayNames(snap *snapshot.Snapshot, grants []rbac.Grant) []string {
@@ -261,15 +269,39 @@ func roleTag(role string) string {
 }
 
 // PrintEffectiveAccess writes the deduped access summary for a user.
+// Confirmed grants and uncertain (unevaluable-deny) grants are counted separately.
 func PrintEffectiveAccess(o Options, snap *snapshot.Snapshot, grants []rbac.Grant) {
 	w := o.writer()
+	confirmed, uncertain := splitUncertainGrants(grants)
 	_, _ = fmt.Fprintln(w, "Effective access")
-	if len(grants) == 0 {
+	if len(confirmed) == 0 {
 		_, _ = fmt.Fprintln(w, "  (no resource access)")
+	} else {
+		printAccessSummaryBody(w, snap, confirmed)
+	}
+	if len(uncertain) > 0 {
+		_, _ = fmt.Fprintln(w, "Uncertain access [uncertain]")
+		printAccessSummaryBody(w, snap, uncertain)
+	}
+	if len(confirmed) == 0 && len(uncertain) == 0 {
 		_, _ = fmt.Fprintln(w)
 		return
 	}
+	_, _ = fmt.Fprintln(w)
+}
 
+func splitUncertainGrants(grants []rbac.Grant) (confirmed, uncertain []rbac.Grant) {
+	for _, g := range grants {
+		if g.Uncertain || g.Denied {
+			uncertain = append(uncertain, g)
+		} else {
+			confirmed = append(confirmed, g)
+		}
+	}
+	return confirmed, uncertain
+}
+
+func printAccessSummaryBody(w io.Writer, snap *snapshot.Snapshot, grants []rbac.Grant) {
 	byKind := map[rbac.ResourceKind]map[string]struct{}{}
 	logins := map[string]struct{}{}
 	groups := map[string]struct{}{}
@@ -328,7 +360,6 @@ func PrintEffectiveAccess(o Options, snap *snapshot.Snapshot, grants []rbac.Gran
 			_, _ = fmt.Fprintf(w, "  last used: never in %s\n", win)
 		}
 	}
-	_, _ = fmt.Fprintln(w)
 }
 
 // PrintWhatCanCompact prints per-role compact summaries for one user.
@@ -338,19 +369,31 @@ func PrintWhatCanCompact(o Options, q GrantQuery, user string, grants []rbac.Gra
 	if title != "" {
 		_, _ = fmt.Fprintf(w, "%s\n\n", title)
 	}
-	if uncertainGrantCount(grants) > 0 {
-		_, _ = fmt.Fprintln(w, "note: some grants are uncertain (unevaluable deny expression; fail-closed)")
-		_, _ = fmt.Fprintln(w)
-	}
-	if len(grants) == 0 {
+	confirmed, uncertain := splitUncertainGrants(grants)
+	if len(confirmed) == 0 && len(uncertain) == 0 {
 		_, _ = fmt.Fprintln(w, "(no access grants)")
 		return
 	}
 	if q.By == "resource" {
-		printWhatCanByResource(o, q, grants)
+		printWhatCanByResource(o, q, confirmed)
+		if len(uncertain) > 0 {
+			_, _ = fmt.Fprintln(w, "Uncertain (unevaluable deny expression)")
+			_, _ = fmt.Fprintln(w)
+			printWhatCanByResource(o, q, uncertain)
+		}
 		return
 	}
 
+	printWhatCanByRole(o, q, confirmed)
+	if len(uncertain) > 0 {
+		_, _ = fmt.Fprintln(w, "Uncertain (unevaluable deny expression)")
+		_, _ = fmt.Fprintln(w)
+		printWhatCanByRole(o, q, uncertain)
+	}
+}
+
+func printWhatCanByRole(o Options, q GrantQuery, grants []rbac.Grant) {
+	w := o.writer()
 	byRole := map[string][]rbac.Grant{}
 	for _, g := range grants {
 		byRole[g.Role] = append(byRole[g.Role], g)
@@ -521,11 +564,38 @@ func PrintWhoCanCompact(o Options, q GrantQuery, grants []rbac.Grant, title stri
 	if title != "" {
 		_, _ = fmt.Fprintf(w, "%s\n\n", title)
 	}
-	if len(grants) == 0 {
+	confirmed, uncertain := splitUncertainGrants(grants)
+	if len(confirmed) == 0 && len(uncertain) == 0 {
 		_, _ = fmt.Fprintln(w, "(no access grants)")
 		return
 	}
 
+	printWhoCanEffective(w, confirmed, false)
+	if len(uncertain) > 0 {
+		printWhoCanEffective(w, uncertain, true)
+	}
+	_, _ = fmt.Fprintln(w)
+
+	printWhoCanBody := func(gs []rbac.Grant) {
+		if q.By == "user" {
+			printWhoCanByUser(o, q, gs)
+			return
+		}
+		if q.By == "resource" {
+			printWhoCanByResource(o, q, gs)
+			return
+		}
+		printWhoCanByRole(o, q, gs)
+	}
+	printWhoCanBody(confirmed)
+	if len(uncertain) > 0 {
+		_, _ = fmt.Fprintln(w, "Uncertain (unevaluable deny expression)")
+		_, _ = fmt.Fprintln(w)
+		printWhoCanBody(uncertain)
+	}
+}
+
+func printWhoCanEffective(w io.Writer, grants []rbac.Grant, uncertain bool) {
 	users := map[string]struct{}{}
 	logins := map[string]struct{}{}
 	for _, g := range grants {
@@ -534,21 +604,19 @@ func PrintWhoCanCompact(o Options, q GrantQuery, grants []rbac.Grant, title stri
 			logins[l] = struct{}{}
 		}
 	}
-	_, _ = fmt.Fprintf(w, "Effective access\n  %s", Plural(len(users), "user", "users"))
+	label := "Effective access"
+	if uncertain {
+		label = "Uncertain access [uncertain]"
+	}
+	_, _ = fmt.Fprintf(w, "%s\n  %s", label, Plural(len(users), "user", "users"))
 	if s := joinSet(logins); s != "" {
 		_, _ = fmt.Fprintf(w, " · logins: %s", s)
 	}
-	_, _ = fmt.Fprint(w, "\n\n")
+	_, _ = fmt.Fprint(w, "\n")
+}
 
-	if q.By == "user" {
-		printWhoCanByUser(o, q, grants)
-		return
-	}
-	if q.By == "resource" {
-		printWhoCanByResource(o, q, grants)
-		return
-	}
-
+func printWhoCanByRole(o Options, q GrantQuery, grants []rbac.Grant) {
+	w := o.writer()
 	byRole := map[string][]rbac.Grant{}
 	for _, g := range grants {
 		byRole[g.Role] = append(byRole[g.Role], g)
@@ -577,6 +645,9 @@ func PrintWhoCanCompact(o Options, q GrantQuery, grants []rbac.Grant, title stri
 		line := fmt.Sprintf("role %s%s  %s", role, roleTag(role), Plural(len(unames), "user", "users"))
 		if hint != "" {
 			line += "  " + hint
+		}
+		if uncertainGrantCount(rg) > 0 {
+			line += " [uncertain]"
 		}
 		_, _ = fmt.Fprintln(w, line)
 		reasons := uniqueReasons(rg)

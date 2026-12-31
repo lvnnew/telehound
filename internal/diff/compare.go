@@ -56,8 +56,9 @@ func Compare(oldSnap, newSnap *snapshot.Snapshot, opts Options) (Result, error) 
 		}
 	}
 
-	oldEdges := buildEdges(oldSnap, logins, kube)
-	newEdges := buildEdges(newSnap, logins, kube)
+	skipUsers := usersUnchangedAccessInputs(oldSnap, newSnap)
+	oldEdges := buildEdges(oldSnap, logins, kube, skipUsers)
+	newEdges := buildEdges(newSnap, logins, kube, skipUsers)
 
 	access := diffAccess(oldSnap, newSnap, oldEdges, newEdges, opts, logins, kube)
 	access = enrichAndSynthesizeAssignments(oldSnap, newSnap, access, opts, logins, kube, escRes, escVerbs)

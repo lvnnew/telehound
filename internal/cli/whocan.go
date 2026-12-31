@@ -79,13 +79,19 @@ and, with --full, is also shown in parentheses.`,
 
 			grants = filterGrantsByKind(grants, onlyKind)
 			grants = filterGrantsByLogin(grants, loginFilter)
+			eval.ProbeExpressionWarnings()
+			mergeEvalWarnings(snap, eval)
 
 			findings, err := clusterFindings(snap, eval)
 			if err != nil {
 				return err
 			}
 			printSummary(snap, eval, findings)
-			if err := emitWhoCan(snap, grants, title, flagFull, string(onlyKind), flagMatch, by); err != nil {
+			kindForWarn := string(onlyKind)
+			if kindForWarn == "" && kind != "" {
+				kindForWarn = string(kind)
+			}
+			if err := emitWhoCan(snap, grants, title, flagFull, kindForWarn, flagMatch, by); err != nil {
 				return err
 			}
 			return checkFailOn(findings)

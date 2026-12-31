@@ -137,10 +137,21 @@ func TestQAAccessMatrix(t *testing.T) {
 	}
 	uneval := ev.CanAccess("lea-uneval-deny", snap.Nodes[1])
 	if uneval.Allowed {
-		t.Fatal("lea: unevaluable deny must fail closed")
+		t.Fatal("lea: unevaluable deny must not count as allowed")
 	}
 	if !uneval.Uncertain {
 		t.Fatal("lea: unevaluable deny must mark uncertain")
+	}
+	if len(uneval.Grants) == 0 {
+		t.Fatal("lea: uncertain access must still surface grants")
+	}
+	for _, g := range uneval.Grants {
+		if !g.Uncertain || g.DenyReason == "" {
+			t.Fatalf("lea grant must be uncertain with reason: %+v", g)
+		}
+		if g.DenyReason == "unevaluable deny expression (fail-closed)" {
+			t.Fatal("deny reason must not use fail-closed wording")
+		}
 	}
 	db := ev.CanAccess("dbcombo-nix", snap.Databases[0])
 	if !db.Allowed {
