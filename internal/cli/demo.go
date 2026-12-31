@@ -2,9 +2,11 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
@@ -44,10 +46,6 @@ func newDemoCmd() *cobra.Command {
 			if path == "" {
 				return fmt.Errorf("demo snapshot not found; expected %s or embedded demo", snapshot.DemoPath())
 			}
-			exe, err := os.Executable()
-			if err != nil {
-				return err
-			}
 			if showDiff {
 				before := resolveDemoBefore()
 				if before == "" {
@@ -63,18 +61,12 @@ func newDemoCmd() *cobra.Command {
 				htmlPath := filepath.Join(outDir, "telehound-demo-diff.html")
 				_, _ = fmt.Fprintf(os.Stdout, "\n═══ demo: diff ═══\n")
 				_, _ = fmt.Fprintf(os.Stdout, "HTML report: %s\n", htmlPath)
-				c := exec.Command(exe, "diff", before, path, "--html", htmlPath)
-				c.Stdout = os.Stdout
-				c.Stderr = os.Stderr
-				if err := c.Run(); err != nil {
+				if err := runDemoSubcommand(os.Stdout, os.Stderr, nil, "diff", before, path, "--html", htmlPath); err != nil {
 					return fmt.Errorf("demo step diff: %w", err)
 				}
 				_, _ = fmt.Fprintf(os.Stdout, "\n═══ demo: notify (dry-run) ═══\n")
-				c = exec.Command(exe, "diff", before, path, "--notify", "webhook", "--dry-run", "--summary")
-				c.Stdout = os.Stdout
-				c.Stderr = os.Stderr
-				c.Env = append(os.Environ(), "TELEHOUND_WEBHOOK_URL=https://example.invalid/hook")
-				if err := c.Run(); err != nil {
+				env := append(os.Environ(), "TELEHOUND_WEBHOOK_URL=https://example.invalid/hook")
+				if err := runDemoSubcommand(os.Stdout, os.Stderr, env, "diff", before, path, "--notify", "webhook", "--dry-run", "--summary"); err != nil {
 					return fmt.Errorf("demo step notify: %w", err)
 				}
 				return nil
@@ -90,10 +82,7 @@ func newDemoCmd() *cobra.Command {
 			}
 			for _, s := range showcase {
 				_, _ = fmt.Fprintf(os.Stdout, "\n═══ demo: %s ═══\n", s.name)
-				c := exec.Command(exe, s.args...)
-				c.Stdout = os.Stdout
-				c.Stderr = os.Stderr
-				if err := c.Run(); err != nil {
+				if err := runDemoSubcommand(os.Stdout, os.Stderr, nil, s.args...); err != nil {
 					return fmt.Errorf("demo step %s: %w", s.name, err)
 				}
 			}
@@ -143,4 +132,55 @@ func resolveSnapshotFile(rel string, embedLoad func() (*snapshot.Snapshot, error
 		return ""
 	}
 	return tmp
+}
+
+// runDemoSubcommand runs telehound args. Under `go test`, os.Executable is the
+// test binary — re-exec would re-enter tests and fork-bomb — so run in-process.
+func runDemoSubcommand(stdout, stderr io.Writer, env []string, args ...string) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if isGoTestBinary(exe) {
+		resetCLIFlags()
+		root := newRootCmd()
+		root.SetArgs(args)
+		root.SetOut(stdout)
+		root.SetErr(stderr)
+		var restore []func()
+		for _, e := range env {
+			i := strings.IndexByte(e, '=')
+			if i <= 0 {
+				continue
+			}
+			key, val := e[:i], e[i+1:]
+			prev, had := os.LookupEnv(key)
+			_ = os.Setenv(key, val)
+			restore = append(restore, func() {
+				if had {
+					_ = os.Setenv(key, prev)
+				} else {
+					_ = os.Unsetenv(key)
+				}
+			})
+		}
+		defer func() {
+			for i := len(restore) - 1; i >= 0; i-- {
+				restore[i]()
+			}
+		}()
+		return root.Execute()
+	}
+	c := exec.Command(exe, args...)
+	c.Stdout = stdout
+	c.Stderr = stderr
+	if env != nil {
+		c.Env = env
+	}
+	return c.Run()
+}
+
+func isGoTestBinary(path string) bool {
+	base := filepath.Base(path)
+	return strings.HasSuffix(base, ".test") || strings.Contains(base, ".test.")
 }

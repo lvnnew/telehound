@@ -196,7 +196,9 @@ func (c *Collector) Collect(ctx context.Context) (*snapshot.Snapshot, error) {
 			return nil
 		}},
 		{"locks", func() error {
-			locks, err := c.Client.GetLocks(ctx, true)
+			// inForceOnly=false: keep expired locks in inventory; grant marking
+			// still uses Lock.InForce so only active locks annotate access.
+			locks, err := c.Client.GetLocks(ctx, false)
 			if err != nil {
 				return err
 			}

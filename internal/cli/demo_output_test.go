@@ -9,7 +9,6 @@ import (
 
 func TestDemoDiffHTMLUsesOutputDirNotTmp(t *testing.T) {
 	dir := t.TempDir()
-	// Ensure demo snapshots resolve (examples or embed).
 	wd, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -20,6 +19,11 @@ func TestDemoDiffHTMLUsesOutputDirNotTmp(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chdir(wd) })
 
+	// runDemoSubcommand must not re-exec the go test binary (fork-bomb).
+	if !isGoTestBinary(mustExecutable(t)) {
+		t.Fatal("expected go test binary for this package test")
+	}
+
 	out, err := runCLI(t, "demo", "--diff", "--output-dir", dir)
 	if err != nil {
 		if strings.Contains(err.Error(), "demo-before snapshot not found") ||
@@ -28,11 +32,29 @@ func TestDemoDiffHTMLUsesOutputDirNotTmp(t *testing.T) {
 		}
 		t.Fatal(err)
 	}
-	if strings.Contains(out, os.TempDir()) && strings.Contains(out, "telehound-demo-diff.html") {
-		t.Fatalf("demo should not write HTML under /tmp, got output: %s", out)
+	if strings.Contains(out, filepath.Join(os.TempDir(), "telehound-demo-diff.html")) {
+		t.Fatalf("demo should not write HTML under TempDir, got: %s", out)
 	}
 	html := filepath.Join(dir, "telehound-demo-diff.html")
 	if _, err := os.Stat(html); err != nil {
 		t.Fatalf("expected HTML at %s: %v\n%s", html, err, out)
+	}
+}
+
+func mustExecutable(t *testing.T) string {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return exe
+}
+
+func TestIsGoTestBinary(t *testing.T) {
+	if !isGoTestBinary("/tmp/go-build/cli.test") {
+		t.Fatal("expected .test suffix")
+	}
+	if isGoTestBinary("/usr/local/bin/telehound") {
+		t.Fatal("release binary must not look like a test")
 	}
 }
