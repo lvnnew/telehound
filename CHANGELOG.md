@@ -4,6 +4,16 @@ All notable changes to telehound are documented in this file.
 
 ## [0.3.0] — unreleased
 
+### Access evaluation (QA fixes)
+
+- Deny blocks match Teleport **OR** semantics: matching deny labels/expression fully blocks the resource even when deny logins/db_users/kube principals are also set; those attribute lists still apply globally and are subtracted from grants (empty grant dropped)
+- Collect and evaluate `*_labels_expression` (allow and deny) with an Apache-2.0 predicate subset; unevaluable **deny** expressions warn loudly and fail closed (never silently dropped)
+- `unused-role` expands trait-templated selectors per holder (no false positive on `{{external.team}}`)
+- Collect Teleport locks into the snapshot; show in inventory/diff/HTML; mark affected grants `[locked]`; missing `list` on `lock` is a soft warning; `telehound-reader` includes `lock`
+- AccessMatrix hot path: per-user effective-role cache + name indexes (benchmark `BenchmarkAccessMatrix_500x2000`)
+- Diff leftovers: humanized causes/kinds, distinct badge colors, ordinary bot role counts as access gain, read-only rules not labeled “admin rules”, demo HTML writes to `--output-dir` (cwd default) not `/tmp`
+- Old snapshots still load; diffing a pre-expression snapshot against a new one suppresses expression-only churn (compat warning)
+
 ### Snapshot diff & notifications
 
 - `telehound diff OLD.json NEW.json`: effective access gains/losses (resources, logins, kube groups, DB users) with role + cause; users/roles/resources/bots inventory; risk findings new/resolved

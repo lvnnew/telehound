@@ -70,6 +70,26 @@ func newEvaluator(snap *snapshot.Snapshot) *rbac.Evaluator {
 	return &rbac.Evaluator{Snap: snap}
 }
 
+// mergeEvalWarnings appends evaluator warnings into the snapshot and stderr
+// so unevaluable deny expressions are never silent.
+func mergeEvalWarnings(snap *snapshot.Snapshot, eval *rbac.Evaluator) {
+	if snap == nil || eval == nil || len(eval.Warnings) == 0 {
+		return
+	}
+	seen := map[string]struct{}{}
+	for _, w := range snap.Warnings {
+		seen[w] = struct{}{}
+	}
+	for _, w := range eval.Warnings {
+		if _, ok := seen[w]; ok {
+			continue
+		}
+		seen[w] = struct{}{}
+		snap.Warnings = append(snap.Warnings, w)
+		_, _ = fmt.Fprintf(os.Stderr, "warning: %s\n", w)
+	}
+}
+
 func resourceCount(snap *snapshot.Snapshot) int {
 	return len(snap.Nodes) + len(snap.KubeClusters) + len(snap.Databases) +
 		len(snap.Apps) + len(snap.WindowsDesktops)
@@ -102,6 +122,7 @@ func printSummaryWithDormant(snap *snapshot.Snapshot, eval *rbac.Evaluator, dorm
 		orphans = analyze.FindOrphans(snap, eval)
 	}
 	edges := len(eval.AccessMatrixDisplay())
+	mergeEvalWarnings(snap, eval)
 	if dormantCount >= 0 {
 		output.SummaryCards(
 			o,

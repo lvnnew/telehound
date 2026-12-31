@@ -13,7 +13,69 @@ func diffInventory(oldSnap, newSnap *snapshot.Snapshot, opts Options, logins, ku
 	out = append(out, diffRolesInv(oldSnap, newSnap, opts, logins, kube, escRes, escVerbs)...)
 	out = append(out, diffResourcesInv(oldSnap, newSnap, opts)...)
 	out = append(out, diffBotsInv(oldSnap, newSnap, opts, logins, kube, escRes, escVerbs)...)
+	out = append(out, diffLocksInv(oldSnap, newSnap, opts)...)
 	return out
+}
+
+func diffLocksInv(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {
+	oldL := indexLocks(oldSnap)
+	newL := indexLocks(newSnap)
+	var out []Change
+	names := map[string]struct{}{}
+	for n := range oldL {
+		names[n] = struct{}{}
+	}
+	for n := range newL {
+		names[n] = struct{}{}
+	}
+	for _, name := range sortedKeys(names) {
+		ol, oOK := oldL[name]
+		nl, nOK := newL[name]
+		switch {
+		case !oOK && nOK:
+			out = append(out, Change{
+				Kind:  KindLockAdded,
+				Title: fmt.Sprintf("lock %s added (%s)", name, lockTargetSummary(nl)),
+				Count: 1,
+			})
+		case oOK && !nOK:
+			out = append(out, Change{
+				Kind:  KindLockRemoved,
+				Title: fmt.Sprintf("lock %s removed", name),
+				Count: 1,
+			})
+		case oOK && nOK && !locksEqual(ol, nl):
+			out = append(out, Change{
+				Kind:  KindLockChanged,
+				Title: fmt.Sprintf("lock %s changed", name),
+				Count: 1,
+			})
+		}
+	}
+	return out
+}
+
+func indexLocks(s *snapshot.Snapshot) map[string]snapshot.Lock {
+	m := make(map[string]snapshot.Lock)
+	if s == nil {
+		return m
+	}
+	for _, l := range s.Locks {
+		m[l.Name] = l
+	}
+	return m
+}
+
+func locksEqual(a, b snapshot.Lock) bool {
+	return a.Equal(b)
+}
+
+func lockTargetSummary(l snapshot.Lock) string {
+	s := l.Targets.Summary()
+	if s == "" {
+		return "target unset"
+	}
+	return s
 }
 
 func diffUsers(oldSnap, newSnap *snapshot.Snapshot, opts Options) []Change {

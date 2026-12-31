@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/lvnnew/telehound/internal/snapshot"
 )
@@ -11,24 +12,73 @@ import (
 // Evaluator evaluates RBAC against a cluster snapshot.
 type Evaluator struct {
 	Snap *snapshot.Snapshot
+
+	mu            sync.Mutex
+	roleIndex     map[string]snapshot.Role
+	userIndex     map[string]snapshot.User
+	botIndex      map[string]snapshot.Bot
+	effCache      map[string][]snapshot.Role // key: userName + "\x00" + joined extras
+	warnOnce      map[string]struct{}
+	Warnings      []string
+}
+
+func (e *Evaluator) ensureIndex() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.roleIndex != nil {
+		return
+	}
+	e.roleIndex = make(map[string]snapshot.Role)
+	e.userIndex = make(map[string]snapshot.User)
+	e.botIndex = make(map[string]snapshot.Bot)
+	e.effCache = make(map[string][]snapshot.Role)
+	e.warnOnce = make(map[string]struct{})
+	if e.Snap == nil {
+		return
+	}
+	for _, r := range e.Snap.Roles {
+		e.roleIndex[r.Name] = r
+	}
+	for _, u := range e.Snap.Users {
+		e.userIndex[u.Name] = u
+	}
+	for _, b := range e.Snap.Bots {
+		e.botIndex[b.Name] = b
+		if p := b.PrincipalName(); p != "" {
+			if _, ok := e.botIndex[p]; !ok {
+				e.botIndex[p] = b
+			}
+		}
+	}
+}
+
+func (e *Evaluator) addWarning(msg string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.warnOnce == nil {
+		e.warnOnce = make(map[string]struct{})
+	}
+	if _, ok := e.warnOnce[msg]; ok {
+		return
+	}
+	e.warnOnce[msg] = struct{}{}
+	e.Warnings = append(e.Warnings, msg)
 }
 
 func (e *Evaluator) roleByName(name string) (snapshot.Role, bool) {
-	for _, r := range e.Snap.Roles {
-		if r.Name == name {
-			return r, true
-		}
-	}
-	return snapshot.Role{}, false
+	e.ensureIndex()
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	r, ok := e.roleIndex[name]
+	return r, ok
 }
 
 func (e *Evaluator) userByName(name string) (snapshot.User, bool) {
-	for _, u := range e.Snap.Users {
-		if u.Name == name {
-			return u, true
-		}
-	}
-	return snapshot.User{}, false
+	e.ensureIndex()
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	u, ok := e.userIndex[name]
+	return u, ok
 }
 
 // resolvePrincipal finds a user or synthesizes one from a bot (UserName, name, or bot-<name>).
@@ -60,6 +110,15 @@ func (e *Evaluator) EffectiveRoles(user snapshot.User) []snapshot.Role {
 }
 
 func (e *Evaluator) effectiveRoles(user snapshot.User, extra []string) []snapshot.Role {
+	e.ensureIndex()
+	cacheKey := user.Name + "\x00" + strings.Join(extra, ",")
+	e.mu.Lock()
+	if cached, ok := e.effCache[cacheKey]; ok {
+		e.mu.Unlock()
+		return cached
+	}
+	e.mu.Unlock()
+
 	var roles []snapshot.Role
 	traits := user.Traits
 	if traits == nil {
@@ -86,6 +145,10 @@ func (e *Evaluator) effectiveRoles(user snapshot.User, extra []string) []snapsho
 	for _, name := range extra {
 		add(name)
 	}
+
+	e.mu.Lock()
+	e.effCache[cacheKey] = roles
+	e.mu.Unlock()
 	return roles
 }
 
@@ -107,28 +170,41 @@ func (e *Evaluator) canAccess(userName string, res snapshot.Resource, includeBot
 	kind := resourceKindFromSnapshot(res)
 	roles := e.effectiveRoles(user, extra)
 
-	denyLogins := e.collectDenyLogins(roles, kind, res)
+	// Teleport deny fields are OR'd within a deny block: matching deny labels
+	// (or expression) fully blocks the resource; deny logins/db_users/kube
+	// principals apply globally (not gated by labels).
+	denyAttrs := e.collectDenyAttrs(roles)
 
 	var deniedBy []string
 	for _, role := range roles {
-		if !roleDeniesResource(role, kind, res) {
-			continue
+		if e.roleDeniesResource(role, kind, res) {
+			deniedBy = append(deniedBy, role.Name)
 		}
-		deniedBy = append(deniedBy, role.Name)
 	}
 	if len(deniedBy) > 0 {
 		return AccessResult{Allowed: false, DeniedBy: deniedBy}
 	}
+
 	var grants []Grant
 	displayName := user.Name
 	if displayName == "" {
 		displayName = userName
 	}
+	var lockNames []string
+	seenLocks := map[string]struct{}{}
 	for _, role := range roles {
-		g, ok := e.grantForRole(displayName, role, kind, res, denyLogins)
+		g, ok := e.grantForRole(displayName, role, kind, res, denyAttrs)
 		if ok {
 			if includeBotRoles && isBot {
 				g.Via = strings.TrimSpace(g.Via + "; via bot impersonation")
+			}
+			e.annotateGrantLock(&g, res)
+			for _, n := range g.LockNames {
+				if _, ok := seenLocks[n]; ok {
+					continue
+				}
+				seenLocks[n] = struct{}{}
+				lockNames = append(lockNames, n)
 			}
 			grants = append(grants, g)
 		}
@@ -137,58 +213,63 @@ func (e *Evaluator) canAccess(userName string, res snapshot.Resource, includeBot
 	if len(grants) == 0 {
 		return AccessResult{Allowed: false}
 	}
-	return AccessResult{Allowed: true, Grants: grants}
+	sort.Strings(lockNames)
+	return AccessResult{Allowed: true, Grants: grants, Locked: len(lockNames) > 0, LockNames: lockNames}
 }
 
-// roleDeniesResource is true when a role's deny block fully blocks access (not login-only).
-func roleDeniesResource(role snapshot.Role, kind ResourceKind, res snapshot.Resource) bool {
+// roleDeniesResource is true when a role's deny labels/expression match the resource.
+// Per Teleport, deny label match fully blocks access even when deny logins are also set.
+func (e *Evaluator) roleDeniesResource(role snapshot.Role, kind ResourceKind, res snapshot.Resource) bool {
 	sel := labelSelectorForKind(role.Deny, kind)
-	if len(sel) == 0 {
+	expr := labelExpressionForKind(role.Deny, kind)
+	if len(sel) == 0 && strings.TrimSpace(expr) == "" {
 		return false
 	}
-	matched, _ := MatchLabels(sel, res.Labels)
-	if !matched {
-		return false
+	matched, _, err := MatchLabelMatchers(sel, expr, res.Labels)
+	if err != nil {
+		msg := fmt.Sprintf("DENY labels expression on role %q could not be evaluated (%v); treating as deny for %s %q",
+			role.Name, err, kind, res.Name)
+		e.addWarning(msg)
+		return true // fail closed: never silently drop a deny
 	}
-	if denyIsLoginOnly(role.Deny, kind) {
-		return false
-	}
-	return true
+	return matched
 }
 
-func denyIsLoginOnly(deny snapshot.RoleConditions, kind ResourceKind) bool {
-	switch kind {
-	case ResourceNode:
-		return len(deny.Logins) > 0
-	case ResourceWindowsDesktop:
-		return len(deny.WindowsDesktopLogins) > 0
-	default:
-		return false
-	}
+type denyAttrs struct {
+	logins           []string
+	windowsLogins    []string
+	kubeGroups       []string
+	kubeUsers        []string
+	dbUsers          []string
+	dbNames          []string
 }
 
-func (e *Evaluator) collectDenyLogins(roles []snapshot.Role, kind ResourceKind, res snapshot.Resource) []string {
-	var all []string
+func (e *Evaluator) collectDenyAttrs(roles []snapshot.Role) denyAttrs {
+	var d denyAttrs
 	for _, role := range roles {
-		sel := labelSelectorForKind(role.Deny, kind)
-		if len(sel) == 0 {
-			continue
-		}
-		if matched, _ := MatchLabels(sel, res.Labels); !matched {
-			continue
-		}
-		logins := loginFieldForKind(role.Deny, kind)
-		all = append(all, logins...)
+		// Deny attribute lists apply globally (OR with other deny fields).
+		d.logins = append(d.logins, role.Deny.Logins...)
+		d.windowsLogins = append(d.windowsLogins, role.Deny.WindowsDesktopLogins...)
+		d.kubeGroups = append(d.kubeGroups, role.Deny.KubernetesGroups...)
+		d.kubeUsers = append(d.kubeUsers, role.Deny.KubernetesUsers...)
+		d.dbUsers = append(d.dbUsers, role.Deny.DatabaseUsers...)
+		d.dbNames = append(d.dbNames, role.Deny.DatabaseNames...)
 	}
-	return all
+	return d
 }
 
-func (e *Evaluator) grantForRole(userName string, role snapshot.Role, kind ResourceKind, res snapshot.Resource, globalDenyLogins []string) (Grant, bool) {
+func (e *Evaluator) grantForRole(userName string, role snapshot.Role, kind ResourceKind, res snapshot.Resource, deny denyAttrs) (Grant, bool) {
 	allowSel := labelSelectorForKind(role.Allow, kind)
-	if len(allowSel) == 0 {
+	allowExpr := labelExpressionForKind(role.Allow, kind)
+	if len(allowSel) == 0 && strings.TrimSpace(allowExpr) == "" {
 		return Grant{}, false
 	}
-	matched, reason := MatchLabels(allowSel, res.Labels)
+	matched, reason, err := MatchLabelMatchers(allowSel, allowExpr, res.Labels)
+	if err != nil {
+		e.addWarning(fmt.Sprintf("ALLOW labels expression on role %q could not be evaluated (%v); skipping grant for %s %q",
+			role.Name, err, kind, res.Name))
+		return Grant{}, false
+	}
 	if !matched {
 		return Grant{}, false
 	}
@@ -205,34 +286,54 @@ func (e *Evaluator) grantForRole(userName string, role snapshot.Role, kind Resou
 
 	switch kind {
 	case ResourceNode:
-		logins := filterLogins(loginFieldForKind(role.Allow, kind), globalDenyLogins)
+		logins := filterLogins(loginFieldForKind(role.Allow, kind), deny.logins)
+		logins = filterLockedLogins(logins, e, userName)
 		if len(logins) == 0 {
 			return Grant{}, false
 		}
 		g.Logins = logins
 	case ResourceWindowsDesktop:
-		logins := filterLogins(role.Allow.WindowsDesktopLogins, globalDenyLogins)
+		logins := filterLogins(role.Allow.WindowsDesktopLogins, deny.windowsLogins)
 		if len(logins) == 0 {
 			return Grant{}, false
 		}
 		g.Logins = logins
 	case ResourceKubeCluster:
-		groups := role.Allow.KubernetesGroups
-		users := role.Allow.KubernetesUsers
+		groups := filterLogins(role.Allow.KubernetesGroups, deny.kubeGroups)
+		users := filterLogins(role.Allow.KubernetesUsers, deny.kubeUsers)
 		if len(groups) == 0 && len(users) == 0 {
 			return Grant{}, false
 		}
-		g.KubernetesGroups = append([]string(nil), groups...)
-		g.KubernetesUsers = append([]string(nil), users...)
+		g.KubernetesGroups = groups
+		g.KubernetesUsers = users
 	case ResourceDB:
-		g.DatabaseUsers = append([]string(nil), role.Allow.DatabaseUsers...)
-		g.DatabaseNames = append([]string(nil), role.Allow.DatabaseNames...)
+		users := filterLogins(role.Allow.DatabaseUsers, deny.dbUsers)
+		names := filterLogins(role.Allow.DatabaseNames, deny.dbNames)
+		if len(users) == 0 && len(names) == 0 && (len(role.Allow.DatabaseUsers) > 0 || len(role.Allow.DatabaseNames) > 0) {
+			return Grant{}, false
+		}
+		// If allow listed neither users nor names, label match alone is enough
+		// (Teleport can still require them at connect time).
+		if len(role.Allow.DatabaseUsers) > 0 || len(role.Allow.DatabaseNames) > 0 {
+			if len(users) == 0 && len(names) == 0 {
+				return Grant{}, false
+			}
+		}
+		g.DatabaseUsers = users
+		g.DatabaseNames = names
 	case ResourceApp:
-		// label match is sufficient
+		// label/expression match is sufficient
 	}
 
 	g.Via = fmt.Sprintf("role %q: %s", role.Name, reason)
 	return g, true
+}
+
+func filterLockedLogins(logins []string, e *Evaluator, _ string) []string {
+	// Login-targeted locks are surfaced via Grant.Locked; we still list the login
+	// so operators see what would be granted if the lock is lifted.
+	_ = e
+	return logins
 }
 
 // WhatCan returns all grants for userName across resources in the snapshot.
@@ -287,8 +388,9 @@ func (e *Evaluator) AccessMatrix() []Grant {
 		return grants
 	}
 	for _, u := range e.Snap.Users {
+		roles := e.effectiveRoles(u, nil)
 		for _, res := range e.allResources() {
-			result := e.canAccess(u.Name, res, false)
+			result := e.canAccessWithRoles(u.Name, u, roles, false, false, res)
 			grants = append(grants, result.Grants...)
 		}
 	}
@@ -329,6 +431,51 @@ func (e *Evaluator) AccessMatrixDisplay() []Grant {
 		seen[principal] = struct{}{}
 	}
 	return grants
+}
+
+// canAccessWithRoles is the hot path for AccessMatrix when roles are precomputed.
+func (e *Evaluator) canAccessWithRoles(userName string, user snapshot.User, roles []snapshot.Role, isBot, includeBotRoles bool, res snapshot.Resource) AccessResult {
+	_ = isBot
+	_ = includeBotRoles
+	kind := resourceKindFromSnapshot(res)
+	denyAttrs := e.collectDenyAttrs(roles)
+
+	var deniedBy []string
+	for _, role := range roles {
+		if e.roleDeniesResource(role, kind, res) {
+			deniedBy = append(deniedBy, role.Name)
+		}
+	}
+	if len(deniedBy) > 0 {
+		return AccessResult{Allowed: false, DeniedBy: deniedBy}
+	}
+
+	var grants []Grant
+	displayName := user.Name
+	if displayName == "" {
+		displayName = userName
+	}
+	var lockNames []string
+	seenLocks := map[string]struct{}{}
+	for _, role := range roles {
+		g, ok := e.grantForRole(displayName, role, kind, res, denyAttrs)
+		if ok {
+			e.annotateGrantLock(&g, res)
+			for _, n := range g.LockNames {
+				if _, ok := seenLocks[n]; ok {
+					continue
+				}
+				seenLocks[n] = struct{}{}
+				lockNames = append(lockNames, n)
+			}
+			grants = append(grants, g)
+		}
+	}
+	if len(grants) == 0 {
+		return AccessResult{Allowed: false}
+	}
+	sort.Strings(lockNames)
+	return AccessResult{Allowed: true, Grants: grants, Locked: len(lockNames) > 0, LockNames: lockNames}
 }
 
 func (e *Evaluator) allResources() []snapshot.Resource {
@@ -387,6 +534,23 @@ func labelSelectorForKind(c snapshot.RoleConditions, kind ResourceKind) map[stri
 	}
 }
 
+func labelExpressionForKind(c snapshot.RoleConditions, kind ResourceKind) string {
+	switch kind {
+	case ResourceNode:
+		return c.NodeLabelsExpression
+	case ResourceKubeCluster:
+		return c.KubernetesLabelsExpression
+	case ResourceDB:
+		return c.DatabaseLabelsExpression
+	case ResourceApp:
+		return c.AppLabelsExpression
+	case ResourceWindowsDesktop:
+		return c.WindowsDesktopLabelsExpression
+	default:
+		return ""
+	}
+}
+
 func loginFieldForKind(c snapshot.RoleConditions, kind ResourceKind) []string {
 	switch kind {
 	case ResourceNode:
@@ -431,4 +595,12 @@ func copyLabels(in map[string]string) map[string]string {
 		out[k] = v
 	}
 	return out
+}
+
+// HasLabelMatchers reports whether conditions declare labels or an expression for kind.
+func HasLabelMatchers(c snapshot.RoleConditions, kind ResourceKind) bool {
+	if len(labelSelectorForKind(c, kind)) > 0 {
+		return true
+	}
+	return strings.TrimSpace(labelExpressionForKind(c, kind)) != ""
 }

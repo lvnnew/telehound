@@ -38,6 +38,7 @@ func newReportCmd() *cobra.Command {
 			dormant := analyze.FindDormant(snap, eval, cfg)
 			// Display matrix includes bot impersonation; risks stay on AccessMatrix().
 			grants := eval.AccessMatrixDisplay()
+			mergeEvalWarnings(snap, eval)
 			allFindings := append(append([]analyze.Finding{}, risks...), orphans...)
 
 			if htmlPath == "" {

@@ -30,6 +30,12 @@ func diffConditions(prefix string, old, new snapshot.RoleConditions) []FieldChan
 	out = append(out, diffLabelSelector(prefix+".app_labels", old.AppLabels, new.AppLabels)...)
 	out = append(out, diffLabelSelector(prefix+".windows_desktop_labels", old.WindowsDesktopLabels, new.WindowsDesktopLabels)...)
 	out = append(out, diffLabelSelector(prefix+".cluster_labels", old.ClusterLabels, new.ClusterLabels)...)
+	out = append(out, diffStringField(prefix+".node_labels_expression", old.NodeLabelsExpression, new.NodeLabelsExpression)...)
+	out = append(out, diffStringField(prefix+".kubernetes_labels_expression", old.KubernetesLabelsExpression, new.KubernetesLabelsExpression)...)
+	out = append(out, diffStringField(prefix+".db_labels_expression", old.DatabaseLabelsExpression, new.DatabaseLabelsExpression)...)
+	out = append(out, diffStringField(prefix+".app_labels_expression", old.AppLabelsExpression, new.AppLabelsExpression)...)
+	out = append(out, diffStringField(prefix+".windows_desktop_labels_expression", old.WindowsDesktopLabelsExpression, new.WindowsDesktopLabelsExpression)...)
+	out = append(out, diffStringField(prefix+".cluster_labels_expression", old.ClusterLabelsExpression, new.ClusterLabelsExpression)...)
 	out = append(out, diffStringSlice(prefix+".kubernetes_groups", old.KubernetesGroups, new.KubernetesGroups)...)
 	out = append(out, diffStringSlice(prefix+".kubernetes_users", old.KubernetesUsers, new.KubernetesUsers)...)
 	out = append(out, diffStringSlice(prefix+".db_users", old.DatabaseUsers, new.DatabaseUsers)...)
@@ -62,6 +68,20 @@ func boolPtrStr(p *bool) string {
 		return ""
 	}
 	return fmt.Sprintf("%v", *p)
+}
+
+func diffStringField(path, old, new string) []FieldChange {
+	if old == new {
+		return nil
+	}
+	o, n := old, new
+	if o == "" {
+		o = "(none)"
+	}
+	if n == "" {
+		n = "(none)"
+	}
+	return []FieldChange{{Path: path, Old: o, New: n}}
 }
 
 func diffStringSlice(path string, old, new []string) []FieldChange {

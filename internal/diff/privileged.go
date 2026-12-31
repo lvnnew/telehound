@@ -157,7 +157,43 @@ func roleHasResourceSelectors(role snapshot.Role) bool {
 		len(c.KubernetesLabels) > 0 ||
 		len(c.DatabaseLabels) > 0 ||
 		len(c.WindowsDesktopLabels) > 0 ||
-		len(c.ClusterLabels) > 0
+		len(c.ClusterLabels) > 0 ||
+		c.NodeLabelsExpression != "" ||
+		c.AppLabelsExpression != "" ||
+		c.KubernetesLabelsExpression != "" ||
+		c.DatabaseLabelsExpression != "" ||
+		c.WindowsDesktopLabelsExpression != "" ||
+		c.ClusterLabelsExpression != ""
+}
+
+var readOnlyRuleVerbs = map[string]struct{}{
+	"list": {}, "read": {}, "readnosecrets": {},
+}
+
+// roleRulesGrantAdmin reports whether a rules-only role can modify cluster policy
+// (write verbs, impersonate, or request/review), not mere list/read rules.
+func roleRulesGrantAdmin(role snapshot.Role) bool {
+	if !roleIsRulesOnly(role) {
+		return false
+	}
+	c := role.Allow
+	if c.Impersonate != nil {
+		return true
+	}
+	if len(c.Request.Roles) > 0 || len(c.ReviewRequests.Roles) > 0 {
+		return true
+	}
+	for _, rule := range c.Rules {
+		for _, v := range rule.Verbs {
+			if v == "*" {
+				return true
+			}
+			if _, ok := readOnlyRuleVerbs[v]; !ok {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // roleIsRulesOnly is an admin-style role: rules/impersonate/request/review, no resource selectors.

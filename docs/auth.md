@@ -13,11 +13,11 @@ telehound scan -o snapshot.json
 ```
 
 Example tbot config: [deploy/tbot.yaml.example](../deploy/tbot.yaml.example).  
-Read-only role: [deploy/telehound-reader.yaml](../deploy/telehound-reader.yaml) (includes `*:*` inventory labels — required so Teleport returns resources on list).
+Read-only role: [deploy/telehound-reader.yaml](../deploy/telehound-reader.yaml) (includes `*:*` inventory labels — required so Teleport returns resources on list — plus `lock` list/read).
 
 If scan connects but nodes/apps are empty, the identity role is missing label selectors; add them as in the shipped YAML.
 
-For dormant access (`scan --activity` / `dormant` live), the role must allow `event` **list** and **read**. Missing permission fails with an actionable error — see [dormant.md](dormant.md).
+Missing permission to list a soft-collect resource (bots, tokens, **locks**, …) is a **warning** on the snapshot, not a hard failure. For dormant access (`scan --activity` / `dormant` live), the role must allow `event` **list** and **read**. Missing `event` permission fails with an actionable error — see [dormant.md](dormant.md).
 
 Self-signed / lab clusters: `--insecure` (or connect with `--auth-server host:3025 --insecure`).
 

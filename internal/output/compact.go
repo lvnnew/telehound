@@ -138,6 +138,16 @@ func accessHint(kind rbac.ResourceKind, grants []rbac.Grant) string {
 	return ""
 }
 
+func lockedGrantCount(grants []rbac.Grant) int {
+	n := 0
+	for _, g := range grants {
+		if g.Locked {
+			n++
+		}
+	}
+	return n
+}
+
 func joinSet(m map[string]struct{}) string {
 	if len(m) == 0 {
 		return ""
@@ -377,6 +387,9 @@ func roleKindSummary(grants []rbac.Grant) string {
 		part := kindCount(k, len(names))
 		if hint := accessHint(k, gs); hint != "" {
 			part += " (" + hint + ")"
+		}
+		if lockedGrantCount(gs) > 0 {
+			part += " [locked]"
 		}
 		parts = append(parts, part)
 	}

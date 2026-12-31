@@ -40,6 +40,64 @@ func normalizeSnapshot(s *snapshot.Snapshot) {
 	}
 }
 
+func snapshotHasLabelExpressions(s *snapshot.Snapshot) bool {
+	if s == nil {
+		return false
+	}
+	for _, r := range s.Roles {
+		if roleHasAnyLabelExpression(r) {
+			return true
+		}
+	}
+	return false
+}
+
+func roleHasAnyLabelExpression(r snapshot.Role) bool {
+	for _, c := range []snapshot.RoleConditions{r.Allow, r.Deny} {
+		if c.NodeLabelsExpression != "" ||
+			c.KubernetesLabelsExpression != "" ||
+			c.DatabaseLabelsExpression != "" ||
+			c.AppLabelsExpression != "" ||
+			c.WindowsDesktopLabelsExpression != "" ||
+			c.ClusterLabelsExpression != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func clearLabelExpressions(s *snapshot.Snapshot) {
+	if s == nil {
+		return
+	}
+	for i := range s.Roles {
+		clearCondExpressions(&s.Roles[i].Allow)
+		clearCondExpressions(&s.Roles[i].Deny)
+	}
+}
+
+func clearCondExpressions(c *snapshot.RoleConditions) {
+	c.NodeLabelsExpression = ""
+	c.KubernetesLabelsExpression = ""
+	c.DatabaseLabelsExpression = ""
+	c.AppLabelsExpression = ""
+	c.WindowsDesktopLabelsExpression = ""
+	c.ClusterLabelsExpression = ""
+}
+
+// compatNormalizePair avoids false floods when diffing a pre-expression
+// snapshot against one that newly collects *_labels_expression.
+func compatNormalizePair(oldSnap, newSnap *snapshot.Snapshot) string {
+	if snapshotHasLabelExpressions(oldSnap) {
+		return ""
+	}
+	if !snapshotHasLabelExpressions(newSnap) {
+		return ""
+	}
+	clearLabelExpressions(newSnap)
+	return "old snapshot has no labels_expression fields; ignoring newly collected expressions to avoid false role/access churn"
+}
+
 func toolVersionWarning(old, new *snapshot.Snapshot) string {
 	ov := strings.TrimSpace(old.Meta.ToolVersion)
 	nv := strings.TrimSpace(new.Meta.ToolVersion)

@@ -195,6 +195,17 @@ func (c *Collector) Collect(ctx context.Context) (*snapshot.Snapshot, error) {
 			sort.Slice(snap.Tokens, func(i, j int) bool { return snap.Tokens[i].Name < snap.Tokens[j].Name })
 			return nil
 		}},
+		{"locks", func() error {
+			locks, err := c.Client.GetLocks(ctx, true)
+			if err != nil {
+				return err
+			}
+			for _, l := range locks {
+				snap.Locks = append(snap.Locks, convertLock(l))
+			}
+			sort.Slice(snap.Locks, func(i, j int) bool { return snap.Locks[i].Name < snap.Locks[j].Name })
+			return nil
+		}},
 	}
 
 	for _, step := range steps {
@@ -287,6 +298,8 @@ func collectStepResource(step string) string {
 		return "bot"
 	case "tokens":
 		return "token"
+	case "locks":
+		return "lock"
 	default:
 		return step
 	}

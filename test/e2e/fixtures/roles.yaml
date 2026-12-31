@@ -42,9 +42,62 @@ spec:
     windows_desktop_labels:
       '*': ['*']
     rules:
-      - resources: [user, role, node, kube_cluster, kube_server, db, db_server, app, app_server, windows_desktop, bot, bot_instance, github, cluster_auth_preference, token, event]
+      - resources: [user, role, node, kube_cluster, kube_server, db, db_server, app, app_server, windows_desktop, bot, bot_instance, github, cluster_auth_preference, token, event, lock]
         verbs: [list, read]
   deny:
     rules:
       - resources: ['*']
         verbs: [create, update, delete]
+---
+# QA access-matrix roles (deny OR, labels_expression, db_users deny, traits).
+kind: role
+version: v7
+metadata:
+  name: e2e-deny-prod
+spec:
+  allow:
+    logins: [ubuntu]
+    node_labels:
+      '*': ['*']
+  deny:
+    node_labels:
+      env: ['prod']
+    logins: [root]
+---
+kind: role
+version: v7
+metadata:
+  name: e2e-label-expression
+spec:
+  allow:
+    logins: [ubuntu]
+    node_labels_expression: 'labels["env"] == "lab" && labels["tier"] == "auth"'
+---
+kind: role
+version: v7
+metadata:
+  name: e2e-db-allow
+spec:
+  allow:
+    db_labels:
+      '*': ['*']
+    db_users: [readonly, aurora]
+    db_names: [app]
+---
+kind: role
+version: v7
+metadata:
+  name: e2e-db-deny-ro
+spec:
+  deny:
+    db_users: [readonly]
+---
+kind: role
+version: v7
+metadata:
+  name: e2e-traits-owner
+spec:
+  allow:
+    logins: ['{{internal.logins}}']
+    node_labels:
+      team: ['{{external.team}}']

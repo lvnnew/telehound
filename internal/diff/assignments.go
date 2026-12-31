@@ -266,7 +266,8 @@ func assignmentChange(
 ) (Change, bool) {
 	bits := rolePrivilegedBits(role, allRoles, logins, kube, escRes, escVerbs)
 	rulesOnly := roleIsRulesOnly(role)
-	if len(bits) == 0 && !rulesOnly {
+	hasAccess := len(bits) > 0 || rulesOnly || roleHasResourceSelectors(role)
+	if !hasAccess {
 		return Change{}, false
 	}
 	kind := KindAccessLost
@@ -280,7 +281,11 @@ func assignmentChange(
 	if len(bits) > 0 {
 		title += " — " + strings.Join(bits, ", ")
 	} else if rulesOnly {
-		title += " — admin rules"
+		if roleRulesGrantAdmin(role) {
+			title += " — admin rules"
+		} else {
+			title += " — read-only rules"
+		}
 	}
 	c := Change{
 		Kind:       kind,

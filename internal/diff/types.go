@@ -24,6 +24,9 @@ const (
 	KindFindingNew      = "finding_new"
 	KindFindingChanged  = "finding_changed"
 	KindFindingResolved = "finding_resolved"
+	KindLockAdded       = "lock_added"
+	KindLockRemoved     = "lock_removed"
+	KindLockChanged     = "lock_changed"
 )
 
 // Cause explains why access changed.
@@ -80,6 +83,9 @@ type Summary struct {
 	BotsAdded        int `json:"bots_added"`
 	BotsRemoved      int `json:"bots_removed"`
 	BotsChanged      int `json:"bots_changed"`
+	LocksAdded       int `json:"locks_added"`
+	LocksRemoved     int `json:"locks_removed"`
+	LocksChanged     int `json:"locks_changed"`
 	AccessGained     int `json:"access_gained"`
 	AccessLost       int `json:"access_lost"`
 	PrivilegedGained int `json:"privileged_gained"`

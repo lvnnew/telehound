@@ -15,6 +15,7 @@ import (
 
 func newDemoCmd() *cobra.Command {
 	var openUI, showDiff bool
+	var outputDir string
 	cmd := &cobra.Command{
 		Use:   "demo",
 		Short: "Run showcase commands against the demo snapshot",
@@ -52,8 +53,16 @@ func newDemoCmd() *cobra.Command {
 				if before == "" {
 					return fmt.Errorf("demo-before snapshot not found; expected %s", snapshot.DemoBeforePath())
 				}
-				htmlPath := filepath.Join(os.TempDir(), "telehound-demo-diff.html")
+				outDir := outputDir
+				if outDir == "" {
+					outDir, _ = os.Getwd()
+				}
+				if err := os.MkdirAll(outDir, 0o755); err != nil {
+					return fmt.Errorf("demo output dir: %w", err)
+				}
+				htmlPath := filepath.Join(outDir, "telehound-demo-diff.html")
 				_, _ = fmt.Fprintf(os.Stdout, "\n═══ demo: diff ═══\n")
+				_, _ = fmt.Fprintf(os.Stdout, "HTML report: %s\n", htmlPath)
 				c := exec.Command(exe, "diff", before, path, "--html", htmlPath)
 				c.Stdout = os.Stdout
 				c.Stderr = os.Stderr
@@ -93,6 +102,7 @@ func newDemoCmd() *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&openUI, "ui", false, "open interactive TUI on the embedded demo snapshot")
 	cmd.Flags().BoolVar(&showDiff, "diff", false, "show snapshot diff + dry-run notification against demo-before")
+	cmd.Flags().StringVar(&outputDir, "output-dir", "", "directory for demo HTML output (default: current working directory)")
 	return cmd
 }
 

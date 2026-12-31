@@ -25,6 +25,12 @@ func testSnapshot() *snapshot.Snapshot {
 			{
 				Name: "deny-root",
 				Deny: snapshot.RoleConditions{
+					Logins: []string{"root"},
+				},
+			},
+			{
+				Name: "deny-prod-and-root",
+				Deny: snapshot.RoleConditions{
 					Logins:     []string{"root"},
 					NodeLabels: map[string][]string{"env": {"prod"}},
 				},
@@ -63,12 +69,26 @@ func testSnapshot() *snapshot.Snapshot {
 	}
 }
 
-func TestEvaluatorDenyBeatsAllowLogins(t *testing.T) {
+func TestEvaluatorDenyLabelsPlusLoginsOR(t *testing.T) {
+	// Teleport OR semantics: deny with node_labels=prod AND logins=root
+	// fully blocks prod (labels match) — not login-filtered access.
+	snap := testSnapshot()
+	snap.Users = append(snap.Users, snapshot.User{Name: "priya", Roles: []string{"access", "deny-prod-and-root"}, Traits: map[string][]string{"logins": {"ubuntu", "root"}}})
+	ev := &Evaluator{Snap: snap}
+	result := ev.CanAccess("priya", snap.Nodes[0])
+	if result.Allowed {
+		t.Fatalf("expected deny from labels+logins deny block, grants=%v", result.Grants)
+	}
+	if len(result.DeniedBy) == 0 {
+		t.Fatal("expected DeniedBy")
+	}
+}
+
+func TestEvaluatorDenyLoginsOnlyFilters(t *testing.T) {
 	ev := &Evaluator{Snap: testSnapshot()}
-	res := ev.Snap.Nodes[0]
-	result := ev.CanAccess("alice", res)
+	result := ev.CanAccess("alice", ev.Snap.Nodes[0])
 	if !result.Allowed {
-		t.Fatalf("expected allowed, denied by %v", result.DeniedBy)
+		t.Fatalf("expected allowed with login filter, denied by %v", result.DeniedBy)
 	}
 	var hasUbuntu bool
 	for _, g := range result.Grants {
@@ -77,12 +97,90 @@ func TestEvaluatorDenyBeatsAllowLogins(t *testing.T) {
 				hasUbuntu = true
 			}
 			if l == "root" {
-				t.Fatal("root login should be denied")
+				t.Fatal("root login should be denied globally")
 			}
 		}
 	}
 	if !hasUbuntu {
 		t.Fatalf("grants %v", result.Grants)
+	}
+}
+
+func TestEvaluatorLabelsExpressionAllow(t *testing.T) {
+	snap := &snapshot.Snapshot{
+		Users: []snapshot.User{{Name: "gabe", Roles: []string{"expr-auth"}}},
+		Roles: []snapshot.Role{{
+			Name: "expr-auth",
+			Allow: snapshot.RoleConditions{
+				Logins:               []string{"ubuntu"},
+				NodeLabelsExpression: `labels["env"] == "lab" && labels["tier"] == "auth"`,
+			},
+		}},
+		Nodes: []snapshot.Resource{
+			{Kind: "node", Name: "auth", Labels: map[string]string{"env": "lab", "tier": "auth"}},
+			{Kind: "node", Name: "web", Labels: map[string]string{"env": "lab", "tier": "web"}},
+		},
+	}
+	ev := &Evaluator{Snap: snap}
+	if !ev.CanAccess("gabe", snap.Nodes[0]).Allowed {
+		t.Fatal("expression should allow auth node")
+	}
+	if ev.CanAccess("gabe", snap.Nodes[1]).Allowed {
+		t.Fatal("expression should not allow web node")
+	}
+}
+
+func TestEvaluatorDenyDBUsersFiltered(t *testing.T) {
+	snap := &snapshot.Snapshot{
+		Users: []snapshot.User{{Name: "nix", Roles: []string{"db-allow", "db-deny-ro"}}},
+		Roles: []snapshot.Role{
+			{
+				Name: "db-allow",
+				Allow: snapshot.RoleConditions{
+					DatabaseLabels: map[string][]string{"*": {"*"}},
+					DatabaseUsers:  []string{"readonly", "aurora"},
+					DatabaseNames:  []string{"app"},
+				},
+			},
+			{
+				Name: "db-deny-ro",
+				Deny: snapshot.RoleConditions{
+					DatabaseUsers: []string{"readonly"},
+				},
+			},
+		},
+		Databases: []snapshot.Resource{{Kind: "db", Name: "pg", Labels: map[string]string{"env": "lab"}}},
+	}
+	ev := &Evaluator{Snap: snap}
+	res := ev.CanAccess("nix", snap.Databases[0])
+	if !res.Allowed {
+		t.Fatal("expected allow with aurora remaining")
+	}
+	for _, g := range res.Grants {
+		for _, u := range g.DatabaseUsers {
+			if u == "readonly" {
+				t.Fatal("readonly should be subtracted")
+			}
+		}
+	}
+}
+
+func TestEvaluatorUnevaluableDenyWarns(t *testing.T) {
+	snap := &snapshot.Snapshot{
+		Users: []snapshot.User{{Name: "u", Roles: []string{"access", "bad-deny"}}},
+		Roles: []snapshot.Role{
+			{Name: "access", Allow: snapshot.RoleConditions{Logins: []string{"ubuntu"}, NodeLabels: map[string][]string{"*": {"*"}}}},
+			{Name: "bad-deny", Deny: snapshot.RoleConditions{NodeLabelsExpression: `labels["env"] ???`}},
+		},
+		Nodes: []snapshot.Resource{{Kind: "node", Name: "n1", Labels: map[string]string{"env": "prod"}}},
+	}
+	ev := &Evaluator{Snap: snap}
+	res := ev.CanAccess("u", snap.Nodes[0])
+	if res.Allowed {
+		t.Fatal("unevaluable deny must fail closed")
+	}
+	if len(ev.Warnings) == 0 {
+		t.Fatal("expected loud warning")
 	}
 }
 

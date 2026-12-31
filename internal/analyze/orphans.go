@@ -76,20 +76,23 @@ func FindOrphans(snap *snapshot.Snapshot, eval *rbac.Evaluator) []Finding {
 		if !roleHasResourceSelectors(role) {
 			continue
 		}
-		if !roleMatchesAnyResource(role, snap) {
-			summary := unusedRoleSelectorSummary(role)
-			out = append(out, Finding{
-				ID:              RuleUnusedRole,
-				Severity:        SeverityMedium,
-				Title:           "Unused role",
-				Description:     "Role is assigned but its allow labels do not match any resource in the snapshot.",
-				Role:            role.Name,
-				Tags:            tagsForRole(role),
-				EvidenceSummary: summary,
-				Fix:             fixFor(RuleUnusedRole),
-				Evidence:        map[string]string{"summary": summary, "selector": summary},
-			})
+		// Trait-templated selectors must be evaluated per holder; a raw
+		// {{external.team}} never matches inventory labels.
+		if roleMatchesAnyResourceForHolders(role, snap) {
+			continue
 		}
+		summary := unusedRoleSelectorSummary(role)
+		out = append(out, Finding{
+			ID:              RuleUnusedRole,
+			Severity:        SeverityMedium,
+			Title:           "Unused role",
+			Description:     "Role is assigned but its allow labels do not match any resource in the snapshot.",
+			Role:            role.Name,
+			Tags:            tagsForRole(role),
+			EvidenceSummary: summary,
+			Fix:             fixFor(RuleUnusedRole),
+			Evidence:        map[string]string{"summary": summary, "selector": summary},
+		})
 	}
 
 	for _, u := range snap.Users {
@@ -263,38 +266,107 @@ func roleHasResourceSelectors(role snapshot.Role) bool {
 		len(c.AppLabels) > 0 ||
 		len(c.KubernetesLabels) > 0 ||
 		len(c.DatabaseLabels) > 0 ||
-		len(c.WindowsDesktopLabels) > 0
+		len(c.WindowsDesktopLabels) > 0 ||
+		c.NodeLabelsExpression != "" ||
+		c.AppLabelsExpression != "" ||
+		c.KubernetesLabelsExpression != "" ||
+		c.DatabaseLabelsExpression != "" ||
+		c.WindowsDesktopLabelsExpression != ""
+}
+
+// roleMatchesAnyResourceForHolders expands trait templates with each assignee's
+// traits (and bots / GitHub-mapped holders via assigned users). If any holder
+// would match a resource, the role is not unused.
+func roleMatchesAnyResourceForHolders(role snapshot.Role, snap *snapshot.Snapshot) bool {
+	holders := holdersOfRole(role.Name, snap)
+	if len(holders) == 0 {
+		// Requestable-only: evaluate raw role (no traits).
+		return roleMatchesAnyResource(role, snap)
+	}
+	for _, h := range holders {
+		expanded := rbac.ApplyTraitsToRole(role, h.Traits)
+		if roleMatchesAnyResource(expanded, snap) {
+			return true
+		}
+	}
+	return false
+}
+
+func holdersOfRole(roleName string, snap *snapshot.Snapshot) []snapshot.User {
+	if snap == nil || roleName == "" {
+		return nil
+	}
+	var out []snapshot.User
+	seen := map[string]struct{}{}
+	for _, u := range snap.Users {
+		for _, r := range u.Roles {
+			if r != roleName {
+				continue
+			}
+			if _, ok := seen[u.Name]; ok {
+				break
+			}
+			seen[u.Name] = struct{}{}
+			out = append(out, u)
+			break
+		}
+	}
+	for _, b := range snap.Bots {
+		for _, r := range b.Roles {
+			if r != roleName {
+				continue
+			}
+			name := b.PrincipalName()
+			if name == "" {
+				name = b.Name
+			}
+			if _, ok := seen[name]; ok {
+				break
+			}
+			seen[name] = struct{}{}
+			traits := map[string][]string{}
+			for _, u := range snap.Users {
+				if u.Name == name {
+					traits = u.Traits
+					break
+				}
+			}
+			out = append(out, snapshot.User{Name: name, Roles: b.Roles, Traits: traits, Bot: true})
+			break
+		}
+	}
+	return out
 }
 
 func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {
 	kinds := []struct {
 		kind  rbac.ResourceKind
 		list  []snapshot.Resource
-		sel   func(snapshot.RoleConditions) map[string][]string
 		extra func(snapshot.RoleConditions) bool
 	}{
-		{rbac.ResourceNode, snap.Nodes, func(c snapshot.RoleConditions) map[string][]string { return c.NodeLabels },
+		{rbac.ResourceNode, snap.Nodes,
 			func(c snapshot.RoleConditions) bool { return len(c.Logins) > 0 }},
-		{rbac.ResourceKubeCluster, snap.KubeClusters, func(c snapshot.RoleConditions) map[string][]string { return c.KubernetesLabels },
+		{rbac.ResourceKubeCluster, snap.KubeClusters,
 			func(c snapshot.RoleConditions) bool {
 				return len(c.KubernetesGroups) > 0 || len(c.KubernetesUsers) > 0
 			}},
-		{rbac.ResourceDB, snap.Databases, func(c snapshot.RoleConditions) map[string][]string { return c.DatabaseLabels },
+		{rbac.ResourceDB, snap.Databases,
 			func(c snapshot.RoleConditions) bool { return len(c.DatabaseUsers) > 0 || len(c.DatabaseNames) > 0 }},
-		{rbac.ResourceApp, snap.Apps, func(c snapshot.RoleConditions) map[string][]string { return c.AppLabels },
+		{rbac.ResourceApp, snap.Apps,
 			func(c snapshot.RoleConditions) bool { return true }},
-		{rbac.ResourceWindowsDesktop, snap.WindowsDesktops, func(c snapshot.RoleConditions) map[string][]string { return c.WindowsDesktopLabels },
+		{rbac.ResourceWindowsDesktop, snap.WindowsDesktops,
 			func(c snapshot.RoleConditions) bool { return len(c.WindowsDesktopLogins) > 0 }},
 	}
 
 	for _, k := range kinds {
-		allowSel := k.sel(role.Allow)
-		if len(allowSel) == 0 {
+		if !rbac.HasLabelMatchers(role.Allow, k.kind) {
 			continue
 		}
+		allowSel := labelSelectorForKindLocal(role.Allow, k.kind)
+		allowExpr := labelExpressionForKindLocal(role.Allow, k.kind)
 		for _, res := range k.list {
-			matched, _ := rbac.MatchLabels(allowSel, res.Labels)
-			if !matched {
+			matched, _, err := rbac.MatchLabelMatchers(allowSel, allowExpr, res.Labels)
+			if err != nil || !matched {
 				continue
 			}
 			if k.kind == rbac.ResourceKubeCluster && !k.extra(role.Allow) {
@@ -311,12 +383,45 @@ func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {
 			}
 			return true
 		}
-		// Wildcard selector with no resources still counts as "matches" capability if extra fields exist.
-		if isWildcardSelector(allowSel) && k.extra(role.Allow) && len(k.list) > 0 {
+		if isWildcardSelector(allowSel) && allowExpr == "" && k.extra(role.Allow) && len(k.list) > 0 {
 			return true
 		}
 	}
 	return false
+}
+
+func labelSelectorForKindLocal(c snapshot.RoleConditions, kind rbac.ResourceKind) map[string][]string {
+	switch kind {
+	case rbac.ResourceNode:
+		return c.NodeLabels
+	case rbac.ResourceKubeCluster:
+		return c.KubernetesLabels
+	case rbac.ResourceDB:
+		return c.DatabaseLabels
+	case rbac.ResourceApp:
+		return c.AppLabels
+	case rbac.ResourceWindowsDesktop:
+		return c.WindowsDesktopLabels
+	default:
+		return nil
+	}
+}
+
+func labelExpressionForKindLocal(c snapshot.RoleConditions, kind rbac.ResourceKind) string {
+	switch kind {
+	case rbac.ResourceNode:
+		return c.NodeLabelsExpression
+	case rbac.ResourceKubeCluster:
+		return c.KubernetesLabelsExpression
+	case rbac.ResourceDB:
+		return c.DatabaseLabelsExpression
+	case rbac.ResourceApp:
+		return c.AppLabelsExpression
+	case rbac.ResourceWindowsDesktop:
+		return c.WindowsDesktopLabelsExpression
+	default:
+		return ""
+	}
 }
 
 func statusInactive(status string) bool {
