@@ -45,6 +45,8 @@ checksum:
 sboms:
   - artifacts: archive
 
+# Kept enabled on purpose: changelog.disable blanks custom --release-notes.
+# Release workflow passes --release-notes from scripts/release-notes.sh (CHANGELOG).
 changelog:
   use: github
   sort: asc

@@ -39,10 +39,21 @@ jobs:
       - name: Install Syft (SBOM)
         uses: anchore/sbom-action/download-syft@v0
 
+      # Notes from CHANGELOG for this tag — not the auto commit list (authors).
+      # Do not set changelog.disable in .goreleaser.yaml: it blanks --release-notes.
+      # Install block stays in release.footer and is appended by GoReleaser.
+      - name: Release notes from CHANGELOG
+        run: |
+          chmod +x scripts/release-notes.sh
+          scripts/release-notes.sh "${GITHUB_REF_NAME}" > "${RUNNER_TEMP}/release-notes.md"
+          echo "::group::release notes"
+          cat "${RUNNER_TEMP}/release-notes.md"
+          echo "::endgroup::"
+
       - uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --clean
+          args: release --clean --release-notes ${{ runner.temp }}/release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
