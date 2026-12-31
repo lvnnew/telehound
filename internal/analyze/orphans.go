@@ -18,6 +18,16 @@ const (
 	RuleExpiredToken = "expired-token"
 )
 
+// IsHygieneFinding reports whether id belongs to the orphans/hygiene suite.
+func IsHygieneFinding(id string) bool {
+	switch id {
+	case RuleOrphanRole, RuleUnusedRole, RuleRolelessUser, RuleStaleBot, RuleExpiredToken:
+		return true
+	default:
+		return false
+	}
+}
+
 var inactiveBotStatuses = map[string]struct{}{
 	"inactive":  {},
 	"disabled":  {},
@@ -74,6 +84,11 @@ func FindOrphans(snap *snapshot.Snapshot, eval *rbac.Evaluator) []Finding {
 		// Only flag roles that declare resource label selectors which match nothing.
 		// Rules-only / request-only / list-read roles without selectors are not "unused".
 		if !roleHasResourceSelectors(role) {
+			continue
+		}
+		// Unevaluable allow expressions must not be reported as unused-role —
+		// access is unknown, not proven empty.
+		if roleHasUnevaluableAllowExpression(role) {
 			continue
 		}
 		// Trait-templated selectors must be evaluated per holder; a raw
@@ -338,6 +353,24 @@ func holdersOfRole(roleName string, snap *snapshot.Snapshot) []snapshot.User {
 	return out
 }
 
+func roleHasUnevaluableAllowExpression(role snapshot.Role) bool {
+	for _, expr := range []string{
+		role.Allow.NodeLabelsExpression,
+		role.Allow.AppLabelsExpression,
+		role.Allow.KubernetesLabelsExpression,
+		role.Allow.DatabaseLabelsExpression,
+		role.Allow.WindowsDesktopLabelsExpression,
+	} {
+		if strings.TrimSpace(expr) == "" {
+			continue
+		}
+		if !rbac.ExpressionParsable(expr) {
+			return true
+		}
+	}
+	return false
+}
+
 func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {
 	kinds := []struct {
 		kind  rbac.ResourceKind
@@ -365,7 +398,7 @@ func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {
 		allowSel := labelSelectorForKindLocal(role.Allow, k.kind)
 		allowExpr := labelExpressionForKindLocal(role.Allow, k.kind)
 		for _, res := range k.list {
-			matched, _, err := rbac.MatchLabelMatchers(allowSel, allowExpr, res.Labels)
+			matched, _, err := rbac.MatchLabelMatchers(allowSel, allowExpr, rbac.ExprEnv{Labels: res.Labels})
 			if err != nil || !matched {
 				continue
 			}

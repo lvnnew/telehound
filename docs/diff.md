@@ -18,7 +18,7 @@ telehound diff --latest ./snapshots --exit-code
 
 At scale, changes are **grouped by cause** (humanized in text/HTML). A new app reachable via several roles is one line. A role assignment is one line with counts and examples. Header counts are disjoint: **privileged gains** are not double-counted under **access gains**. Ordinary (non-privileged) bot role assignments count as access gains.
 
-Nodes recreated with a new UUID but the same hostname are treated as the same node. Ordering, `captured_at`, tool version, activity data, and volatile labels are ignored. Output is deterministic. Older snapshot fields are normalized; differing tool versions warn. Diffing a pre-`labels_expression` snapshot against a new one suppresses expression-only churn (compat warning) so upgrades do not flood false role/access changes.
+Nodes recreated with a new UUID but the same hostname are treated as the same node. Ordering, `captured_at`, tool version, activity data, and volatile labels are ignored. Output is deterministic. Older snapshot fields are normalized; differing tool versions warn. Diffing a pre-`labels_expression` or pre-locks snapshot against a new one suppresses expression-only and lock-only churn (compat warnings) so upgrades do not flood false role/access/lock changes.
 
 Snapshots from different clusters are refused unless `--force`. A warning is printed if OLD is newer than NEW.
 

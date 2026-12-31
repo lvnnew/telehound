@@ -51,6 +51,7 @@ type ReportData struct {
 	Grants          [][4]int       `json:"grants"`
 	KindTotals      map[string]int `json:"kindTotals"`
 	Locks           []LockJSON     `json:"locks,omitempty"`
+	Warnings        []string       `json:"warnings,omitempty"`
 }
 
 // LockJSON is one lock row for the HTML dashboard.
@@ -170,6 +171,9 @@ func BuildReportData(snap *snapshot.Snapshot, grants []rbac.Grant, risks, orphan
 	packRoleAssignments(&data, snap)
 	packLastUsed(&data, snap)
 	packLocks(&data, snap)
+	if len(snap.Warnings) > 0 {
+		data.Warnings = append([]string(nil), snap.Warnings...)
+	}
 	rewriteFindings(&data, snap)
 	return data
 }

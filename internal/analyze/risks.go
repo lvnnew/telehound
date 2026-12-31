@@ -216,7 +216,7 @@ func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
 	groups := map[groupKey]*agg{}
 	var order []groupKey
 	seen := make(map[string]struct{})
-	for _, g := range eval.AccessMatrix() {
+	eval.EachAssignedGrant(func(g rbac.Grant) bool {
 		for _, login := range g.Logins {
 			if !matchesAnyPattern(login, ctx.cfg.dangerousLogins) {
 				continue
@@ -236,7 +236,8 @@ func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
 			a.users[g.User] = struct{}{}
 			a.res[g.ResourceName] = struct{}{}
 		}
-	}
+		return true
+	})
 
 	var out []Finding
 	for _, k := range order {
@@ -331,7 +332,11 @@ func findDangerousKubeGroups(ctx riskContext, snap *snapshot.Snapshot) []Finding
 	var out []Finding
 	seen := make(map[string]struct{})
 	for _, role := range snap.Roles {
-		for _, grp := range role.Allow.KubernetesGroups {
+		// Subtract the same role's deny kubernetes_groups (Teleport deny OR /
+		// attribute subtraction). A role that allows system:masters but denies
+		// it must not fire system-masters / dangerous-kube-group.
+		groups := rbac.FilterPrincipals(role.Allow.KubernetesGroups, role.Deny.KubernetesGroups)
+		for _, grp := range groups {
 			if !matchesAnyPattern(grp, ctx.cfg.dangerousKubeGroups) {
 				continue
 			}

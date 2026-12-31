@@ -472,6 +472,13 @@
     return '<div class="panel"><h2>Locks</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Targets</th><th>State</th><th>Expires</th><th>Message</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
 
+  function warningsPanel() {
+    const warns = D.warnings || [];
+    if (!warns.length) return '';
+    const rows = warns.map(w => '<li class="wrap">' + esc(w) + '</li>').join('');
+    return '<div class="panel"><h2>Analysis warnings</h2><ul class="warn-list">' + rows + '</ul></div>';
+  }
+
   function renderOverview() {
     let fixes = D.topFixes.map(f =>
       '<tr class="topfix" data-rule="' + esc(f.id) + '" title="' + esc((f.title || '') + ' — open Risks') + '"><td><span class="pill ' + esc(f.severity) + '">' + esc(f.severity) + '</span></td>' +
@@ -486,6 +493,7 @@
     el('view-overview').innerHTML =
       '<h1>Overview</h1>' +
       '<div class="cards" id="ov-cards">' + sevCards(D.severity, true) + '</div>' +
+      warningsPanel() +
       '<div class="grid3">' +
         '<div class="panel"><h2>Risks by rule</h2>' + barChart(D.charts.risksByRule) + '</div>' +
         '<div class="panel"><h2>Resources by kind</h2>' + barChart(D.charts.resourcesByKind) + '</div>' +

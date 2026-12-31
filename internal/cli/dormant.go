@@ -254,24 +254,7 @@ func printDormantCoverage(res analyze.DormantResult) {
 }
 
 func printSummaryDormant(snap *snapshot.Snapshot, eval *rbac.Evaluator, dormantCount int) {
-	o := outputOpts()
-	cfg, err := loadRiskConfig()
-	var risks, orphans []analyze.Finding
-	if err == nil {
-		risks = analyze.FindRisks(snap, cfg.Risks, eval)
-		orphans = analyze.FindOrphans(snap, eval)
-	}
-	edges := len(eval.AccessMatrixDisplay())
-	output.SummaryCards(
-		o,
-		len(snap.Users),
-		len(snap.Roles),
-		resourceCount(snap),
-		edges,
-		output.CountSeverities(risks),
-		len(orphans),
-		dormantCount,
-	)
+	printSummaryWithDormantFindings(snap, eval, nil, dormantCount)
 }
 
 func emitDormantSummary(findings []analyze.Finding, res analyze.DormantResult) error {

@@ -338,6 +338,10 @@ func PrintWhatCanCompact(o Options, q GrantQuery, user string, grants []rbac.Gra
 	if title != "" {
 		_, _ = fmt.Fprintf(w, "%s\n\n", title)
 	}
+	if uncertainGrantCount(grants) > 0 {
+		_, _ = fmt.Fprintln(w, "note: some grants are uncertain (unevaluable deny expression; fail-closed)")
+		_, _ = fmt.Fprintln(w)
+	}
 	if len(grants) == 0 {
 		_, _ = fmt.Fprintln(w, "(no access grants)")
 		return
@@ -391,9 +395,22 @@ func roleKindSummary(grants []rbac.Grant) string {
 		if lockedGrantCount(gs) > 0 {
 			part += " [locked]"
 		}
+		if uncertainGrantCount(gs) > 0 {
+			part += " [uncertain]"
+		}
 		parts = append(parts, part)
 	}
 	return strings.Join(parts, " · ")
+}
+
+func uncertainGrantCount(grants []rbac.Grant) int {
+	n := 0
+	for _, g := range grants {
+		if g.Uncertain {
+			n++
+		}
+	}
+	return n
 }
 
 func uniqueReasons(grants []rbac.Grant) []string {
