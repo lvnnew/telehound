@@ -2,7 +2,7 @@
 
 All notable changes to telehound are documented in this file.
 
-## [0.3.0] — unreleased
+## [0.3.0] — 2026-12-31
 
 ### Access evaluation (QA fixes)
 
