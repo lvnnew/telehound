@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -81,20 +82,32 @@ func newEvaluator(snap *snapshot.Snapshot) *rbac.Evaluator {
 }
 
 // mergeEvalWarnings appends evaluator warnings into the snapshot and stderr
-// so unevaluable deny expressions are never silent.
+// so unevaluable deny expressions are never silent. One entry per
+// role/side/kind; newer wording replaces stale snapshot text.
 func mergeEvalWarnings(snap *snapshot.Snapshot, eval *rbac.Evaluator) {
 	if snap == nil || eval == nil || len(eval.Warnings) == 0 {
 		return
 	}
-	seen := map[string]struct{}{}
-	for _, w := range snap.Warnings {
-		seen[w] = struct{}{}
+	byKey := map[string]int{}
+	for i, w := range snap.Warnings {
+		if k := rbac.ExpressionWarningKey(w); k != "" {
+			byKey[k] = i
+		} else {
+			byKey[w] = i
+		}
 	}
 	for _, w := range eval.Warnings {
-		if _, ok := seen[w]; ok {
+		key := rbac.ExpressionWarningKey(w)
+		if key == "" {
+			key = w
+		}
+		if i, ok := byKey[key]; ok {
+			if snap.Warnings[i] != w {
+				snap.Warnings[i] = w
+			}
 			continue
 		}
-		seen[w] = struct{}{}
+		byKey[key] = len(snap.Warnings)
 		snap.Warnings = append(snap.Warnings, w)
 		_, _ = fmt.Fprintf(os.Stderr, "warning: %s\n", w)
 	}
@@ -256,6 +269,9 @@ func grantAccessSummary(g rbac.Grant) string {
 	if len(g.DatabaseNames) > 0 {
 		parts = append(parts, "db_names:"+strings.Join(g.DatabaseNames, ","))
 	}
+	if g.Uncertain || g.Denied {
+		parts = append(parts, "uncertain")
+	}
 	if len(parts) == 0 {
 		return "allowed"
 	}
@@ -391,26 +407,27 @@ func emitFindings(findings []analyze.Finding, title string) error {
 }
 
 func emitGrants(snap *snapshot.Snapshot, grants []rbac.Grant, title string) error {
-	return emitGrantOutput(snap, grants, title, true, "", "", "role", false)
+	return emitGrantOutput(snap, grants, title, true, "", "", "role", false, "")
 }
 
-func emitWhatCan(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by string) error {
-	return emitGrantOutput(snap, grants, title, full, kind, match, by, false)
+func emitWhatCan(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by, user string) error {
+	return emitGrantOutput(snap, grants, title, full, kind, match, by, false, user)
 }
 
 func emitWhoCan(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by string) error {
-	return emitGrantOutput(snap, grants, title, full, kind, match, by, true)
+	return emitGrantOutput(snap, grants, title, full, kind, match, by, true, "")
 }
 
-func emitGrantOutput(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by string, who bool) error {
+func emitGrantOutput(snap *snapshot.Snapshot, grants []rbac.Grant, title string, full bool, kind, match, by string, who bool, scopeUser string) error {
 	o := outputOpts()
 	w := os.Stdout
+	warns := relevantGrantWarnings(snap, grants, scopeUser, who, kind)
 	// json/csv stay complete and keep internal resource names.
 	switch o.Format {
 	case output.FormatJSON:
 		payload := map[string]any{"title": title, "grants": grantsToJSON(grants)}
-		if snap != nil && len(snap.Warnings) > 0 {
-			payload["warnings"] = snap.Warnings
+		if len(warns) > 0 {
+			payload["warnings"] = warns
 		}
 		return output.WriteJSON(w, payload)
 	case output.FormatCSV:
@@ -443,6 +460,7 @@ func emitGrantOutput(snap *snapshot.Snapshot, grants []rbac.Grant, title string,
 		}
 		return snap.DisplayNameFor(kind, name)
 	}
+	printGrantWarnings(w, warns)
 	switch eff {
 	case output.FormatTree:
 		output.PrintGrantTreeDisplay(o, filtered, title, display, full)
@@ -465,6 +483,115 @@ func emitGrantOutput(snap *snapshot.Snapshot, grants []rbac.Grant, title string,
 	default:
 		return fmt.Errorf("unsupported format %q for grants", o.Format)
 	}
+}
+
+func printGrantWarnings(w io.Writer, warns []string) {
+	if len(warns) == 0 {
+		return
+	}
+	_, _ = fmt.Fprintln(w, "Warnings")
+	for _, msg := range warns {
+		_, _ = fmt.Fprintf(w, "  · %s\n", msg)
+	}
+	_, _ = fmt.Fprintln(w)
+}
+
+// relevantGrantWarnings returns expression warnings tied to roles in grants
+// (who-can) or to scopeUser's assigned roles (what-can).
+func relevantGrantWarnings(snap *snapshot.Snapshot, grants []rbac.Grant, scopeUser string, who bool, kindHint string) []string {
+	if snap == nil || len(snap.Warnings) == 0 {
+		return nil
+	}
+	roles := map[string]struct{}{}
+	if !who && scopeUser != "" {
+		addPrincipalRoles(snap, scopeUser, roles)
+	} else {
+		for _, g := range grants {
+			roles[g.Role] = struct{}{}
+		}
+	}
+	kindNeedle := ""
+	if kindHint != "" {
+		kindNeedle = string(normalizeKind(kindHint)) + "_labels_expression"
+	}
+	var out []string
+	for _, w := range snap.Warnings {
+		if len(roles) > 0 {
+			hit := false
+			for r := range roles {
+				if strings.Contains(w, `role "`+r+`"`) {
+					hit = true
+					break
+				}
+			}
+			if !hit {
+				// who-can with zero grants (unevaluable allow): keep warnings for
+				// the queried resource kind when the role is assigned to someone.
+				if !who || kindNeedle == "" || !strings.Contains(w, kindNeedle) {
+					continue
+				}
+				if !warningRoleAssigned(snap, w) {
+					continue
+				}
+			}
+		} else if who && kindNeedle != "" {
+			if !strings.Contains(w, kindNeedle) || !warningRoleAssigned(snap, w) {
+				continue
+			}
+		} else {
+			continue
+		}
+		out = append(out, w)
+	}
+	return out
+}
+
+func addPrincipalRoles(snap *snapshot.Snapshot, name string, roles map[string]struct{}) {
+	if snap == nil || name == "" {
+		return
+	}
+	for _, u := range snap.Users {
+		if u.Name == name {
+			for _, r := range u.Roles {
+				roles[r] = struct{}{}
+			}
+			break
+		}
+	}
+	if b, ok := snap.LookupBot(name); ok {
+		for _, r := range b.Roles {
+			roles[r] = struct{}{}
+		}
+	}
+}
+
+func warningRoleAssigned(snap *snapshot.Snapshot, warning string) bool {
+	const marker = `role "`
+	i := strings.Index(warning, marker)
+	if i < 0 {
+		return false
+	}
+	rest := warning[i+len(marker):]
+	j := strings.Index(rest, `"`)
+	if j <= 0 {
+		return false
+	}
+	role := rest[:j]
+	for _, u := range snap.Users {
+		for _, r := range u.Roles {
+			if r == role {
+				return true
+			}
+		}
+	}
+	for _, b := range snap.Bots {
+		for _, r := range b.Roles {
+			if r == role {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func grantTableRowsDisplay(snap *snapshot.Snapshot, grants []rbac.Grant) [][]string {

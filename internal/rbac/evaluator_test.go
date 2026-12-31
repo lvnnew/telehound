@@ -177,7 +177,10 @@ func TestEvaluatorUnevaluableDenyWarns(t *testing.T) {
 	ev := &Evaluator{Snap: snap}
 	res := ev.CanAccess("u", snap.Nodes[0])
 	if res.Allowed {
-		t.Fatal("unevaluable deny must fail closed")
+		t.Fatal("unevaluable deny must not be allowed")
+	}
+	if !res.Uncertain || len(res.Grants) == 0 {
+		t.Fatal("unevaluable deny must surface uncertain grants")
 	}
 	if len(ev.Warnings) == 0 {
 		t.Fatal("expected loud warning")

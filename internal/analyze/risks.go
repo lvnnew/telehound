@@ -217,6 +217,9 @@ func findDangerousLogins(ctx riskContext, eval *rbac.Evaluator) []Finding {
 	var order []groupKey
 	seen := make(map[string]struct{})
 	eval.EachAssignedGrant(func(g rbac.Grant) bool {
+		if g.Denied || g.Uncertain {
+			return true
+		}
 		for _, login := range g.Logins {
 			if !matchesAnyPattern(login, ctx.cfg.dangerousLogins) {
 				continue

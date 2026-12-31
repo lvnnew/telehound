@@ -62,11 +62,46 @@ func (e *Evaluator) addWarning(msg string) {
 	if e.warnOnce == nil {
 		e.warnOnce = make(map[string]struct{})
 	}
-	if _, ok := e.warnOnce[msg]; ok {
+	key := ExpressionWarningKey(msg)
+	if key == "" {
+		key = msg
+	}
+	if _, ok := e.warnOnce[key]; ok {
 		return
 	}
-	e.warnOnce[msg] = struct{}{}
+	e.warnOnce[key] = struct{}{}
 	e.Warnings = append(e.Warnings, msg)
+}
+
+// ExpressionWarningKey collapses ALLOW/DENY + kind + role so wording refreshes
+// do not duplicate the same probe (one warning per role/side/kind).
+func ExpressionWarningKey(msg string) string {
+	side := ""
+	switch {
+	case strings.HasPrefix(msg, "ALLOW "):
+		side = "ALLOW"
+	case strings.HasPrefix(msg, "DENY "):
+		side = "DENY"
+	default:
+		return ""
+	}
+	rest := msg[len(side)+1:]
+	exprIdx := strings.Index(rest, "_labels_expression")
+	if exprIdx <= 0 {
+		return ""
+	}
+	kind := rest[:exprIdx]
+	const marker = `role "`
+	i := strings.Index(msg, marker)
+	if i < 0 {
+		return ""
+	}
+	r := msg[i+len(marker):]
+	j := strings.Index(r, `"`)
+	if j <= 0 {
+		return ""
+	}
+	return side + "|" + kind + "|" + r[:j]
 }
 
 // ProbeExpressionWarnings walks role allow/deny expressions once and records
@@ -87,7 +122,7 @@ func (e *Evaluator) ProbeExpressionWarnings() {
 			}
 			if expr := labelExpressionForKind(role.Deny, kind); strings.TrimSpace(expr) != "" {
 				if _, err := EvalLabelsExpressionEnv(expr, ExprEnv{}); err != nil {
-					e.addWarning(fmt.Sprintf("DENY %s_labels_expression on role %q could not be evaluated (%v); treating matching resources as deny (uncertain)",
+					e.addWarning(fmt.Sprintf("DENY %s_labels_expression on role %q could not be evaluated (%v); access marked uncertain",
 						kind, role.Name, err))
 				}
 			}
@@ -247,7 +282,7 @@ func (e *Evaluator) canAccess(userName string, res snapshot.Resource, includeBot
 }
 
 // roleDeniesResource reports whether deny matchers block res.
-// uncertain is true when the deny expression could not be evaluated (fail closed).
+// uncertain is true when the deny expression could not be evaluated.
 func (e *Evaluator) roleDeniesResource(role snapshot.Role, kind ResourceKind, res snapshot.Resource, env ExprEnv) (denied bool, uncertain bool) {
 	sel := labelSelectorForKind(role.Deny, kind)
 	expr := labelExpressionForKind(role.Deny, kind)
@@ -258,7 +293,7 @@ func (e *Evaluator) roleDeniesResource(role snapshot.Role, kind ResourceKind, re
 	matched, _, err := MatchLabelMatchers(sel, expr, env)
 	if err != nil {
 		// One warning per role/side/kind — not per resource.
-		e.addWarning(fmt.Sprintf("DENY %s_labels_expression on role %q could not be evaluated (%v); treating matching resources as deny (uncertain)",
+		e.addWarning(fmt.Sprintf("DENY %s_labels_expression on role %q could not be evaluated (%v); access marked uncertain",
 			kind, role.Name, err))
 		return true, true
 	}
@@ -312,7 +347,8 @@ func (e *Evaluator) grantForRole(userName string, role snapshot.Role, kind Resou
 		Role:         role.Name,
 	}
 	if withDetails {
-		g.ResourceLabels = copyLabels(res.Labels)
+		// Skip per-edge label maps — HTML/TUI packers do not read ResourceLabels,
+		// and copying them dominates report --html memory on large matrices.
 		g.Via = reason
 	}
 
@@ -471,15 +507,38 @@ func (e *Evaluator) EachAssignedGrant(fn func(Grant) bool) {
 		env := e.exprEnvFor(g.users[0], nil)
 		for _, res := range resources {
 			kind := resourceKindFromSnapshot(res)
-			blocked := false
+			var deniedBy []string
+			uncertainDeny := false
 			for _, role := range g.roles {
-				denied, _ := e.roleDeniesResource(role, kind, res, env)
+				denied, unc := e.roleDeniesResource(role, kind, res, env)
 				if denied {
-					blocked = true
-					break
+					deniedBy = append(deniedBy, role.Name)
+					if unc {
+						uncertainDeny = true
+					}
 				}
 			}
-			if blocked {
+			if len(deniedBy) > 0 {
+				if !uncertainDeny {
+					continue
+				}
+				// Surface would-be allows as uncertain so callers can mark them.
+				for _, role := range g.roles {
+					tg, ok := e.grantForRole(g.users[0].Name, role, kind, res, denyAttrs, env, false)
+					if !ok {
+						continue
+					}
+					tg.Denied = true
+					tg.Uncertain = true
+					tg.DenyReason = "unevaluable deny expression"
+					for _, u := range g.users {
+						gcopy := tg
+						gcopy.User = u.Name
+						if !fn(gcopy) {
+							return
+						}
+					}
+				}
 				continue
 			}
 			for _, role := range g.roles {
@@ -572,18 +631,15 @@ func (e *Evaluator) countAccessEdges() int {
 
 // AccessMatrixDisplay returns grants for UI surfaces (HTML, TUI).
 // It includes Bot.Roles for bot principals (marked "via bot impersonation")
-// and bot-only principals not present as users.
+// and bot-only principals not present as users. Uses fingerprint-shared
+// evaluation (same as AccessMatrix) to avoid O(users×resources) memory.
 func (e *Evaluator) AccessMatrixDisplay() []Grant {
-	var grants []Grant
-	if e.Snap == nil {
-		return grants
+	if e == nil || e.Snap == nil {
+		return nil
 	}
+	grants := e.buildAccessMatrix(true)
 	seen := map[string]struct{}{}
 	for _, u := range e.Snap.Users {
-		for _, res := range e.allResources() {
-			result := e.canAccess(u.Name, res, true)
-			grants = append(grants, result.Grants...)
-		}
 		seen[u.Name] = struct{}{}
 	}
 	for _, b := range e.Snap.Bots {
@@ -654,9 +710,17 @@ func (e *Evaluator) buildAccessMatrix(withDetails bool) []Grant {
 			}
 			if len(deniedBy) > 0 {
 				if uncertainDeny && withDetails {
-					// Surface would-be allows as uncertain denied grants for the template user only;
-					// AccessMatrix risk path skips materializing denied edges.
-					_ = uncertainDeny
+					for _, role := range g.roles {
+						grant, ok := e.grantForRole(templateUser.Name, role, kind, res, denyAttrs, env, withDetails)
+						if !ok {
+							continue
+						}
+						grant.Denied = true
+						grant.Uncertain = true
+						grant.DenyReason = "unevaluable deny expression"
+						e.annotateGrantLock(&grant, res)
+						template = append(template, grant)
+					}
 				}
 				continue
 			}
@@ -718,7 +782,7 @@ func (e *Evaluator) canAccessWithRoles(userName string, user snapshot.User, role
 				}
 				g.Denied = true
 				g.Uncertain = true
-				g.DenyReason = "unevaluable deny expression (fail-closed)"
+				g.DenyReason = "unevaluable deny expression"
 				if includeBotRoles && isBot {
 					g.Via = strings.TrimSpace(g.Via + "; via bot impersonation")
 				}
@@ -874,17 +938,6 @@ func loginDenied(login string, deny []string) bool {
 		}
 	}
 	return false
-}
-
-func copyLabels(in map[string]string) map[string]string {
-	if len(in) == 0 {
-		return nil
-	}
-	out := make(map[string]string, len(in))
-	for k, v := range in {
-		out[k] = v
-	}
-	return out
 }
 
 // HasLabelMatchers reports whether conditions declare labels or an expression for kind.

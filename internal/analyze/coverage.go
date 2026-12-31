@@ -131,6 +131,9 @@ func findShadowedRoles(ctx riskContext, snap *snapshot.Snapshot, eval *rbac.Eval
 		c.users = append(c.users, u.Name)
 	}
 	eval.EachAssignedGrant(func(g rbac.Grant) bool {
+		if g.Denied || g.Uncertain {
+			return true
+		}
 		key := userKey[g.User]
 		c := cohorts[key]
 		if c == nil {
@@ -254,6 +257,9 @@ func findBroadPrivilegedGrant(ctx riskContext, snap *snapshot.Snapshot, eval *rb
 	resHit := map[key]map[string]struct{}{}
 
 	eval.EachAssignedGrant(func(g rbac.Grant) bool {
+		if g.Denied || g.Uncertain {
+			return true
+		}
 		total := kindTotals[g.ResourceKind]
 		if total == 0 {
 			return true

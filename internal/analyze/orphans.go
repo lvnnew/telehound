@@ -296,11 +296,11 @@ func roleMatchesAnyResourceForHolders(role snapshot.Role, snap *snapshot.Snapsho
 	holders := holdersOfRole(role.Name, snap)
 	if len(holders) == 0 {
 		// Requestable-only: evaluate raw role (no traits).
-		return roleMatchesAnyResource(role, snap)
+		return roleMatchesAnyResource(role, snap, snapshot.User{})
 	}
 	for _, h := range holders {
 		expanded := rbac.ApplyTraitsToRole(role, h.Traits)
-		if roleMatchesAnyResource(expanded, snap) {
+		if roleMatchesAnyResource(expanded, snap, h) {
 			return true
 		}
 	}
@@ -371,7 +371,7 @@ func roleHasUnevaluableAllowExpression(role snapshot.Role) bool {
 	return false
 }
 
-func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {
+func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot, holder snapshot.User) bool {
 	kinds := []struct {
 		kind  rbac.ResourceKind
 		list  []snapshot.Resource
@@ -391,6 +391,7 @@ func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {
 			func(c snapshot.RoleConditions) bool { return len(c.WindowsDesktopLogins) > 0 }},
 	}
 
+	envBase := rbac.ExprEnv{Traits: holder.Traits, UserName: holder.Name}
 	for _, k := range kinds {
 		if !rbac.HasLabelMatchers(role.Allow, k.kind) {
 			continue
@@ -398,7 +399,9 @@ func roleMatchesAnyResource(role snapshot.Role, snap *snapshot.Snapshot) bool {
 		allowSel := labelSelectorForKindLocal(role.Allow, k.kind)
 		allowExpr := labelExpressionForKindLocal(role.Allow, k.kind)
 		for _, res := range k.list {
-			matched, _, err := rbac.MatchLabelMatchers(allowSel, allowExpr, rbac.ExprEnv{Labels: res.Labels})
+			env := envBase
+			env.Labels = res.Labels
+			matched, _, err := rbac.MatchLabelMatchers(allowSel, allowExpr, env)
 			if err != nil || !matched {
 				continue
 			}
